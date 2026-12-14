@@ -1,9 +1,9 @@
 <script lang="ts">
 	import { version } from '$app/environment';
 	import { page } from '$app/state';
-	import layoutState from './states.svelte.js';
+	import { setLayoutState } from './states.svelte.js';
+	import { defaultRootProps } from './fixtures.js';
 	import { toKebabCase } from './utils.js';
-	import type { CarouselRootProps as RootProps } from '$lib/types/props.js';
 	import '@fontsource/rubik/400.css';
 	import '@fontsource/rubik/600.css';
 	import '@fontsource/jetbrains-mono/index.css';
@@ -17,6 +17,14 @@
 	let isMenuExpanded = $state(false);
 	let isControlsExpanded = $state(false);
 
+	let carouselProps = $derived({ ...defaultRootProps, ...page.data.carouselProps });
+
+	setLayoutState({
+		get props() {
+			return carouselProps;
+		},
+	});
+
 	const links = [
 		{ text: 'Basic', path: '/' },
 		{ text: 'With loop', path: '/with-loop' },
@@ -28,7 +36,7 @@
 	];
 
 	const controls = $derived(
-		Object.entries(layoutState.props).map(([key, value]) => ({
+		Object.entries(carouselProps).map(([key, value]) => ({
 			label: key,
 			type:
 				key === 'slidesPerView' || key === 'gap'
@@ -48,7 +56,7 @@
 	function handleFieldChange(e: Event) {
 		const target = e.target as HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
 		const { type, name, value } = target;
-		layoutState.props[name as keyof RootProps] =
+		const nextValue =
 			type === 'checkbox'
 				? (target as HTMLInputElement).checked
 				: type === 'text' && !!Number(value)
@@ -60,6 +68,7 @@
 							: value === 'true' || value === 'false'
 								? value === 'true'
 								: value;
+		carouselProps = { ...carouselProps, [name]: nextValue };
 	}
 </script>
 
@@ -243,7 +252,7 @@
 										{id}
 										type="checkbox"
 										name={label}
-										checked={value}
+										checked={value === true}
 										onchange={handleFieldChange}
 									/>
 								{/if}

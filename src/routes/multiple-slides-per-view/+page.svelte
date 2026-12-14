@@ -1,19 +1,12 @@
 <script>
-	import { onMount } from 'svelte';
 	import { Carousel } from '$lib/index.js';
-	import { defaultRootProps, defaultSlides } from '../fixtures.js';
-	import layoutState from '../states.svelte.js';
+	import { defaultSlides } from '../fixtures.js';
+	import { getLayoutState } from '../states.svelte.js';
 	import '$lib/styles.css';
 
-	let slides = defaultSlides;
+	const layoutState = getLayoutState();
 
-	onMount(() => {
-		layoutState.props = {
-			...defaultRootProps,
-			slidesPerView: 3,
-			gap: 20,
-		};
-	});
+	let slides = defaultSlides;
 </script>
 
 <svelte:head>

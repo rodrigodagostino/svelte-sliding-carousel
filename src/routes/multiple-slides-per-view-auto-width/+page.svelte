@@ -1,25 +1,17 @@
 <script>
-	import { onMount } from 'svelte';
 	import { Carousel } from '$lib/index.js';
-	import { defaultRootProps, defaultSlides } from '../fixtures.js';
-	import layoutState from '../states.svelte.js';
+	import { defaultSlides } from '../fixtures.js';
+	import { getLayoutState } from '../states.svelte.js';
 	import '$lib/styles.css';
 
-	const widths = ['24rem', '16rem', '32rem', '20rem', '28rem', '16rem'];
+	const layoutState = getLayoutState();
 
+	const widths = ['24rem', '16rem', '32rem', '20rem', '28rem', '16rem'];
 	let slides = [...widths, ...widths].map((width, index) => ({
 		...defaultSlides[index % defaultSlides.length],
 		id: `slide-${index + 1}`,
 		width,
 	}));
-
-	onMount(() => {
-		layoutState.props = {
-			...defaultRootProps,
-			slidesPerView: 'auto',
-			gap: 20,
-		};
-	});
 </script>
 
 <svelte:head>
