@@ -22,13 +22,13 @@
 	});
 
 	const classes = $derived(['ssc-slide', restProps.class]);
-
-	const shift = $derived.by(() => {
+	const styleTranslate = $derived.by(() => {
 		const { windowStart, slideOffsets, totalWidth } = rootState;
-		if (!totalWidth) return 0;
+		if (!totalWidth) return undefined;
 
 		const offset = slideOffsets[index] ?? 0;
-		return Math.ceil((windowStart - offset) / totalWidth - 1e-6) * totalWidth;
+		const x = Math.ceil((windowStart - offset) / totalWidth - 1e-6) * totalWidth;
+		return x ? `${x}px` : undefined;
 	});
 </script>
 
@@ -36,7 +36,7 @@
 	bind:this={ref}
 	{id}
 	class={classes}
-	style:transform={shift ? `translateX(${shift}px)` : undefined}
+	style:translate={styleTranslate}
 	data-slide-id={id}
 	data-slide-index={index}
 	data-is-active={rootState.activeIndex === index}
