@@ -9,7 +9,7 @@
 		slidesPerView = 1,
 		align = 'start',
 		gap,
-		transition,
+		transition = undefined,
 		children,
 		...restProps
 	}: CarouselRootProps & { class?: string } = $props();
@@ -19,6 +19,10 @@
 	const _slidesPerView = $derived(
 		slidesPerView === 'auto' ? 'auto' : Math.max(1, Math.floor(slidesPerView) || 1)
 	);
+	const _transition = $derived({
+		duration: transition?.duration ?? 520,
+		easing: transition?.easing ?? 'cubic-bezier(0.32, 0.72, 0, 1)',
+	});
 
 	$effect(() => {
 		rootState.props = {
@@ -35,7 +39,7 @@
 			slidesPerView: _slidesPerView,
 			align,
 			gap,
-			transition,
+			transition: _transition,
 		};
 	});
 
@@ -68,11 +72,6 @@
 	}
 
 	const classes = $derived(['ssc-root', restProps.class]);
-	const styleGap = $derived(typeof gap === 'number' ? `${gap}px` : gap);
-	const styleTransitionDuration = $derived(
-		typeof transition?.duration === 'number' ? `${transition.duration}ms` : undefined
-	);
-	const styleTransitionEasing = $derived(transition?.easing);
 </script>
 
 <svelte:document
@@ -83,9 +82,11 @@
 	bind:this={ref}
 	class={classes}
 	style:--ssc-slides-per-view={_slidesPerView === 'auto' ? undefined : _slidesPerView}
-	style:--ssc-gap={styleGap}
-	style:--ssc-transition-duration={styleTransitionDuration}
-	style:--ssc-transition-easing={styleTransitionEasing}
+	style:--ssc-gap={typeof gap === 'number' ? `${gap}px` : gap}
+	style:--ssc-transition-duration={typeof _transition?.duration === 'number'
+		? `${_transition.duration}ms`
+		: undefined}
+	style:--ssc-transition-easing={_transition?.easing}
 	data-motion-state={rootState.motionState}
 	data-slides-per-view={_slidesPerView}
 	onpointerenter={() => (rootState.isHovered = true)}
