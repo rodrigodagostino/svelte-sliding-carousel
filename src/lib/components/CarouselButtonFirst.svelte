@@ -31,7 +31,7 @@
 	{#if children}
 		{@render children()}
 	{:else}
-		<CarouselIcon name="chevron-left" />
+		<CarouselIcon name="chevrons-left" />
 	{/if}
 </button>
 
