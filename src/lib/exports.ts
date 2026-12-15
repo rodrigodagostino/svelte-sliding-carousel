@@ -10,6 +10,10 @@ export { default as Icon } from '$lib/components/CarouselIcon.svelte';
 
 export type {
 	CarouselRootProps as RootProps,
+	CarouselTrackProps as TrackProps,
+	CarouselSlideProps as SlideProps,
+	CarouselPaginationProps as PaginationProps,
+	CarouselButtonProps as ButtonProps,
 	CarouselIconProps as IconProps,
 	DragOptions,
 } from '$lib/types/index.js';
