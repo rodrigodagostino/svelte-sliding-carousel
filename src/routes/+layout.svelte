@@ -37,6 +37,7 @@
 		{ text: 'Multiple slides per view', path: '/multiple-slides-per-view' },
 		{ text: 'Multiple slides per view (auto width)', path: '/multiple-slides-per-view-auto-width' },
 		{ text: 'Centered slides', path: '/centered-slides' },
+		{ text: 'Interactive content', path: '/interactive-content' },
 	];
 
 	const controls = $derived(
