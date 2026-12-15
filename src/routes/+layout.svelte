@@ -32,6 +32,7 @@
 		{ text: 'Basic', path: '/' },
 		{ text: 'Loop', path: '/loop' },
 		{ text: 'Loop and rewind', path: '/loop-and-rewind' },
+		{ text: 'With progress', path: '/with-progress' },
 		{ text: 'Autoplay', path: '/autoplay' },
 		{ text: 'Draggable', path: '/draggable' },
 		{ text: 'Multiple slides per view', path: '/multiple-slides-per-view' },
