@@ -71,9 +71,14 @@
 	outline-offset: 0.125rem;
 }
 
-.ssc-pagination:not([role="progressbar"]) {
+ul.ssc-pagination {
 	justify-content: center;
 	gap: 0.375rem;
+}
+
+.ssc-pagination[role="status"] {
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
 }
 
 .ssc-pagination[role="progressbar"] {

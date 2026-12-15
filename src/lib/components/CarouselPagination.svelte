@@ -11,7 +11,8 @@
 	const rootState = getCarouselRootState();
 
 	const classes = $derived(['ssc-pagination', restProps.class]);
-	const pageCount = $derived(rootState.slides.length ? rootState.lastNavigableIndex + 1 : 0);
+	const slideCount = $derived(rootState.slides.length);
+	const pageCount = $derived(slideCount ? rootState.lastNavigableIndex + 1 : 0);
 	const currentPage = $derived(Math.min(rootState.activeIndex + 1, pageCount));
 </script>
 
@@ -29,6 +30,16 @@
 			</li>
 		{/each}
 	</ul>
+{:else if mode === 'counter' && slideCount}
+	<div
+		bind:this={ref}
+		class={classes}
+		role="status"
+		aria-label="Slide counter"
+		aria-live={rootState.isPlaying ? 'off' : 'polite'}
+	>
+		{rootState.activeIndex + 1} / {slideCount}
+	</div>
 {:else if pageCount}
 	<div
 		bind:this={ref}
