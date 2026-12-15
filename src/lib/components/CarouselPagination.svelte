@@ -8,9 +8,7 @@
 	const rootState = getCarouselRootState();
 
 	const classes = $derived(['ssc-pagination', restProps.class]);
-	const pageCount = $derived(
-		rootState.isLooping ? rootState.slides.length : rootState.lastIndex + 1
-	);
+	const pageCount = $derived(rootState.lastNavigableIndex + 1);
 </script>
 
 <ul bind:this={ref} class={classes}>

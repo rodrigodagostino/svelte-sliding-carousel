@@ -56,8 +56,10 @@
 	border-radius: 1rem;
 }
 
+.ssc-button-first,
 .ssc-button-prev,
-.ssc-button-next {
+.ssc-button-next,
+.ssc-button-last {
 	align-items: center;
 	justify-content: center;
 	width: 3rem;

@@ -23,8 +23,10 @@
 	</Carousel.Track>
 	<div class="ssc-navigation">
 		<Carousel.Pagination />
+		<Carousel.ButtonFirst />
 		<Carousel.ButtonPrev />
 		<Carousel.ButtonNext />
+		<Carousel.ButtonLast />
 	</div>
 </Carousel.Root>
 
@@ -49,7 +51,7 @@
 			gap: 0.5rem;
 		}
 
-		:global(.ssc-button-prev) {
+		:global(.ssc-button-first) {
 			margin-inline-start: auto;
 		}
 	}

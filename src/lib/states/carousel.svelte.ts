@@ -55,6 +55,8 @@ class CarouselRootState {
 	});
 	isRewinding: boolean = $derived(this.props.loop === 'rewind' && this.lastIndex >= 1);
 
+	lastNavigableIndex = $derived(this.isLooping ? this.slides.length - 1 : this.lastIndex);
+
 	cycleOffset: number = $derived(
 		this.slides.length
 			? Math.floor(this.activeAbsoluteIndex / this.slides.length) * this.totalWidth
