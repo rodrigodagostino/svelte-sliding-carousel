@@ -30,7 +30,6 @@
 <style>
 	.ssc-pagination {
 		display: flex;
-		gap: 0.25rem;
 		list-style-type: none;
 		padding-inline-start: 0;
 		margin-inline-start: 0;
