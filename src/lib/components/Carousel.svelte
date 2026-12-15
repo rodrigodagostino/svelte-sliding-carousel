@@ -114,6 +114,11 @@
 </div>
 
 <style>
+	.ssc-root,
+	.ssc-root :global(*) {
+		box-sizing: border-box;
+	}
+
 	.ssc-root {
 		position: relative;
 	}
