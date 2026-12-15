@@ -88,8 +88,10 @@ export interface CarouselButtonProps {
 export interface CarouselPaginationProps {
 	/** Reference to the pagination element. `[$bindable]` */
 	ref?: HTMLUListElement | HTMLDivElement | null;
-	/** Display clickable dots, a page progress bar, or the active slide number and total slide count. Default: `'dots'`. */
-	mode?: 'dots' | 'progress' | 'counter';
+	/** Display dots, a page progress bar, a slide counter, or clickable thumbnails. Default: `'dots'`. */
+	mode?: 'dots' | 'progress' | 'counter' | 'thumbnails';
+	/** Content of each thumbnail button. Receives the zero-based slide index and whether the slide is active. Defaults to the slide number. */
+	thumbnail?: Snippet<[index: number, isActive: boolean]>;
 }
 
 export interface CarouselIconProps {
