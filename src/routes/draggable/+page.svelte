@@ -179,5 +179,24 @@
 			aspect-ratio: 16 / 9;
 			object-fit: cover;
 		}
+
+		:global(.ssc-pagination) {
+			margin-block-start: 1.25rem;
+		}
+
+		:global(.ssc-button-prev, .ssc-button-next) {
+			position: absolute;
+			top: 50%;
+		}
+
+		:global(.ssc-button-prev) {
+			inset-inline-start: 0;
+			transform: translate(-50%, -50%);
+		}
+
+		:global(.ssc-button-next) {
+			inset-inline-end: 0;
+			transform: translate(50%, -50%);
+		}
 	}
 </style>

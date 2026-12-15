@@ -85,9 +85,11 @@
 			</Carousel.Slide>
 		{/each}
 	</Carousel.Track>
-	<Carousel.ButtonPrev />
-	<Carousel.ButtonNext />
-	<Carousel.Pagination />
+	<div class="ssc-navigation">
+		<Carousel.Pagination />
+		<Carousel.ButtonPrev />
+		<Carousel.ButtonNext />
+	</div>
 </Carousel.Root>
 
 <style>
@@ -99,6 +101,18 @@
 
 		:global(.interactive[data-slides-per-view='auto'] .ssc-slide) {
 			width: 100%;
+		}
+
+		.ssc-navigation {
+			display: flex;
+			justify-content: space-between;
+			align-items: center;
+			margin-top: 1rem;
+			gap: 0.5rem;
+		}
+
+		:global(.ssc-button-prev) {
+			margin-inline-start: auto;
 		}
 
 		.editor {
@@ -175,12 +189,6 @@
 
 		b {
 			font-variant-numeric: tabular-nums;
-		}
-
-		button,
-		.check,
-		input:not([type='text']) {
-			cursor: pointer;
 		}
 
 		@container (width < 42rem) {

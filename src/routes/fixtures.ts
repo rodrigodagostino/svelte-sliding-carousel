@@ -1,6 +1,14 @@
 import type { CarouselRootProps as RootProps } from '$lib/types/index.js';
 import { resolveDragOptions } from '$lib/utils/drag.js';
 
+export const defaultAutoplay = {
+	delay: 4000,
+	pauseOnHover: true,
+	pauseOnFocus: true,
+	pauseOnVisibilityChange: true,
+	stopOnLastSlide: false,
+};
+
 export const defaultRootProps: RootProps = {
 	loop: false,
 	draggable: resolveDragOptions(),

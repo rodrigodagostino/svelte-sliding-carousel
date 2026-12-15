@@ -17,26 +17,40 @@
 	<Carousel.Track>
 		{#each slides as { id, imgSrc }, index (id)}
 			<Carousel.Slide id={`slide-${id}`} {index}>
-				<img class="ssc-slide-image" src={imgSrc} alt="" />
+				<img src={imgSrc} alt="" />
 			</Carousel.Slide>
 		{/each}
 	</Carousel.Track>
-	<Carousel.ButtonPrev />
-	<Carousel.ButtonNext />
-	<Carousel.Pagination />
+	<div class="ssc-navigation">
+		<Carousel.Pagination />
+		<Carousel.ButtonPrev />
+		<Carousel.ButtonNext />
+	</div>
 </Carousel.Root>
 
 <style>
 	:global([data-page-pathname='with-loop-and-rewind']) {
 		:global(.ssc-root) {
-			max-width: 64rem;
+			max-width: 50rem;
 			margin-inline: auto;
 		}
 
-		.ssc-slide-image {
+		img {
 			width: 100%;
 			aspect-ratio: 16 / 9;
 			object-fit: cover;
+		}
+
+		.ssc-navigation {
+			display: flex;
+			justify-content: space-between;
+			align-items: center;
+			margin-top: 1rem;
+			gap: 0.5rem;
+		}
+
+		:global(.ssc-button-prev) {
+			margin-inline-start: auto;
 		}
 	}
 </style>
