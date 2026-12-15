@@ -23,6 +23,9 @@
 		get props() {
 			return carouselProps;
 		},
+		setProp(key, value) {
+			carouselProps = { ...carouselProps, [key]: value };
+		},
 	});
 
 	const links = [
@@ -30,6 +33,7 @@
 		{ text: 'With loop', path: '/with-loop' },
 		{ text: 'With loop and rewind', path: '/with-loop-and-rewind' },
 		{ text: 'With autoplay', path: '/with-autoplay' },
+		{ text: 'Draggable', path: '/draggable' },
 		{ text: 'Multiple slides per view', path: '/multiple-slides-per-view' },
 		{ text: 'Multiple slides per view (auto width)', path: '/multiple-slides-per-view-auto-width' },
 		{ text: 'Centered slides', path: '/centered-slides' },
