@@ -5,6 +5,8 @@ export interface DragOptions {
 	startThreshold?: number;
 	/** Fraction of the distance to the next snap point in either direction, before velocity adjustment (0–1). Default: `0.5`. */
 	snapThreshold?: number;
+	/** Update the active slide and pagination during dragging or on release. Default: `'release'`. */
+	updateActiveIndex?: 'drag' | 'release';
 	/** Maximum stretch beyond either edge (in pixels). Smaller values increase resistance. Set to `0` for a hard stop. Default: `120`. */
 	maxOverdrag?: number;
 	/** Multiplier for release velocity. Set to `0` for distance-only snapping. Default: `1`. */

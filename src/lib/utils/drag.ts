@@ -1,19 +1,21 @@
 import type { DragOptions } from '../types/props.js';
 
-const defaults = {
+const defaults: Required<DragOptions> = {
 	startThreshold: 4,
 	snapThreshold: 0.5,
+	updateActiveIndex: 'release',
 	maxOverdrag: 120,
 	velocitySensitivity: 1,
 };
 
 export function resolveDragOptions(draggable: boolean | DragOptions = true) {
 	const options = typeof draggable === 'object' ? draggable : {};
-	function value(key: keyof DragOptions) {
+	function value(key: Exclude<keyof DragOptions, 'updateActiveIndex'>) {
 		const number = options[key];
 		return number !== undefined && Number.isFinite(number) ? Math.max(0, number) : defaults[key];
 	}
 	return {
+		updateActiveIndex: options.updateActiveIndex ?? defaults.updateActiveIndex,
 		startThreshold: value('startThreshold'),
 		snapThreshold: Math.min(1, value('snapThreshold')),
 		maxOverdrag: value('maxOverdrag'),

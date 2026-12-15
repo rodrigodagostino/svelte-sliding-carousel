@@ -23,10 +23,18 @@ class CarouselRootState {
 	});
 
 	activeAbsoluteIndex: number = $state(0);
-	activeIndex: number = $derived.by(() => {
+	// A drag preview can cross loop boundaries without changing the snap target or cycle.
+	dragIndex: number | null = $state(null);
+	committedIndex: number = $derived(this.wrapIndex(this.activeAbsoluteIndex));
+	activeIndex: number = $derived(
+		this.dragIndex === null ? this.committedIndex : this.wrapIndex(this.dragIndex)
+	);
+
+	private wrapIndex(index: number) {
 		const count = this.slides.length;
-		return count ? ((this.activeAbsoluteIndex % count) + count) % count : 0;
-	});
+		return count ? ((index % count) + count) % count : 0;
+	}
+
 	lastIndex: number = $derived.by(() => {
 		const finalSlideIndex = Math.max(this.slides.length - 1, 0);
 		if (this.alignmentRatio) return finalSlideIndex;
@@ -61,7 +69,7 @@ class CarouselRootState {
 				return this.isLooping ? offset : Math.min(offset, this.maxScroll);
 			})
 	);
-	targetOffset: number = $derived(this.cycleOffset + (this.snapOffsets[this.activeIndex] ?? 0));
+	targetOffset: number = $derived(this.cycleOffset + (this.snapOffsets[this.committedIndex] ?? 0));
 
 	windowStart: number = $derived.by(() => {
 		const { slideOffsets: offsets, totalWidth } = this;
@@ -79,7 +87,8 @@ class CarouselRootState {
 
 	goTo(index: number) {
 		const from = this.isDragging ? this.trackPosition : this.targetOffset;
-		this.activeAbsoluteIndex += index - this.activeIndex;
+		this.dragIndex = null;
+		this.activeAbsoluteIndex += index - this.committedIndex;
 		if (Math.abs(this.targetOffset - from) >= 0.5) this.motionState = 'snapping';
 		else if (this.isDragging) this.motionState = 'idle';
 	}

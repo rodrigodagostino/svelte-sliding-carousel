@@ -131,6 +131,18 @@
 		ref.addEventListener('lostpointercapture', handlePointerEnd, { signal });
 		window.addEventListener('blur', handleBlur, { signal });
 
+		function dragIndex(position: number, speed: number) {
+			return getDragIndex(
+				position,
+				speed,
+				snapOffsets,
+				isLooping ? totalWidth : 0,
+				rootState.isRewinding ? rootState.committedIndex : undefined,
+				options,
+				origin
+			);
+		}
+
 		function handlePointerMove(event: PointerEvent) {
 			if (event.pointerId !== pointerId || !rootState.isDragging) return;
 			const distance = start.clientX - event.clientX;
@@ -141,6 +153,7 @@
 				rootState.motionState = 'dragging';
 			}
 			const raw = origin + distance;
+			if (options.updateActiveIndex === 'drag') rootState.dragIndex = dragIndex(raw, 0);
 			rootState.trackPosition =
 				cycleOffset + (isLooping ? raw : applyResistance(raw, min, max, options.maxOverdrag));
 		}
@@ -153,23 +166,12 @@
 			if (target.hasPointerCapture(pointerId)) target.releasePointerCapture(pointerId);
 			if (!rootState.isDragging) return;
 
-			const { activeIndex, isRewinding } = rootState;
 			if (event?.type !== 'pointerup' || rootState.motionState !== 'dragging') {
-				rootState.goTo(activeIndex);
+				rootState.goTo(rootState.committedIndex);
 				return;
 			}
 
-			rootState.goTo(
-				getDragIndex(
-					origin + start.clientX - event.clientX,
-					velocity(event),
-					snapOffsets,
-					isLooping ? totalWidth : 0,
-					isRewinding ? activeIndex : undefined,
-					options,
-					origin
-				)
-			);
+			rootState.goTo(dragIndex(origin + start.clientX - event.clientX, velocity(event)));
 		}
 	}
 

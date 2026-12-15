@@ -50,7 +50,7 @@
 	});
 
 	$effect(() => {
-		if (!rootState.isLooping && rootState.activeIndex > rootState.lastIndex)
+		if (!rootState.isLooping && rootState.committedIndex > rootState.lastIndex)
 			rootState.goTo(rootState.lastIndex);
 	});
 
