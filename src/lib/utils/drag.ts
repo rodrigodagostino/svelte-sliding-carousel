@@ -1,19 +1,53 @@
-const MAX_OVERDRAG = 120;
+import type { DragOptions } from '../types/props.js';
+
+const defaults = {
+	startThreshold: 4,
+	snapThreshold: 0.5,
+	maxOverdrag: 120,
+	velocitySensitivity: 1,
+};
+
+export function resolveDragOptions(draggable: boolean | DragOptions = true) {
+	const options = typeof draggable === 'object' ? draggable : {};
+	function value(key: keyof DragOptions) {
+		const number = options[key];
+		return number !== undefined && Number.isFinite(number) ? Math.max(0, number) : defaults[key];
+	}
+	return {
+		startThreshold: value('startThreshold'),
+		snapThreshold: Math.min(1, value('snapThreshold')),
+		maxOverdrag: value('maxOverdrag'),
+		velocitySensitivity: value('velocitySensitivity'),
+	};
+}
+
 const FLICK_SPEED = 0.6; // px/ms
 const VELOCITY_WINDOW = 80; // ms
 
-export function applyResistance(position: number, min: number, max: number) {
+export function applyResistance(
+	position: number,
+	min: number,
+	max: number,
+	maxOverdrag = defaults.maxOverdrag
+) {
 	const edge = Math.max(min, Math.min(max, position));
+	if (!maxOverdrag) return edge;
 	const excess = position - edge;
-	return edge + (excess * MAX_OVERDRAG) / (Math.abs(excess) + MAX_OVERDRAG);
+	return edge + (excess * maxOverdrag) / (Math.abs(excess) + maxOverdrag);
 }
 
-// Undo the rubber band when grabbing a track that's still bouncing back.
-export function removeResistance(position: number, min: number, max: number) {
+// Undo the rubber band when grabbing a track that’s still bouncing back.
+export function removeResistance(
+	position: number,
+	min: number,
+	max: number,
+	maxOverdrag = defaults.maxOverdrag
+) {
 	const edge = Math.max(min, Math.min(max, position));
+	if (!maxOverdrag) return edge;
 	const excess = position - edge;
-	if (Math.abs(excess) >= MAX_OVERDRAG) return position;
-	return edge + (excess * MAX_OVERDRAG) / (MAX_OVERDRAG - Math.abs(excess));
+	if (Math.abs(excess) >= maxOverdrag) return position;
+	return edge + (excess * maxOverdrag) / (maxOverdrag - Math.abs(excess));
 }
 
 type Sample = Pick<PointerEvent, 'clientX' | 'timeStamp'>;
@@ -29,22 +63,27 @@ export function createVelocityTracker(start: Sample) {
 	};
 }
 
-// A slow drag snaps at the midpoint. A flick shifts that threshold toward the
-// starting edge, leaving a small margin to avoid skipping a just-reached slide.
-function shouldAdvance(distance: number, span: number, velocity: number) {
-	const speed = Math.max(-1, Math.min(1, velocity / FLICK_SPEED));
-	return distance >= span * (0.5 - 0.48 * speed);
-}
-
 export function getDragIndex(
 	position: number,
 	velocity: number,
 	offsets: number[],
 	loopWidth: number,
-	rewindFrom?: number
+	rewindFrom?: number,
+	options = defaults,
+	origin = position
 ) {
 	const last = offsets.length - 1;
 	if (last < 1) return 0;
+
+	const { snapThreshold, velocitySensitivity } = options;
+	// A full-speed flick removes 96% of the distance required in its direction.
+	// Leave a margin so releasing exactly on a snap point never skips it.
+	function shouldAdvance(distance: number, span: number, speed: number) {
+		if (distance === 0) return false;
+		const flick = Math.max(-1, Math.min(1, (speed * velocitySensitivity) / FLICK_SPEED));
+		const shift = 0.96 * flick * (flick < 0 ? 1 - snapThreshold : snapThreshold);
+		return distance >= span * (snapThreshold - shift);
+	}
 
 	// Use the unresisted drag distance to qualify swipes away from either end.
 	if (!loopWidth && position <= offsets[0]) {
@@ -66,6 +105,11 @@ export function getDragIndex(
 	const next = offsets.findIndex((offset) => offset > local);
 	const lower = next === -1 ? last : next - 1;
 	const upperOffset = next === -1 ? offsets[0] + loopWidth : offsets[next];
-	const advance = shouldAdvance(local - offsets[lower], upperOffset - offsets[lower], velocity);
-	return cycle * offsets.length + lower + (advance ? 1 : 0);
+	const index = cycle * offsets.length + lower;
+	const span = upperOffset - offsets[lower];
+	// Measure from the starting side. Keep midpoint ties on the higher index by default.
+	if (position < origin && snapThreshold !== 0.5) {
+		return shouldAdvance(upperOffset - local, span, -velocity) ? index : index + 1;
+	}
+	return shouldAdvance(local - offsets[lower], span, velocity) ? index + 1 : index;
 }

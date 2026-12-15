@@ -41,7 +41,7 @@
 			type:
 				key === 'slidesPerView' || key === 'gap'
 					? 'text'
-					: key === 'autoplay' || key === 'transition'
+					: key === 'draggable' || key === 'autoplay' || key === 'transition'
 						? 'textarea'
 						: key === 'loop' || key === 'align'
 							? 'select'
@@ -52,6 +52,21 @@
 			value,
 		}))
 	);
+
+	function handleWindowKeyDown(event: KeyboardEvent) {
+		if (event.key === 'Escape') {
+			isMenuExpanded = false;
+			isControlsExpanded = false;
+		}
+	}
+
+	function handleMenuToggleClick() {
+		isMenuExpanded = !isMenuExpanded;
+	}
+
+	function handleControlsToggleClick() {
+		isControlsExpanded = !isControlsExpanded;
+	}
 
 	function handleFieldChange(e: Event) {
 		const target = e.target as HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
@@ -72,22 +87,14 @@
 	}
 </script>
 
-<svelte:window
-	onkeydown={(e) => {
-		const { key } = e;
-		if (key === 'Escape') {
-			isMenuExpanded = false;
-			isControlsExpanded = false;
-		}
-	}}
-/>
+<svelte:window onkeydown={handleWindowKeyDown} />
 
 <div id="app" class="app" data-page-pathname={page.url.pathname.replace('/', '')}>
 	<button
 		class="app-nav-toggle button"
 		aria-controls="app-nav"
 		aria-expanded={isMenuExpanded}
-		onclick={() => (isMenuExpanded = !isMenuExpanded)}
+		onclick={handleMenuToggleClick}
 	>
 		{#if isMenuExpanded}
 			<svg
@@ -163,7 +170,7 @@
 		class="app-controls-toggle button"
 		aria-controls="app-controls"
 		aria-expanded={isControlsExpanded}
-		onclick={() => (isControlsExpanded = !isControlsExpanded)}
+		onclick={handleControlsToggleClick}
 	>
 		{#if isControlsExpanded}
 			<svg

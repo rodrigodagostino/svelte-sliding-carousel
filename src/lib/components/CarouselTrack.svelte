@@ -6,6 +6,7 @@
 		createVelocityTracker,
 		getDragIndex,
 		removeResistance,
+		resolveDragOptions,
 	} from '$lib/utils/drag.js';
 
 	let {
@@ -90,7 +91,6 @@
 			rootState.motionState = 'idle';
 	}
 
-	const DRAG_THRESHOLD = 4;
 	let cancelDrag: (() => void) | undefined;
 
 	$effect(() => {
@@ -110,12 +110,13 @@
 		const { pointerId, target } = start;
 		target.setPointerCapture(pointerId);
 		const { cycleOffset, snapOffsets, isLooping, totalWidth } = rootState;
+		const options = resolveDragOptions(rootState.props.draggable);
 		const position = readPosition(innerRef);
 		const min = snapOffsets[0];
 		const max = snapOffsets.at(-1)!;
 		const origin = isLooping
 			? position - cycleOffset
-			: removeResistance(position - cycleOffset, min, max);
+			: removeResistance(position - cycleOffset, min, max, options.maxOverdrag);
 		const velocity = createVelocityTracker(start);
 		rootState.trackPosition = position;
 		rootState.motionState = 'drag-starting';
@@ -135,12 +136,13 @@
 			const distance = start.clientX - event.clientX;
 			velocity(event);
 			if (rootState.motionState === 'drag-starting') {
-				if (Math.abs(distance) < DRAG_THRESHOLD) return;
+				if (Math.abs(distance) < options.startThreshold) return;
 				if (Math.abs(event.clientY - start.clientY) > Math.abs(distance)) return handlePointerEnd();
 				rootState.motionState = 'dragging';
 			}
 			const raw = origin + distance;
-			rootState.trackPosition = cycleOffset + (isLooping ? raw : applyResistance(raw, min, max));
+			rootState.trackPosition =
+				cycleOffset + (isLooping ? raw : applyResistance(raw, min, max, options.maxOverdrag));
 		}
 
 		function handlePointerEnd(event?: PointerEvent) {
@@ -163,7 +165,9 @@
 					velocity(event),
 					snapOffsets,
 					isLooping ? totalWidth : 0,
-					isRewinding ? activeIndex : undefined
+					isRewinding ? activeIndex : undefined,
+					options,
+					origin
 				)
 			);
 		}

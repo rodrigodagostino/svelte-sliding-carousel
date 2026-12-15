@@ -1,12 +1,23 @@
 import type { Snippet } from 'svelte';
 
+export interface DragOptions {
+	/** Horizontal movement (in pixels) needed to start dragging. Default: `4`. */
+	startThreshold?: number;
+	/** Fraction of the distance to the next snap point in either direction, before velocity adjustment (0–1). Default: `0.5`. */
+	snapThreshold?: number;
+	/** Maximum stretch beyond either edge (in pixels). Smaller values increase resistance. Set to `0` for a hard stop. Default: `120`. */
+	maxOverdrag?: number;
+	/** Multiplier for release velocity. Set to `0` for distance-only snapping. Default: `1`. */
+	velocitySensitivity?: number;
+}
+
 export interface CarouselRootProps {
 	/** Reference to the carousel element. `[$bindable]` */
 	ref?: HTMLDivElement | null;
 	/** Enables infinite looping. Default: `false`. */
 	loop?: boolean | 'rewind';
-	/** Enables dragging with a mouse, touch, or pen. Default: `true`. */
-	draggable?: boolean;
+	/** Enables or configures dragging with a mouse, touch, or pen. Default: `true`. */
+	draggable?: boolean | DragOptions;
 	/** Advances slides automatically. `true` uses the default delay (ms). */
 	autoplay?:
 		| boolean
