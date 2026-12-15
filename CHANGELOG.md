@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.2] (2026-12-15)
+
+### Added
+
+- Add animated progress bar mode to `Pagination`.
+- Add counter mode to `Pagination`.
+- Add thumbnail mode to `Pagination`.
+
+### Fixed
+
+- Set correct icon in `ButtonFirst` component.
+- Apply `box-sizing: border-box` to `Root` and descendants.
+
 ## [0.5.1] (2026-12-15)
 
 ### Added
@@ -123,8 +136,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Add **“Basic”** demo page.
 - Add base project info to README.
 
-[unreleased]: https://github.com/rodrigodagostino/svelte-draggable-drawer/compare/v0.5.1...HEAD
-[0.5.1]: https://github.com/rodrigodagostino/svelte-sortable-list/compare/v0.5.0...v0.5.!
+[unreleased]: https://github.com/rodrigodagostino/svelte-draggable-drawer/compare/v0.5.2...HEAD
+[0.5.2]: https://github.com/rodrigodagostino/svelte-sortable-list/compare/v0.5.1...v0.5.2
+[0.5.1]: https://github.com/rodrigodagostino/svelte-sortable-list/compare/v0.5.0...v0.5.1
 [0.5.0]: https://github.com/rodrigodagostino/svelte-sortable-list/compare/v0.4.1...v0.5.0
 [0.4.1]: https://github.com/rodrigodagostino/svelte-sortable-list/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/rodrigodagostino/svelte-sortable-list/compare/v0.3.0...v0.4.0
