@@ -10,7 +10,7 @@
 </script>
 
 <svelte:head>
-	<title>With loop and rewind — Svelte Sliding Carousel</title>
+	<title>Loop and rewind — Svelte Sliding Carousel</title>
 </svelte:head>
 
 <Carousel.Root {...layoutState.props}>
@@ -29,7 +29,7 @@
 </Carousel.Root>
 
 <style>
-	:global([data-page-pathname='with-loop-and-rewind']) {
+	:global([data-page-pathname='loop-and-rewind']) {
 		:global(.ssc-root) {
 			max-width: 50rem;
 			margin-inline: auto;

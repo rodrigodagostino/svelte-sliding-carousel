@@ -27,7 +27,7 @@
 </script>
 
 <svelte:head>
-	<title>With autoplay — Svelte Sliding Carousel</title>
+	<title>Autoplay — Svelte Sliding Carousel</title>
 </svelte:head>
 
 {#snippet autoplayStatus()}
@@ -119,7 +119,7 @@
 </div>
 
 <style>
-	:global([data-page-pathname='with-autoplay']) {
+	:global([data-page-pathname='autoplay']) {
 		img {
 			width: 100%;
 			aspect-ratio: 16 / 9;

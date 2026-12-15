@@ -30,9 +30,9 @@
 
 	const links = [
 		{ text: 'Basic', path: '/' },
-		{ text: 'With loop', path: '/with-loop' },
-		{ text: 'With loop and rewind', path: '/with-loop-and-rewind' },
-		{ text: 'With autoplay', path: '/with-autoplay' },
+		{ text: 'Loop', path: '/loop' },
+		{ text: 'Loop and rewind', path: '/loop-and-rewind' },
+		{ text: 'Autoplay', path: '/autoplay' },
 		{ text: 'Draggable', path: '/draggable' },
 		{ text: 'Multiple slides per view', path: '/multiple-slides-per-view' },
 		{ text: 'Multiple slides per view (auto width)', path: '/multiple-slides-per-view-auto-width' },
