@@ -7,6 +7,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.0] (2026-12-15)
+
+### Added
+
+- Add pointer dragging with velocity-based snapping and elastic edge resistance.
+- Expose configurable drag thresholds, edge resistance, and velocity sensitivity.
+- Allow active slide and pagination updates during drag.
+
+### Changed
+
+- Add proper transition defaults.
+- [BREAKING] Remove `gap` CSS styles from `Carousel.Pagination`.
+- [BREAKING] Remove button positioning styles from base stylesheet.
+
+### Fixed
+
+- Prevent slide transforms from affecting loop positioning.
+- Preserve interactive content clicks and suppress accidental clicks after drag.
+
+### Docs
+
+- Increase transition duration in **“Centered slides”** demo page.
+- Initialize demo page props before first render.
+- Add **“Draggable”** demo page.
+- Add **“Interactive content”** demo page.
+- Add interactive custom controls and standardize navigation across demo pages.
+
 ## [0.4.1] (2026-11-24)
 
 ### Added
@@ -85,7 +112,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Add **“Basic”** demo page.
 - Add base project info to README.
 
-[unreleased]: https://github.com/rodrigodagostino/svelte-draggable-drawer/compare/v0.4.1...HEAD
+[unreleased]: https://github.com/rodrigodagostino/svelte-draggable-drawer/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/rodrigodagostino/svelte-sortable-list/compare/v0.4.1...v0.5.0
 [0.4.1]: https://github.com/rodrigodagostino/svelte-sortable-list/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/rodrigodagostino/svelte-sortable-list/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/rodrigodagostino/svelte-sortable-list/compare/v0.2.2...v0.3.0
