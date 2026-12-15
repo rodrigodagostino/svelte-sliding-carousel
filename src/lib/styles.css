@@ -60,8 +60,6 @@
 .ssc-button-next {
 	align-items: center;
 	justify-content: center;
-	position: absolute;
-	top: 50%;
 	width: 3rem;
 	aspect-ratio: 1 / 1;
 	background-color: var(--ssc-gray-100);
@@ -70,20 +68,9 @@
 	outline-offset: 0.125rem;
 }
 
-.ssc-button-prev {
-	inset-inline-start: 0;
-	transform: translate(-50%, -50%);
-}
-
-.ssc-button-next {
-	inset-inline-end: 0;
-	transform: translate(50%, -50%);
-}
-
 .ssc-pagination {
 	justify-content: center;
 	gap: 0.375rem;
-	margin-top: 1.25rem;
 }
 
 .ssc-pagination__page {
@@ -91,7 +78,7 @@
 	align-items: center;
 	justify-content: center;
 	aspect-ratio: 1 / 1;
-	border-radius: 0.25rem;
+	border-radius: 9999px;
 
 	&[data-is-active="false"] {
 		background-color: var(--ssc-indigo-300);
