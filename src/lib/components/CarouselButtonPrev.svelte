@@ -12,7 +12,7 @@
 
 	const classes = $derived(['ssc-button-prev', restProps.class]);
 
-	function handleOnClick() {
+	function handleClick() {
 		rootState.goToPrev();
 	}
 </script>
@@ -21,7 +21,7 @@
 	bind:this={ref}
 	class={classes}
 	aria-disabled={!rootState.canGoToPrev}
-	onclick={handleOnClick}
+	onclick={handleClick}
 >
 	{#if children}
 		{@render children()}

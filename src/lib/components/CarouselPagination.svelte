@@ -11,20 +11,17 @@
 	const pageCount = $derived(
 		rootState.isLooping ? rootState.slides.length : rootState.lastIndex + 1
 	);
-
-	function handleOnClick(index: number) {
-		rootState.goTo(index);
-	}
 </script>
 
 <ul bind:this={ref} class={classes}>
 	{#each rootState.slides.slice(0, pageCount) as { id }, index (id)}
+		{@const handleClick = () => rootState.goTo(index)}
 		<li>
 			<button
 				class="ssc-pagination__page"
 				data-is-active={index === rootState.activeIndex}
 				aria-label={`Go to slide ${index + 1}`}
-				onclick={() => handleOnClick(index)}
+				onclick={handleClick}
 			></button>
 		</li>
 	{/each}

@@ -2,6 +2,7 @@ import type { CarouselRootProps as RootProps } from '$lib/types/index.js';
 
 export const defaultRootProps: RootProps = {
 	loop: false,
+	draggable: true,
 	autoplay: false,
 	slidesPerView: 1,
 	align: 'start',

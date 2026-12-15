@@ -5,6 +5,8 @@ export interface CarouselRootProps {
 	ref?: HTMLDivElement | null;
 	/** Enables infinite looping. Default: `false`. */
 	loop?: boolean | 'rewind';
+	/** Enables dragging with a mouse, touch, or pen. Default: `true`. */
+	draggable?: boolean;
 	/** Advances slides automatically. `true` uses the default delay (ms). */
 	autoplay?:
 		| boolean

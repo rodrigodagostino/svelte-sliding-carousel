@@ -5,6 +5,7 @@
 	let {
 		ref = $bindable(null),
 		loop = false,
+		draggable = true,
 		autoplay = false,
 		slidesPerView = 1,
 		align = 'start',
@@ -28,6 +29,7 @@
 		rootState.props = {
 			ref,
 			loop,
+			draggable,
 			autoplay: autoplay && {
 				delay: 4000,
 				pauseOnHover: true,
@@ -67,16 +69,30 @@
 		return () => clearTimeout(timeout);
 	});
 
-	function onfocusout(event: FocusEvent) {
+	function handleVisibilityChange() {
+		rootState.isVisible = document.visibilityState === 'visible';
+	}
+
+	function handlePointerEnter() {
+		rootState.isHovered = true;
+	}
+
+	function handlePointerLeave() {
+		rootState.isHovered = false;
+	}
+
+	function handleFocusIn() {
+		rootState.isFocused = true;
+	}
+
+	function handleFocusOut(event: FocusEvent) {
 		if (!ref?.contains(event.relatedTarget as Node | null)) rootState.isFocused = false;
 	}
 
 	const classes = $derived(['ssc-root', restProps.class]);
 </script>
 
-<svelte:document
-	onvisibilitychange={() => (rootState.isVisible = document.visibilityState === 'visible')}
-/>
+<svelte:document onvisibilitychange={handleVisibilityChange} />
 
 <div
 	bind:this={ref}
@@ -89,10 +105,10 @@
 	style:--ssc-transition-easing={_transition?.easing}
 	data-motion-state={rootState.motionState}
 	data-slides-per-view={_slidesPerView}
-	onpointerenter={() => (rootState.isHovered = true)}
-	onpointerleave={() => (rootState.isHovered = false)}
-	onfocusin={() => (rootState.isFocused = true)}
-	{onfocusout}
+	onpointerenter={handlePointerEnter}
+	onpointerleave={handlePointerLeave}
+	onfocusin={handleFocusIn}
+	onfocusout={handleFocusOut}
 >
 	{@render children?.()}
 </div>

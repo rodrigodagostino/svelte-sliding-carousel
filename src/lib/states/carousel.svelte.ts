@@ -4,7 +4,7 @@ import type { CarouselRootProps as RootProps } from '$lib/types/index.js';
 class CarouselRootState {
 	ref: HTMLElement | null = $state(null);
 	props: RootProps = $state({});
-	motionState: 'idle' | 'snapping' = $state('idle');
+	motionState: 'idle' | 'drag-starting' | 'dragging' | 'snapping' = $state('idle');
 	track: HTMLElement | null = $state(null);
 	trackPosition: number = $state(0);
 	slides: HTMLLIElement[] = $state([]);
@@ -34,6 +34,9 @@ class CarouselRootState {
 		return index === -1 ? finalSlideIndex : index;
 	});
 
+	isDragging: boolean = $derived(
+		this.motionState === 'drag-starting' || this.motionState === 'dragging'
+	);
 	isLooping: boolean = $derived.by(() => {
 		const { slideOffsets: offsets, totalWidth } = this;
 		if (this.props.loop !== true || !totalWidth || !offsets.length) return false;
@@ -44,24 +47,28 @@ class CarouselRootState {
 	});
 	isRewinding: boolean = $derived(this.props.loop === 'rewind' && this.lastIndex >= 1);
 
-	targetOffset: number = $derived.by(() => {
-		const count = this.slides.length;
-		if (!count) return 0;
-		const cycle = Math.floor(this.activeAbsoluteIndex / count) * this.totalWidth;
-		const offset = this.slideOffsets[this.activeIndex] ?? 0;
-		if (this.alignmentRatio) {
-			const width = this.slideWidths[this.activeIndex] ?? this.viewportWidth;
-			return cycle + offset - (this.viewportWidth - width) * this.alignmentRatio;
-		}
-		return cycle + (this.isLooping ? offset : Math.min(offset, this.maxScroll));
-	});
+	cycleOffset: number = $derived(
+		this.slides.length
+			? Math.floor(this.activeAbsoluteIndex / this.slides.length) * this.totalWidth
+			: 0
+	);
+	snapOffsets: number[] = $derived(
+		this.slideOffsets
+			.slice(0, this.isLooping ? undefined : this.lastIndex + 1)
+			.map((offset, index) => {
+				if (this.alignmentRatio)
+					return offset - (this.viewportWidth - this.slideWidths[index]) * this.alignmentRatio;
+				return this.isLooping ? offset : Math.min(offset, this.maxScroll);
+			})
+	);
+	targetOffset: number = $derived(this.cycleOffset + (this.snapOffsets[this.activeIndex] ?? 0));
 
 	windowStart: number = $derived.by(() => {
 		const { slideOffsets: offsets, totalWidth } = this;
 		const count = this.slides.length;
 		if (!count || !totalWidth || !offsets.length) return 0;
 		const base = offsets[0];
-		if (!this.isLooping) return Math.floor(this.activeAbsoluteIndex / count) * totalWidth + base;
+		if (!this.isLooping) return this.cycleOffset + base;
 		const position = this.trackPosition;
 		if (this.targetOffset < position) return position + this.viewportWidth - totalWidth;
 		const cycle = Math.floor((position - base) / totalWidth) * totalWidth;
@@ -71,9 +78,10 @@ class CarouselRootState {
 	});
 
 	goTo(index: number) {
-		const from = this.targetOffset;
+		const from = this.isDragging ? this.trackPosition : this.targetOffset;
 		this.activeAbsoluteIndex += index - this.activeIndex;
 		if (Math.abs(this.targetOffset - from) >= 0.5) this.motionState = 'snapping';
+		else if (this.isDragging) this.motionState = 'idle';
 	}
 
 	canGoToPrev: boolean = $derived(this.isLooping || this.isRewinding || this.activeIndex > 0);
@@ -97,6 +105,7 @@ class CarouselRootState {
 	isVisible: boolean = $state(true);
 
 	isPaused: boolean = $derived.by(() => {
+		if (this.isDragging) return true;
 		const { autoplay } = this.props;
 		if (typeof autoplay !== 'object') return false;
 		return !!(

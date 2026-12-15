@@ -1,6 +1,12 @@
 <script lang="ts">
 	import { getCarouselRootState } from '$lib/states/carousel.svelte.js';
 	import type { CarouselTrackProps } from '$lib/types/props.js';
+	import {
+		applyResistance,
+		createVelocityTracker,
+		getDragIndex,
+		removeResistance,
+	} from '$lib/utils/drag.js';
 
 	let {
 		ref = $bindable(null),
@@ -11,6 +17,12 @@
 	let innerRef: HTMLUListElement | null = $state(null);
 
 	const rootState = getCarouselRootState();
+	const draggable = $derived(rootState.props.draggable && rootState.snapOffsets.length > 1);
+
+	function readPosition(track: HTMLElement) {
+		const { transform } = getComputedStyle(track);
+		return transform === 'none' ? 0 : -new DOMMatrixReadOnly(transform).m41;
+	}
 
 	$effect(() => {
 		rootState.track = ref;
@@ -37,15 +49,17 @@
 	});
 
 	$effect(() => {
+		if (rootState.isDragging) return;
+
 		const target = rootState.targetOffset;
 		if (!rootState.isLooping || !innerRef) {
 			rootState.trackPosition = target;
 			return;
 		}
+
 		const track = innerRef;
 		let frame = requestAnimationFrame(function sync() {
-			const { transform } = getComputedStyle(track);
-			const position = transform === 'none' ? 0 : -new DOMMatrixReadOnly(transform).m41;
+			const position = readPosition(track);
 			if (Math.abs(position - target) < 0.5) {
 				rootState.trackPosition = target;
 				return;
@@ -53,32 +67,128 @@
 			rootState.trackPosition = position;
 			frame = requestAnimationFrame(sync);
 		});
+
 		return () => cancelAnimationFrame(frame);
 	});
 
 	$effect(() => {
 		void rootState.targetOffset;
 		if (rootState.motionState !== 'snapping' || !innerRef) return;
+
 		const duration = parseFloat(getComputedStyle(innerRef).transitionDuration) * 1000 || 0;
 		const timeout = setTimeout(() => (rootState.motionState = 'idle'), duration + 50);
+
 		return () => clearTimeout(timeout);
 	});
 
-	function ontransitionend(event: TransitionEvent) {
-		if (event.target === event.currentTarget && event.propertyName === 'transform')
+	function handleTransitionEnd(event: TransitionEvent) {
+		if (
+			rootState.motionState === 'snapping' &&
+			event.target === event.currentTarget &&
+			event.propertyName === 'transform'
+		)
 			rootState.motionState = 'idle';
 	}
 
+	const DRAG_THRESHOLD = 4;
+	let cancelDrag: (() => void) | undefined;
+
+	$effect(() => {
+		if (!draggable || !ref) return;
+		return () => cancelDrag?.();
+	});
+
+	function handleDragStart(event: DragEvent) {
+		if (draggable) event.preventDefault();
+	}
+
+	function handlePointerDown(start: PointerEvent) {
+		if (!draggable || !ref || !innerRef || cancelDrag || !start.isPrimary || start.button !== 0)
+			return;
+		if (!(start.target instanceof Element) || start.target.closest('.ssc-track') !== ref) return;
+
+		const { pointerId, target } = start;
+		target.setPointerCapture(pointerId);
+		const { cycleOffset, snapOffsets, isLooping, totalWidth } = rootState;
+		const position = readPosition(innerRef);
+		const min = snapOffsets[0];
+		const max = snapOffsets.at(-1)!;
+		const origin = isLooping
+			? position - cycleOffset
+			: removeResistance(position - cycleOffset, min, max);
+		const velocity = createVelocityTracker(start);
+		rootState.trackPosition = position;
+		rootState.motionState = 'drag-starting';
+
+		const session = new AbortController();
+		const { signal } = session;
+		const handleBlur = () => handlePointerEnd();
+		cancelDrag = handleBlur;
+		ref.addEventListener('pointermove', handlePointerMove, { signal });
+		ref.addEventListener('pointerup', handlePointerEnd, { signal });
+		ref.addEventListener('pointercancel', handlePointerEnd, { signal });
+		ref.addEventListener('lostpointercapture', handlePointerEnd, { signal });
+		window.addEventListener('blur', handleBlur, { signal });
+
+		function handlePointerMove(event: PointerEvent) {
+			if (event.pointerId !== pointerId || !rootState.isDragging) return;
+			const distance = start.clientX - event.clientX;
+			velocity(event);
+			if (rootState.motionState === 'drag-starting') {
+				if (Math.abs(distance) < DRAG_THRESHOLD) return;
+				if (Math.abs(event.clientY - start.clientY) > Math.abs(distance)) return handlePointerEnd();
+				rootState.motionState = 'dragging';
+			}
+			const raw = origin + distance;
+			rootState.trackPosition = cycleOffset + (isLooping ? raw : applyResistance(raw, min, max));
+		}
+
+		function handlePointerEnd(event?: PointerEvent) {
+			if (event && event.pointerId !== pointerId) return;
+
+			session.abort();
+			cancelDrag = undefined;
+			if (target.hasPointerCapture(pointerId)) target.releasePointerCapture(pointerId);
+			if (!rootState.isDragging) return;
+
+			const { activeIndex, isRewinding } = rootState;
+			if (event?.type !== 'pointerup' || rootState.motionState !== 'dragging') {
+				rootState.goTo(activeIndex);
+				return;
+			}
+
+			rootState.goTo(
+				getDragIndex(
+					origin + start.clientX - event.clientX,
+					velocity(event),
+					snapOffsets,
+					isLooping ? totalWidth : 0,
+					isRewinding ? activeIndex : undefined
+				)
+			);
+		}
+	}
+
 	const classes = $derived(['ssc-track', restProps.class]);
-	const styleTransform = $derived(`translate3d(${-rootState.targetOffset}px, 0, 0)`);
+	const position = $derived(
+		rootState.isDragging ? rootState.trackPosition : rootState.targetOffset
+	);
+	const styleTransform = $derived(`translate3d(${-position}px, 0, 0)`);
 </script>
 
-<div bind:this={ref} class={classes}>
+<div
+	bind:this={ref}
+	class={classes}
+	role="group"
+	data-draggable={draggable}
+	onpointerdown={handlePointerDown}
+	ondragstart={handleDragStart}
+>
 	<ul
 		bind:this={innerRef}
 		class="ssc-track__inner"
 		style:transform={styleTransform}
-		{ontransitionend}
+		ontransitionend={handleTransitionEnd}
 	>
 		{@render children?.()}
 	</ul>
@@ -87,6 +197,16 @@
 <style>
 	.ssc-track {
 		overflow: hidden;
+	}
+
+	.ssc-track[data-draggable='true'] {
+		touch-action: pan-y pinch-zoom;
+		cursor: grab;
+	}
+
+	:global(.ssc-root[data-motion-state^='drag']) .ssc-track[data-draggable='true'] {
+		cursor: grabbing;
+		user-select: none;
 	}
 
 	.ssc-track__inner {

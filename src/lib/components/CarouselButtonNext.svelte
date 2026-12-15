@@ -12,7 +12,7 @@
 
 	const classes = $derived(['ssc-button-next', restProps.class]);
 
-	function handleOnClick() {
+	function handleClick() {
 		rootState.goToNext();
 	}
 </script>
@@ -21,7 +21,7 @@
 	bind:this={ref}
 	class={classes}
 	aria-disabled={!rootState.canGoToNext}
-	onclick={handleOnClick}
+	onclick={handleClick}
 >
 	{#if children}
 		{@render children()}
