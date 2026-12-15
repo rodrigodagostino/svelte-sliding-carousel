@@ -89,3 +89,8 @@ export interface CarouselPaginationProps {
 	/** Reference to the pagination element. `[$bindable]` */
 	ref?: HTMLUListElement | null;
 }
+
+export interface CarouselIconProps {
+	/** Name of the icon to display. */
+	name: 'chevron-left' | 'chevron-right' | 'chevrons-left' | 'chevrons-right';
+}

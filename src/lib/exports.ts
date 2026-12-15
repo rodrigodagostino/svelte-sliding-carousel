@@ -6,5 +6,10 @@ export { default as ButtonPrev } from '$lib/components/CarouselButtonPrev.svelte
 export { default as ButtonNext } from '$lib/components/CarouselButtonNext.svelte';
 export { default as ButtonLast } from '$lib/components/CarouselButtonLast.svelte';
 export { default as Pagination } from '$lib/components/CarouselPagination.svelte';
+export { default as Icon } from '$lib/components/CarouselIcon.svelte';
 
-export type { CarouselRootProps as RootProps, DragOptions } from '$lib/types/index.js';
+export type {
+	CarouselRootProps as RootProps,
+	CarouselIconProps as IconProps,
+	DragOptions,
+} from '$lib/types/index.js';
