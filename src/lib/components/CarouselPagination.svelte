@@ -10,6 +10,7 @@
 		mode = 'dots',
 		maxDots,
 		thumbnail,
+		separator = '/',
 		...restProps
 	}: CarouselPaginationProps & { class?: string } = $props();
 
@@ -98,7 +99,9 @@
 		aria-label="Slide counter"
 		aria-live={rootState.isPlaying ? 'off' : 'polite'}
 	>
-		{rootState.activeIndex + 1} / {slideCount}
+		{rootState.activeIndex + 1}
+		{separator}
+		{slideCount}
 	</div>
 {:else if pageCount}
 	<div

@@ -1,40 +1,76 @@
-<script>
+<script lang="ts">
 	import { Carousel } from '$lib/index.js';
 	import { defaultSlides } from '../fixtures.js';
 	import { getLayoutState } from '../states.svelte.js';
 	import '$lib/styles.css';
+	import '../playground.css';
 
 	const layoutState = getLayoutState();
 
-	let slides = defaultSlides;
+	let separator = $state('/');
 </script>
 
 <svelte:head>
 	<title>With counter — Svelte Sliding Carousel</title>
 </svelte:head>
 
-<Carousel.Root {...layoutState.props}>
-	<Carousel.Track>
-		{#each slides as { id, imgSrc }, index (id)}
-			<Carousel.Slide id="slide-{id}" {index}>
-				<img src={imgSrc} alt="" />
-			</Carousel.Slide>
-		{/each}
-	</Carousel.Track>
-	<div class="ssc-navigation">
-		<Carousel.Pagination mode="counter" />
-		<Carousel.ButtonFirst />
-		<Carousel.ButtonPrev />
-		<Carousel.ButtonNext />
-		<Carousel.ButtonLast />
+<div class="playground">
+	<div class="preview">
+		<Carousel.Root {...layoutState.props}>
+			<Carousel.Track>
+				{#each defaultSlides as { id, imgSrc }, index (id)}
+					<Carousel.Slide id="slide-{id}" {index}>
+						<img src={imgSrc} alt="" />
+					</Carousel.Slide>
+				{/each}
+			</Carousel.Track>
+			<div class="ssc-navigation">
+				<Carousel.Pagination mode="counter" {separator} />
+				<Carousel.ButtonFirst />
+				<Carousel.ButtonPrev />
+				<Carousel.ButtonNext />
+				<Carousel.ButtonLast />
+			</div>
+		</Carousel.Root>
 	</div>
-</Carousel.Root>
+
+	<section>
+		<h1>Slide counter</h1>
+		<fieldset>
+			<label>
+				Separator
+				<input type="text" bind:value={separator} list="separators" />
+			</label>
+			<datalist id="separators">
+				<option value="/"></option>
+				<option value="of"></option>
+				<option value="·"></option>
+			</datalist>
+			<label>
+				Loop
+				<select
+					bind:value={() => layoutState.props.loop, (value) => layoutState.setProp('loop', value)}
+				>
+					<option value={false}>Off</option>
+					<option value={true}>Infinite</option>
+					<option value="rewind">Rewind</option>
+				</select>
+			</label>
+		</fieldset>
+	</section>
+</div>
 
 <style>
 	:global([data-page-pathname='with-counter']) {
-		:global(.ssc-root) {
-			max-width: 50rem;
-			margin-inline: auto;
+		input[type='text']:enabled {
+			width: 9.5rem;
+			padding: 0.5rem;
+			cursor: text;
+		}
+
+		:global(.ssc-pagination) {
+			min-width: 0;
+			overflow-wrap: anywhere;
 		}
 
 		img {

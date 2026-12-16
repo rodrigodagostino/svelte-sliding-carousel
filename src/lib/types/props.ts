@@ -95,6 +95,7 @@ export type CarouselPaginationProps = {
 			/** Maximum number of visible dots (positive integer). The active page stays visible. Default: all pages. */
 			maxDots?: number;
 			thumbnail?: never;
+			separator?: never;
 	  }
 	| {
 			/** Display clickable thumbnails. */
@@ -102,12 +103,22 @@ export type CarouselPaginationProps = {
 			maxDots?: never;
 			/** Content of each thumbnail button. Receives the zero-based slide index and whether the slide is active. Defaults to the slide number. */
 			thumbnail?: Snippet<[index: number, isActive: boolean]>;
+			separator?: never;
 	  }
 	| {
-			/** Display a page progress bar or a slide counter. */
-			mode: 'progress' | 'counter';
+			/** Display a page progress bar. */
+			mode: 'progress';
 			maxDots?: never;
 			thumbnail?: never;
+			separator?: never;
+	  }
+	| {
+			/** Display a slide counter. */
+			mode: 'counter';
+			maxDots?: never;
+			thumbnail?: never;
+			/** Text between the current slide number and the total. Defaults to '/' with spaces on either side. */
+			separator?: string;
 	  }
 );
 
