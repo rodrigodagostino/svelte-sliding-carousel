@@ -23,8 +23,9 @@ class CarouselRootState {
 	});
 
 	activeAbsoluteIndex: number = $state(0);
+	navigationDirection: 'forward' | 'backward' = $state('forward');
 	// A drag preview can cross loop boundaries without changing the snap target or cycle.
-	dragIndex: number | null = $state(null);
+	private dragIndex: number | null = $state(null);
 	committedIndex: number = $derived(this.wrapIndex(this.activeAbsoluteIndex));
 	activeIndex: number = $derived(
 		this.dragIndex === null ? this.committedIndex : this.wrapIndex(this.dragIndex)
@@ -87,7 +88,19 @@ class CarouselRootState {
 		return cycle + start;
 	});
 
+	private updateDirection(index: number) {
+		// Compare before wrapping so a step across a loop boundary keeps its direction.
+		const previous = this.dragIndex ?? this.committedIndex;
+		if (index !== previous) this.navigationDirection = index > previous ? 'forward' : 'backward';
+	}
+
+	previewDrag(index: number) {
+		this.updateDirection(index);
+		this.dragIndex = index;
+	}
+
 	goTo(index: number) {
+		this.updateDirection(index);
 		const from = this.isDragging ? this.trackPosition : this.targetOffset;
 		this.dragIndex = null;
 		this.activeAbsoluteIndex += index - this.committedIndex;

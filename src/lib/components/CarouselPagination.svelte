@@ -1,10 +1,14 @@
 <script lang="ts">
+	import { flip } from 'svelte/animate';
+	import { scale } from 'svelte/transition';
 	import { getCarouselRootState } from '$lib/states/carousel.svelte.js';
 	import type { CarouselPaginationProps } from '$lib/types/props.js';
+	import { getDotEdgeDepth, getDotRange } from '$lib/utils/pagination.js';
 
 	let {
 		ref = $bindable(null),
 		mode = 'dots',
+		maxDots,
 		thumbnail,
 		...restProps
 	}: CarouselPaginationProps & { class?: string } = $props();
@@ -16,7 +20,25 @@
 	const pageCount = $derived(slideCount ? rootState.lastNavigableIndex + 1 : 0);
 	const currentPage = $derived(Math.min(rootState.activeIndex + 1, pageCount));
 	const isThumbnails = $derived(mode === 'thumbnails');
-	const items = $derived(isThumbnails ? rootState.slides : rootState.slides.slice(0, pageCount));
+	const { start, end } = $derived(
+		isThumbnails
+			? { start: 0, end: slideCount }
+			: getDotRange(pageCount, rootState.activeIndex, maxDots, rootState.navigationDirection)
+	);
+	const isCapped = $derived(mode === 'dots' && end - start < pageCount);
+
+	function dotDuration() {
+		if (
+			!isCapped ||
+			rootState.motionState === 'idle' ||
+			matchMedia('(prefers-reduced-motion: reduce)').matches
+		) {
+			return 0;
+		}
+
+		// Keep short rows responsive when several pages pass during one track transition.
+		return Math.max(0, Math.min(rootState.props.transition?.duration ?? 0, 240));
+	}
 
 	$effect(() => {
 		if (!isThumbnails || !ref || !slideCount) return;
@@ -38,17 +60,23 @@
 </script>
 
 {#if mode === 'dots' || isThumbnails}
-	<ul bind:this={ref} class={classes} data-mode={mode}>
-		{#each items as { id }, index (id)}
+	<ul bind:this={ref} class={classes} class:ssc-pagination--capped={isCapped} data-mode={mode}>
+		{#each rootState.slides.slice(start, end) as { id }, offset (id)}
+			{@const index = start + offset}
 			{@const isActive = index === rootState.activeIndex}
-			<li>
+			<li
+				style:grid-column={isCapped ? offset + 1 : undefined}
+				animate:flip={{ duration: dotDuration() }}
+			>
 				<button
 					type="button"
 					class={isThumbnails ? 'ssc-pagination__thumbnail' : 'ssc-pagination__page'}
 					data-is-active={isActive}
+					data-edge-depth={isThumbnails ? undefined : getDotEdgeDepth(index, start, end, pageCount)}
 					aria-current={isActive ? 'true' : undefined}
 					aria-label="Go to slide {index + 1}"
 					onclick={() => rootState.goTo(Math.min(index, rootState.lastNavigableIndex))}
+					transition:scale={{ duration: dotDuration() }}
 				>
 					{#if isThumbnails}
 						{#if thumbnail}
@@ -95,6 +123,20 @@
 		list-style-type: none;
 		padding-inline-start: 0;
 		margin-inline-start: 0;
+	}
+
+	/* Share slots with outgoing dots so interrupted transitions never widen the row. */
+	.ssc-pagination--capped[data-mode='dots'] {
+		display: grid;
+		grid-auto-columns: max-content;
+	}
+
+	.ssc-pagination--capped > li {
+		grid-row: 1;
+	}
+
+	.ssc-pagination--capped > li:has(> :global(button[inert])) {
+		pointer-events: none;
 	}
 
 	.ssc-pagination[data-mode='thumbnails'] {

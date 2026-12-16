@@ -85,14 +85,31 @@ export interface CarouselButtonProps {
 	children?: Snippet;
 }
 
-export interface CarouselPaginationProps {
+export type CarouselPaginationProps = {
 	/** Reference to the pagination element. `[$bindable]` */
 	ref?: HTMLUListElement | HTMLDivElement | null;
-	/** Display dots, a page progress bar, a slide counter, or clickable thumbnails. Default: `'dots'`. */
-	mode?: 'dots' | 'progress' | 'counter' | 'thumbnails';
-	/** Content of each thumbnail button. Receives the zero-based slide index and whether the slide is active. Defaults to the slide number. */
-	thumbnail?: Snippet<[index: number, isActive: boolean]>;
-}
+} & (
+	| {
+			/** Display pagination dots (default). */
+			mode?: 'dots';
+			/** Maximum number of visible dots (positive integer). The active page stays visible. Default: all pages. */
+			maxDots?: number;
+			thumbnail?: never;
+	  }
+	| {
+			/** Display clickable thumbnails. */
+			mode: 'thumbnails';
+			maxDots?: never;
+			/** Content of each thumbnail button. Receives the zero-based slide index and whether the slide is active. Defaults to the slide number. */
+			thumbnail?: Snippet<[index: number, isActive: boolean]>;
+	  }
+	| {
+			/** Display a page progress bar or a slide counter. */
+			mode: 'progress' | 'counter';
+			maxDots?: never;
+			thumbnail?: never;
+	  }
+);
 
 export interface CarouselIconProps {
 	/** Name of the icon to display. */

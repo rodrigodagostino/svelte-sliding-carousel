@@ -182,7 +182,7 @@
 				rootState.motionState = 'dragging';
 			}
 			const raw = origin + distance;
-			if (options.updateActiveIndex === 'drag') rootState.dragIndex = dragIndex(raw, 0);
+			if (options.updateActiveIndex === 'drag') rootState.previewDrag(dragIndex(raw, 0));
 			rootState.trackPosition =
 				cycleOffset + (isLooping ? raw : applyResistance(raw, min, max, options.maxOverdrag));
 		}

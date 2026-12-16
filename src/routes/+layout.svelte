@@ -32,6 +32,7 @@
 		{ text: 'Basic', path: '/' },
 		{ text: 'Loop', path: '/loop' },
 		{ text: 'Loop and rewind', path: '/loop-and-rewind' },
+		{ text: 'Maximum dots', path: '/maximum-dots' },
 		{ text: 'With progress', path: '/with-progress' },
 		{ text: 'With counter', path: '/with-counter' },
 		{ text: 'With thumbnails', path: '/with-thumbnails' },
