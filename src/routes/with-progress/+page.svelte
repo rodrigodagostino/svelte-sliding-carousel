@@ -14,15 +14,17 @@
 </svelte:head>
 
 <Carousel.Root {...layoutState.props}>
-	<Carousel.Track>
-		{#each slides as { id, imgSrc }, index (id)}
-			<Carousel.Slide id="slide-{id}" {index}>
-				<img src={imgSrc} alt="" />
-			</Carousel.Slide>
-		{/each}
-	</Carousel.Track>
-	<div class="ssc-navigation">
+	<div class="ssc-wrapper">
+		<Carousel.Track>
+			{#each slides as { id, imgSrc }, index (id)}
+				<Carousel.Slide id="slide-{id}" {index}>
+					<img src={imgSrc} alt="" />
+				</Carousel.Slide>
+			{/each}
+		</Carousel.Track>
 		<Carousel.Pagination mode="progress" />
+	</div>
+	<div class="ssc-navigation">
 		<Carousel.ButtonFirst />
 		<Carousel.ButtonPrev />
 		<Carousel.ButtonNext />
@@ -33,6 +35,9 @@
 <style>
 	:global([data-page-pathname='with-progress']) {
 		:global(.ssc-root) {
+			display: grid;
+			grid-template-columns: 1fr;
+			align-items: end;
 			max-width: 50rem;
 			margin-inline: auto;
 		}
@@ -43,16 +48,29 @@
 			object-fit: cover;
 		}
 
-		.ssc-navigation {
-			display: flex;
-			justify-content: space-between;
-			align-items: center;
-			margin-top: 1rem;
-			gap: 0.5rem;
+		.ssc-wrapper {
+			grid-column: 1;
+			grid-row: 1;
+			border-radius: 1rem;
+			position: relative;
+			overflow: hidden;
 		}
 
 		:global(.ssc-pagination) {
-			max-width: 16rem;
+			position: absolute;
+			bottom: 0;
+			background-color: transparent !important;
+			border-radius: 0 0 9999px 9999px;
+			box-shadow: none !important;
+			z-index: 10;
+		}
+
+		.ssc-navigation {
+			display: flex;
+			justify-content: end;
+			align-items: center;
+			margin-top: 1rem;
+			gap: 0.5rem;
 		}
 
 		:global(.ssc-button-first) {
