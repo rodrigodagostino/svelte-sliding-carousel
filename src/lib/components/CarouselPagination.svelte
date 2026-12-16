@@ -71,7 +71,7 @@
 			>
 				<button
 					type="button"
-					class={isThumbnails ? 'ssc-pagination__thumbnail' : 'ssc-pagination__page'}
+					class={isThumbnails ? 'ssc-pagination__thumbnail' : 'ssc-pagination__dot'}
 					data-is-active={isActive}
 					data-edge-depth={isThumbnails ? undefined : getDotEdgeDepth(index, start, end, pageCount)}
 					aria-current={isActive ? 'true' : undefined}
@@ -178,7 +178,7 @@
 		}
 	}
 
-	.ssc-pagination__page {
+	.ssc-pagination__dot {
 		min-width: 0.75rem;
 		min-height: 0.75rem;
 		padding: 0;

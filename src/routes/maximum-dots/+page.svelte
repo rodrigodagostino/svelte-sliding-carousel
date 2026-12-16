@@ -78,7 +78,7 @@
 			margin-block-start: 1.25rem;
 		}
 
-		:global(.ssc-pagination__page[data-edge-depth]) {
+		:global(.ssc-pagination__dot[data-edge-depth]) {
 			position: relative;
 			width: var(--dot-size);
 			min-width: 0;
@@ -87,16 +87,16 @@
 
 		/* FLIP already animates the size change while a dot is leaving. */
 		@media (prefers-reduced-motion: no-preference) {
-			:global(.ssc-pagination:not(:has(button[inert])) .ssc-pagination__page) {
+			:global(.ssc-pagination:not(:has(button[inert])) .ssc-pagination__dot) {
 				transition: width var(--ssc-transition-duration);
 			}
 		}
 
-		:global(.ssc-pagination__page[data-is-active='false'][data-edge-depth='1']) {
+		:global(.ssc-pagination__dot[data-is-active='false'][data-edge-depth='1']) {
 			width: calc(var(--dot-size) * 0.5);
 		}
 
-		:global(.ssc-pagination__page[data-is-active='false'][data-edge-depth='2']) {
+		:global(.ssc-pagination__dot[data-is-active='false'][data-edge-depth='2']) {
 			width: calc(var(--dot-size) * 0.75);
 		}
 
