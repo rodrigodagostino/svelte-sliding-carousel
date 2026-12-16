@@ -1,5 +1,10 @@
 import type { DragOptions } from '../types/props.js';
 
+export function readPosition(track: HTMLElement) {
+	const { transform } = getComputedStyle(track);
+	return transform === 'none' ? 0 : -new DOMMatrixReadOnly(transform).m41;
+}
+
 const defaults: Required<DragOptions> = {
 	startThreshold: 4,
 	snapThreshold: 0.5,

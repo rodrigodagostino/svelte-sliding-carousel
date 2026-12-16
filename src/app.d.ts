@@ -14,4 +14,12 @@ declare global {
 	}
 }
 
+declare module 'svelte/elements' {
+	export interface HTMLAttributes {
+		onsnapstart?: (
+			event: CustomEvent<{ deviceType: 'pointer' | 'keyboard' | 'programmatic' }>
+		) => void;
+	}
+}
+
 export {};

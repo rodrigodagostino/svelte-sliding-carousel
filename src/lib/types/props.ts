@@ -1,4 +1,17 @@
 import type { Snippet } from 'svelte';
+import type {
+	MountedEvent,
+	DragStartEvent,
+	DragEvent,
+	ReleaseEvent,
+	ChangeEvent,
+	SnapEvent,
+	AutoplayStartEvent,
+	AutoplayPauseEvent,
+	AutoplayResumeEvent,
+	AutoplayStopEvent,
+	DestroyedEvent,
+} from './index.js';
 
 export interface DragOptions {
 	/** Horizontal movement (in pixels) needed to start dragging. Default: `4`. */
@@ -58,6 +71,28 @@ export interface CarouselRootProps {
 	};
 	/** Content to be rendered inside the carousel. */
 	children?: Snippet;
+	/** Callback fired when the carousel is mounted. Default: `undefined`. */
+	onmounted?: (event: MountedEvent) => void;
+	/** Callback fired when a pointer presses the draggable track, before the drag threshold. Default: `undefined`. */
+	ondragstart?: (event: DragStartEvent) => void;
+	/** Callback fired as the pointer moves the track after reaching the horizontal drag threshold. Default: `undefined`. */
+	ondrag?: (event: DragEvent) => void;
+	/** Callback fired when the pointer releases the track or the interaction is canceled. Default: `undefined`. */
+	onrelease?: (event: ReleaseEvent) => void;
+	/** Callback fired whenever the active index changes, including drag previews and reversals. Default: `undefined`. */
+	onchange?: (event: ChangeEvent) => void;
+	/** Callback fired when the track settles, including a snap back to the same slide. Default: `undefined`. */
+	onsnap?: (event: SnapEvent) => void;
+	/** Callback fired when autoplay starts advancing slides. Default: `undefined`. */
+	onautoplaystart?: (event: AutoplayStartEvent) => void;
+	/** Callback fired when autoplay pauses. Default: `undefined`. */
+	onautoplaypause?: (event: AutoplayPauseEvent) => void;
+	/** Callback fired when autoplay resumes after a pause. Default: `undefined`. */
+	onautoplayresume?: (event: AutoplayResumeEvent) => void;
+	/** Callback fired when autoplay is disabled or reaches the end. Default: `undefined`. */
+	onautoplaystop?: (event: AutoplayStopEvent) => void;
+	/** Callback fired when the carousel is destroyed. Default: `undefined`. */
+	ondestroyed?: (event: DestroyedEvent) => void;
 }
 
 export interface CarouselTrackProps {

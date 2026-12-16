@@ -3,7 +3,7 @@
 	import { scale } from 'svelte/transition';
 	import { getCarouselRootState } from '$lib/states/carousel.svelte.js';
 	import type { CarouselPaginationProps } from '$lib/types/props.js';
-	import { getDotEdgeDepth, getDotRange } from '$lib/utils/pagination.js';
+	import { dispatch, getClickDeviceType, getDotEdgeDepth, getDotRange } from '$lib/utils/index.js';
 
 	let {
 		ref = $bindable(null),
@@ -27,6 +27,13 @@
 			: getDotRange(pageCount, rootState.activeIndex, maxDots, rootState.navigationDirection)
 	);
 	const isCapped = $derived(mode === 'dots' && end - start < pageCount);
+
+	function handleClick(event: MouseEvent, index: number) {
+		const target = Math.min(index, rootState.lastNavigableIndex);
+		if (target === rootState.activeIndex) return;
+		rootState.goTo(target);
+		dispatch(ref!, 'snapstart', { deviceType: getClickDeviceType(event) });
+	}
 
 	function dotDuration() {
 		if (
@@ -76,7 +83,7 @@
 					data-edge-depth={isThumbnails ? undefined : getDotEdgeDepth(index, start, end, pageCount)}
 					aria-current={isActive ? 'true' : undefined}
 					aria-label="Go to slide {index + 1}"
-					onclick={() => rootState.goTo(Math.min(index, rootState.lastNavigableIndex))}
+					onclick={(event) => handleClick(event, index)}
 					transition:scale={{ duration: dotDuration() }}
 				>
 					{#if isThumbnails}

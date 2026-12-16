@@ -1,5 +1,5 @@
 import type { CarouselRootProps as RootProps } from '$lib/types/index.js';
-import { resolveDragOptions } from '$lib/utils/drag.js';
+import { resolveDragOptions } from '$lib/utils/index.js';
 
 export const defaultAutoplay = {
 	delay: 4000,

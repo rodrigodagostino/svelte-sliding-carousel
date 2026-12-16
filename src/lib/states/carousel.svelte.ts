@@ -2,14 +2,16 @@ import { getContext, setContext } from 'svelte';
 import type { CarouselRootProps as RootProps } from '$lib/types/index.js';
 
 class CarouselRootState {
-	ref: HTMLElement | null = $state(null);
+	ref: HTMLDivElement | null = $state(null);
 	props: RootProps = $state({});
 	motionState: 'idle' | 'drag-starting' | 'dragging' | 'snapping' = $state('idle');
-	track: HTMLElement | null = $state(null);
+	track: HTMLDivElement | null = $state(null);
+	trackInner: HTMLUListElement | null = $state(null);
 	trackPosition: number = $state(0);
 	slides: HTMLLIElement[] = $state([]);
 	slideWidths: number[] = $state([]);
 	slideOffsets: number[] = $state([]);
+	pointerId: number | undefined;
 	viewportWidth: number = $state(0);
 	totalWidth: number = $state(0);
 	alignmentRatio: number = $derived(
@@ -73,6 +75,7 @@ class CarouselRootState {
 			})
 	);
 	targetOffset: number = $derived(this.cycleOffset + (this.snapOffsets[this.committedIndex] ?? 0));
+	isDraggable: boolean = $derived(!!this.props.draggable && this.snapOffsets.length > 1);
 
 	windowStart: number = $derived.by(() => {
 		const { slideOffsets: offsets, totalWidth } = this;
@@ -139,9 +142,13 @@ class CarouselRootState {
 		);
 	});
 	isStopped: boolean = $state(false);
-	isPlaying: boolean = $derived(
-		!!this.props.autoplay && !this.isStopped && !this.isPaused && this.canGoToNext
-	);
+	autoplayState: 'stopped' | 'playing' | 'paused' = $derived.by(() => {
+		if (!this.props.autoplay || this.isStopped || this.snapOffsets.length < 2) return 'stopped';
+		// Previewing the last slide during a drag only pauses autoplay.
+		if (!this.isDragging && !this.canGoToNext) return 'stopped';
+		return this.isPaused ? 'paused' : 'playing';
+	});
+	isPlaying: boolean = $derived(this.autoplayState === 'playing');
 }
 
 const KEY = Symbol('Carousel.RootState');

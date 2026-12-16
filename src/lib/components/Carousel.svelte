@@ -1,6 +1,18 @@
 <script lang="ts">
+	import { onDestroy, onMount, untrack } from 'svelte';
 	import { setCarouselRootState } from '$lib/states/carousel.svelte.js';
-	import type { CarouselRootProps } from '$lib/types/index.js';
+	import type { CarouselRootProps, ChangeEvent, SnapEvent } from '$lib/types/index.js';
+	import {
+		applyResistance,
+		createVelocityTracker,
+		endPointerSession,
+		getDragIndex,
+		isActivePointer,
+		readPosition,
+		removeResistance,
+		resolveDragOptions,
+		startPointerSession,
+	} from '$lib/utils/index.js';
 
 	let {
 		ref = $bindable(null),
@@ -12,10 +24,46 @@
 		gap,
 		transition = undefined,
 		children,
+		onmounted,
+		ondragstart,
+		ondrag,
+		onrelease,
+		onchange,
+		onsnap,
+		onautoplaystart,
+		onautoplaypause,
+		onautoplayresume,
+		onautoplaystop,
+		ondestroyed,
 		...restProps
 	}: CarouselRootProps & { class?: string } = $props();
 
 	const rootState = setCarouselRootState();
+
+	let finalizeSnap: (() => void) | null = null;
+	let pointerSession: AbortController | null = null;
+	let pointerMoveRafId: number | null = null;
+	let cancelDrag: (() => void) | undefined;
+	let activeSlide: HTMLLIElement | undefined;
+	let activeSlideIndex = 0;
+	let previousSlide: HTMLLIElement | null = null;
+	let previousSlideId: string | null = null;
+	let previousSlideIndex: number | null = null;
+	let autoplayDeviceType: ChangeEvent['deviceType'] = 'programmatic';
+
+	onMount(() => {
+		rootState.ref = ref;
+		handleVisibilityChange();
+		onmounted?.(null);
+	});
+
+	onDestroy(() => {
+		pointerSession = endPointerSession(pointerSession);
+		if (pointerMoveRafId !== null) cancelAnimationFrame(pointerMoveRafId);
+		cancelDrag = undefined;
+		rootState.ref = null;
+		ondestroyed?.(null);
+	});
 
 	const _slidesPerView = $derived(
 		slidesPerView === 'auto' ? 'auto' : Math.max(1, Math.floor(slidesPerView) || 1)
@@ -42,16 +90,68 @@
 			align,
 			gap,
 			transition: _transition,
+			onmounted,
+			ondragstart,
+			ondrag,
+			onrelease,
+			onchange,
+			onsnap,
+			onautoplaystart,
+			onautoplaypause,
+			onautoplayresume,
+			onautoplaystop,
+			ondestroyed,
 		};
 	});
 
+	// Slide registration and removal can also change the active index.
 	$effect(() => {
+		const { activeIndex, slides } = rootState;
+		const slide = slides[activeIndex];
+		if (slide !== activeSlide || activeIndex !== activeSlideIndex)
+			untrack(() => handleSnapStart('programmatic'));
+	});
+
+	$effect(() => {
+		autoplayDeviceType = 'programmatic';
 		if (autoplay) rootState.isStopped = false;
 	});
 
 	$effect(() => {
-		if (!rootState.isLooping && rootState.committedIndex > rootState.lastIndex)
-			rootState.goTo(rootState.lastIndex);
+		if (!rootState.isLooping && rootState.committedIndex > rootState.lastIndex) {
+			untrack(() => {
+				rootState.goTo(rootState.lastIndex);
+				handleSnapStart('programmatic');
+			});
+		}
+	});
+
+	let autoplayState: typeof rootState.autoplayState = 'stopped';
+	$effect(() => {
+		const next = rootState.autoplayState;
+		if (next === autoplayState || (autoplayState === 'stopped' && next === 'paused')) return;
+
+		const wasPaused = autoplayState === 'paused';
+		autoplayState = next;
+		if (!rootState.track || !activeSlide) return;
+
+		const event = {
+			deviceType: autoplayDeviceType,
+			root: ref!,
+			track: rootState.track,
+			activeSlide,
+			activeSlideId: activeSlide.id,
+			activeSlideIndex,
+			previousSlide,
+			previousSlideId,
+			previousSlideIndex,
+		};
+		untrack(() => {
+			if (next === 'stopped') onautoplaystop?.(event);
+			else if (next === 'paused') onautoplaypause?.(event);
+			else if (wasPaused) onautoplayresume?.(event);
+			else onautoplaystart?.(event);
+		});
 	});
 
 	$effect(() => {
@@ -62,6 +162,7 @@
 		const timeout = setTimeout(() => {
 			if (rootState.activeAbsoluteIndex !== position) return;
 			rootState.goToNext();
+			handleSnapStart('autoplay');
 			if (autoplay.stopOnLastSlide && rootState.activeIndex === rootState.lastIndex)
 				rootState.isStopped = true;
 		}, autoplay.delay);
@@ -69,24 +170,267 @@
 		return () => clearTimeout(timeout);
 	});
 
+	// Restart the fallback when a new destination interrupts a transition.
+	$effect(() => {
+		void rootState.targetOffset;
+		if (rootState.motionState !== 'snapping' || !rootState.trackInner) return;
+
+		const duration =
+			parseFloat(getComputedStyle(rootState.trackInner).transitionDuration) * 1000 || 0;
+		const timeout = setTimeout(() => finalizeSnap?.(), duration ? duration + 50 : 0);
+
+		return () => clearTimeout(timeout);
+	});
+
+	$effect(() => {
+		if (!rootState.isDraggable || !rootState.track) return;
+		return () => cancelDrag?.();
+	});
+
+	function handlePointerDown(e: PointerEvent) {
+		const { track, trackInner } = rootState;
+		if (
+			!rootState.isDraggable ||
+			!track ||
+			!trackInner ||
+			!activeSlide ||
+			cancelDrag ||
+			!e.isPrimary ||
+			e.button !== 0 ||
+			e.defaultPrevented
+		)
+			return;
+
+		if (
+			!(e.target instanceof Element) ||
+			e.target.closest('.ssc-root') !== ref ||
+			e.target.closest('.ssc-track') !== track
+		)
+			return;
+
+		const { pointerId, target, clientX: startX, clientY: startY } = e;
+		// Leave text selection, native pickers and slider gestures to their controls.
+		if (
+			(target instanceof HTMLElement && target.isContentEditable) ||
+			target.closest('textarea, select') ||
+			(target instanceof HTMLInputElement &&
+				!['button', 'submit', 'reset', 'image', 'checkbox', 'radio'].includes(target.type))
+		)
+			return;
+
+		finalizeSnap = null;
+		autoplayDeviceType = 'pointer';
+		target.setPointerCapture(pointerId);
+		const { cycleOffset, snapOffsets, isLooping, totalWidth } = rootState;
+		const options = resolveDragOptions(rootState.props.draggable);
+		const position = readPosition(trackInner);
+		const min = snapOffsets[0];
+		const max = snapOffsets.at(-1)!;
+		const origin = isLooping
+			? position - cycleOffset
+			: removeResistance(position - cycleOffset, min, max, options.maxOverdrag);
+		const velocity = createVelocityTracker(e);
+		rootState.trackPosition = position;
+		rootState.motionState = 'drag-starting';
+
+		pointerSession = startPointerSession(pointerSession);
+		const { signal } = pointerSession;
+		const handleBlur = () => handlePointerEnd();
+		cancelDrag = handleBlur;
+		track.addEventListener('pointermove', handlePointerMove, { signal });
+		track.addEventListener('pointerup', handlePointerEnd, { signal });
+		track.addEventListener('pointercancel', handlePointerEnd, { signal });
+		track.addEventListener('lostpointercapture', handlePointerEnd, { signal });
+		window.addEventListener('blur', handleBlur, { signal });
+
+		ondragstart?.({
+			deviceType: 'pointer',
+			root: ref!,
+			track,
+			activeSlide,
+			activeSlideId: activeSlide.id,
+			activeSlideIndex,
+			previousSlide,
+			previousSlideId,
+			previousSlideIndex,
+		});
+
+		function dragIndex(position: number, speed: number) {
+			return getDragIndex(
+				position,
+				speed,
+				snapOffsets,
+				isLooping ? totalWidth : 0,
+				rootState.isRewinding ? rootState.committedIndex : undefined,
+				options,
+				origin
+			);
+		}
+
+		let distance = 0;
+		function handlePointerMove(e: PointerEvent) {
+			if (!isActivePointer(e, pointerId) || !rootState.isDragging) return;
+			distance = startX - e.clientX;
+			velocity(e);
+			if (rootState.motionState === 'drag-starting') {
+				if (!distance || Math.abs(distance) < options.startThreshold) return;
+				if (Math.abs(e.clientY - startY) > Math.abs(distance)) return handlePointerEnd();
+				rootState.motionState = 'dragging';
+			}
+			if (pointerMoveRafId === null) pointerMoveRafId = requestAnimationFrame(updateDrag);
+		}
+
+		function updateDrag() {
+			pointerMoveRafId = null;
+			if (rootState.motionState !== 'dragging' || !activeSlide) return;
+
+			const raw = origin + distance;
+			rootState.trackPosition =
+				cycleOffset + (isLooping ? raw : applyResistance(raw, min, max, options.maxOverdrag));
+			if (options.updateActiveIndex === 'drag') {
+				rootState.previewDrag(dragIndex(raw, 0));
+				handleChange('pointer');
+			}
+
+			ondrag?.({
+				deviceType: 'pointer',
+				root: ref!,
+				track: track!,
+				activeSlide,
+				activeSlideId: activeSlide.id,
+				activeSlideIndex,
+				previousSlide,
+				previousSlideId,
+				previousSlideIndex,
+			});
+		}
+
+		function handlePointerEnd(e?: PointerEvent) {
+			if (e && !isActivePointer(e, pointerId)) return;
+			pointerSession = endPointerSession(pointerSession);
+			cancelDrag = undefined;
+			if (target.hasPointerCapture(pointerId)) target.releasePointerCapture(pointerId);
+			if (pointerMoveRafId !== null) {
+				cancelAnimationFrame(pointerMoveRafId);
+				updateDrag();
+			}
+
+			const wasDragging = rootState.motionState === 'dragging';
+			const isCanceled = e?.type !== 'pointerup' || !rootState.isDragging;
+			if (rootState.isDragging) {
+				if (wasDragging && !isCanceled) {
+					rootState.pointerId = pointerId;
+					rootState.goTo(dragIndex(origin + startX - e.clientX, velocity(e)));
+				} else {
+					rootState.goTo(rootState.committedIndex);
+				}
+				handleSnapStart('pointer');
+			}
+
+			if (!activeSlide) return;
+			onrelease?.({
+				deviceType: 'pointer',
+				root: ref!,
+				track: track!,
+				activeSlide,
+				activeSlideId: activeSlide.id,
+				activeSlideIndex,
+				previousSlide,
+				previousSlideId,
+				previousSlideIndex,
+				isCanceled,
+			});
+
+			// Releasing exactly at a snap point leaves no transform to animate.
+			if (wasDragging && rootState.motionState === 'idle') handleSnapEnd('pointer');
+		}
+	}
+
+	function handleChange(deviceType: ChangeEvent['deviceType']) {
+		const { slides, activeIndex, track } = rootState;
+		const slide = slides[activeIndex];
+		if (!slide) {
+			previousSlide = null;
+			previousSlideId = null;
+			previousSlideIndex = null;
+		}
+		if (!slide || !activeSlide || activeSlideIndex === activeIndex) {
+			activeSlide = slide;
+			activeSlideIndex = activeIndex;
+			return;
+		}
+
+		previousSlide = activeSlide;
+		previousSlideId = activeSlide.id;
+		previousSlideIndex = activeSlideIndex;
+		activeSlide = slide;
+		activeSlideIndex = activeIndex;
+		if (!track) return;
+
+		onchange?.({
+			deviceType,
+			root: ref!,
+			track,
+			activeSlide,
+			activeSlideId: activeSlide.id,
+			activeSlideIndex,
+			previousSlide,
+			previousSlideId,
+			previousSlideIndex,
+		});
+	}
+
+	function handleSnapStart(deviceType: SnapEvent['deviceType']) {
+		autoplayDeviceType = deviceType;
+		if (rootState.motionState === 'snapping') finalizeSnap = () => handleSnapEnd(deviceType);
+		handleChange(deviceType);
+	}
+
+	function handleTransitionEnd({ target, propertyName }: TransitionEvent) {
+		if (target === rootState.trackInner && propertyName === 'transform') finalizeSnap?.();
+	}
+
+	function handleSnapEnd(deviceType: SnapEvent['deviceType']) {
+		finalizeSnap = null;
+		rootState.motionState = 'idle';
+		if (!rootState.track || !activeSlide) return;
+		onsnap?.({
+			deviceType,
+			root: ref!,
+			track: rootState.track,
+			activeSlide,
+			activeSlideId: activeSlide.id,
+			activeSlideIndex,
+			previousSlide,
+			previousSlideId,
+			previousSlideIndex,
+		});
+	}
+
 	function handleVisibilityChange() {
+		autoplayDeviceType = 'programmatic';
 		rootState.isVisible = document.visibilityState === 'visible';
 	}
 
 	function handlePointerEnter() {
+		autoplayDeviceType = 'pointer';
 		rootState.isHovered = true;
 	}
 
 	function handlePointerLeave() {
+		autoplayDeviceType = 'pointer';
 		rootState.isHovered = false;
 	}
 
 	function handleFocusIn() {
+		autoplayDeviceType = 'keyboard';
 		rootState.isFocused = true;
 	}
 
 	function handleFocusOut(event: FocusEvent) {
-		if (!ref?.contains(event.relatedTarget as Node | null)) rootState.isFocused = false;
+		if (ref?.contains(event.relatedTarget as Node | null)) return;
+		autoplayDeviceType = 'keyboard';
+		rootState.isFocused = false;
 	}
 
 	const classes = $derived(['ssc-root', restProps.class]);
@@ -105,6 +449,12 @@
 	style:--ssc-transition-easing={_transition?.easing}
 	data-motion-state={rootState.motionState}
 	data-slides-per-view={_slidesPerView}
+	onpointerdown={handlePointerDown}
+	onsnapstart={({ target, detail }) => {
+		if (!(target instanceof Element) || target.closest('.ssc-root') !== ref) return;
+		handleSnapStart(detail.deviceType);
+	}}
+	ontransitionend={handleTransitionEnd}
 	onpointerenter={handlePointerEnter}
 	onpointerleave={handlePointerLeave}
 	onfocusin={handleFocusIn}

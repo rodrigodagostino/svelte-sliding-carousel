@@ -2,6 +2,7 @@
 	import CarouselIcon from '$lib/components/CarouselIcon.svelte';
 	import { getCarouselRootState } from '$lib/states/carousel.svelte.js';
 	import type { CarouselButtonProps } from '$lib/types/props.js';
+	import { dispatch, getClickDeviceType } from '$lib/utils/index.js';
 
 	let {
 		ref = $bindable(null),
@@ -15,8 +16,10 @@
 
 	const disabled = $derived(rootState.activeIndex === 0);
 
-	function handleClick() {
-		if (!disabled) rootState.goTo(0);
+	function handleClick(event: MouseEvent) {
+		if (disabled) return;
+		rootState.goTo(0);
+		dispatch(ref!, 'snapstart', { deviceType: getClickDeviceType(event) });
 	}
 </script>
 

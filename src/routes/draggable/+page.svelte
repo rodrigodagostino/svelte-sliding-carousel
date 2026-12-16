@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { Carousel } from '$lib/index.js';
-	import { resolveDragOptions } from '$lib/utils/drag.js';
+	import { resolveDragOptions } from '$lib/utils/index.js';
 	import { defaultSlides } from '../fixtures.js';
 	import { getLayoutState } from '../states.svelte.js';
 	import '$lib/styles.css';
