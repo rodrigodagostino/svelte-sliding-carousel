@@ -115,7 +115,10 @@
 		aria-valuemax={pageCount}
 		aria-valuetext="Page {currentPage} of {pageCount}"
 	>
-		<div class="ssc-pagination__fill" style:transform="scaleX({currentPage / pageCount})"></div>
+		<div
+			class="ssc-pagination__fill"
+			style:transform="translate3d({(currentPage / pageCount - 1) * 100}%, 0, 0)"
+		></div>
 	</div>
 {/if}
 
@@ -160,9 +163,9 @@
 	}
 
 	.ssc-pagination__fill {
+		width: 100%;
 		height: 100%;
 		background-color: currentColor;
-		transform-origin: left;
 	}
 
 	@media (prefers-reduced-motion: no-preference) {
