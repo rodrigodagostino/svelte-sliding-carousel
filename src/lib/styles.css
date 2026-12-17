@@ -69,6 +69,17 @@
 	box-shadow: inset 0 0 0 0.0625rem var(--ssc-gray-300);
 	border-radius: 0.5rem;
 	outline-offset: 0.125rem;
+
+	&[aria-disabled="true"] {
+		color: var(--ssc-gray-500);
+		background-color: var(--ssc-gray-050);
+		box-shadow: none;
+		cursor: not-allowed;
+
+		@media (forced-colors: active) {
+			color: GrayText;
+		}
+	}
 }
 
 .ssc-pagination[data-mode="dots"] {

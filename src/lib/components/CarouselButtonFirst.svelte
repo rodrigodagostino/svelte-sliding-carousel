@@ -7,28 +7,33 @@
 	let {
 		ref = $bindable(null),
 		children,
+		'aria-label': label,
+		onclick,
 		...restProps
-	}: CarouselButtonProps & { class?: string } = $props();
+	}: CarouselButtonProps = $props();
 
 	const rootState = getCarouselRootState();
 
 	const classes = $derived(['ssc-button-first', restProps.class]);
 
-	const disabled = $derived(rootState.activeIndex === 0);
+	const isDisabled = $derived(rootState.activeIndex === 0 || !!restProps.disabled);
 
-	function handleClick(event: MouseEvent) {
-		if (disabled) return;
+	function handleClick(e: MouseEvent & { currentTarget: HTMLButtonElement }) {
+		if (isDisabled) return;
+		onclick?.(e);
+		if (e.defaultPrevented) return;
 		rootState.goTo(0);
-		dispatch(ref!, 'snapstart', { deviceType: getClickDeviceType(event) });
+		dispatch(e.currentTarget, 'snapstart', { deviceType: getClickDeviceType(e) });
 	}
 </script>
 
 <button
+	{...restProps}
 	bind:this={ref}
 	type="button"
 	class={classes}
-	aria-label={children ? undefined : 'Go to first slide'}
-	aria-disabled={disabled}
+	aria-label={label?.trim() || (children ? undefined : 'Go to first slide')}
+	aria-disabled={isDisabled}
 	onclick={handleClick}
 >
 	{#if children}

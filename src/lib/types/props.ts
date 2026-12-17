@@ -1,4 +1,5 @@
 import type { Snippet } from 'svelte';
+import type { HTMLButtonAttributes } from 'svelte/elements';
 import type {
 	MountedEvent,
 	DragStartEvent,
@@ -113,10 +114,10 @@ export interface CarouselSlideProps {
 	children?: Snippet;
 }
 
-export interface CarouselButtonProps {
+export interface CarouselButtonProps extends Omit<HTMLButtonAttributes, 'type' | 'aria-disabled'> {
 	/** Reference to the button element. `[$bindable]` */
 	ref?: HTMLButtonElement | null;
-	/** Content to be rendered inside the button. */
+	/** Replaces the default icon. For icon-only content, supply `aria-label` or `aria-labelledby`. */
 	children?: Snippet;
 }
 

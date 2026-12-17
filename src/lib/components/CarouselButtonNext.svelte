@@ -7,24 +7,33 @@
 	let {
 		ref = $bindable(null),
 		children,
+		'aria-label': label,
+		onclick,
 		...restProps
-	}: CarouselButtonProps & { class?: string } = $props();
+	}: CarouselButtonProps = $props();
 
 	const rootState = getCarouselRootState();
 
 	const classes = $derived(['ssc-button-next', restProps.class]);
 
-	function handleClick(event: MouseEvent) {
-		if (!rootState.canGoToNext) return;
+	const isDisabled = $derived(!rootState.canGoToNext || !!restProps.disabled);
+
+	function handleClick(e: MouseEvent & { currentTarget: HTMLButtonElement }) {
+		if (isDisabled) return;
+		onclick?.(e);
+		if (e.defaultPrevented) return;
 		rootState.goToNext();
-		dispatch(ref!, 'snapstart', { deviceType: getClickDeviceType(event) });
+		dispatch(e.currentTarget, 'snapstart', { deviceType: getClickDeviceType(e) });
 	}
 </script>
 
 <button
+	{...restProps}
 	bind:this={ref}
+	type="button"
 	class={classes}
-	aria-disabled={!rootState.canGoToNext}
+	aria-label={label?.trim() || (children ? undefined : 'Go to next slide')}
+	aria-disabled={isDisabled}
 	onclick={handleClick}
 >
 	{#if children}
