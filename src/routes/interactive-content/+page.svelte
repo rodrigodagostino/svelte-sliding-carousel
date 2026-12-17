@@ -34,23 +34,24 @@
 	<title>Interactive content — Svelte Sliding Carousel</title>
 </svelte:head>
 
-<Carousel.Root {...layoutState.props} class="interactive">
+<Carousel.Root {...layoutState.props} class="interactive" aria-label="Photo editor">
 	<Carousel.Track>
 		{#each slides as slide, index (slide.id)}
-			<Carousel.Slide id={slide.id} {index}>
+			{@const title = `Photo ${index + 1}`}
+			<Carousel.Slide id="slide-{slide.id}" {index} aria-label={title}>
 				<div class="editor">
 					<figure>
 						<img
 							src={slide.imgSrc}
 							alt={slide.alt}
-							style:filter={`brightness(${slide.brightness}%) grayscale(${Number(slide.monochrome)})`}
+							style:filter="brightness({slide.brightness}%) grayscale({Number(slide.monochrome)})"
 						/>
 						{#if slide.caption}
 							<figcaption>{slide.caption}</figcaption>
 						{/if}
 					</figure>
 					<div class="controls" use:focusWhenVisible>
-						<h2>Photo {index + 1}</h2>
+						<h2>{title}</h2>
 						<label>
 							Caption
 							<input

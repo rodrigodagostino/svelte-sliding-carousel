@@ -16,6 +16,10 @@
 
 	let {
 		ref = $bindable(null),
+		role = 'group',
+		'aria-label': label,
+		'aria-labelledby': labelledBy,
+		'aria-roledescription': roleDescription,
 		loop = false,
 		draggable = true,
 		autoplay = false,
@@ -427,8 +431,8 @@
 		rootState.isFocused = true;
 	}
 
-	function handleFocusOut(event: FocusEvent) {
-		if (ref?.contains(event.relatedTarget as Node | null)) return;
+	function handleFocusOut(e: FocusEvent) {
+		if (ref?.contains(e.relatedTarget as Node | null)) return;
 		autoplayDeviceType = 'keyboard';
 		rootState.isFocused = false;
 	}
@@ -441,6 +445,10 @@
 <div
 	bind:this={ref}
 	class={classes}
+	{role}
+	aria-roledescription={roleDescription?.trim() || 'carousel'}
+	aria-labelledby={labelledBy?.trim() || undefined}
+	aria-label={label?.trim() || 'Slides'}
 	style:--ssc-slides-per-view={_slidesPerView === 'auto' ? undefined : _slidesPerView}
 	style:--ssc-gap={typeof gap === 'number' ? `${gap}px` : gap}
 	style:--ssc-transition-duration={typeof _transition?.duration === 'number'

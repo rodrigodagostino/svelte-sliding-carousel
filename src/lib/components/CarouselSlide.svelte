@@ -7,6 +7,9 @@
 		ref = $bindable(null),
 		id,
 		index,
+		'aria-label': label,
+		'aria-labelledby': labelledBy,
+		'aria-roledescription': roleDescription,
 		children,
 		...restProps
 	}: CarouselSlideProps & { class?: string } = $props();
@@ -22,6 +25,13 @@
 	});
 
 	const classes = $derived(['ssc-slide', restProps.class]);
+
+	// The total is only known once the slides have mounted.
+	const slideCount = $derived(rootState.slides.length);
+	const position = $derived(
+		slideCount > index ? `${index + 1} of ${slideCount}` : String(index + 1)
+	);
+
 	const styleTranslate = $derived.by(() => {
 		const { windowStart, slideOffsets, totalWidth } = rootState;
 		if (!totalWidth) return undefined;
@@ -36,6 +46,9 @@
 	bind:this={ref}
 	{id}
 	class={classes}
+	aria-roledescription={roleDescription?.trim() || 'slide'}
+	aria-labelledby={labelledBy?.trim() || undefined}
+	aria-label={label?.trim() || position}
 	style:translate={styleTranslate}
 	data-slide-id={id}
 	data-slide-index={index}

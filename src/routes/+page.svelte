@@ -13,10 +13,10 @@
 	<title>Basic — Svelte Sliding Carousel</title>
 </svelte:head>
 
-<Carousel.Root {...layoutState.props}>
+<Carousel.Root {...layoutState.props} aria-label="Photo gallery">
 	<Carousel.Track>
 		{#each slides as { id, imgSrc }, index (id)}
-			<Carousel.Slide id={`slide-${id}`} {index}>
+			<Carousel.Slide id="slide-{id}" {index}>
 				<img src={imgSrc} alt="" />
 			</Carousel.Slide>
 		{/each}

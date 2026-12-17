@@ -70,6 +70,14 @@ export interface CarouselRootProps {
 			| 'step-end'
 			| string;
 	};
+	/** Use `'region'` to make the carousel a landmark. Default: `'group'`. */
+	role?: 'group' | 'region';
+	/** Names the carousel by its content, e.g. `'Featured products'`. Default: `'Slides'`. */
+	'aria-label'?: string;
+	/** ID of the visible heading that names the carousel. Takes precedence over `aria-label`. */
+	'aria-labelledby'?: string;
+	/** Localized role description. Default: `'carousel'`. */
+	'aria-roledescription'?: string;
 	/** Content to be rendered inside the carousel. */
 	children?: Snippet;
 	/** Callback fired when the carousel is mounted. Default: `undefined`. */
@@ -110,6 +118,12 @@ export interface CarouselSlideProps {
 	id: string;
 	/** Position of the slide in the carousel. */
 	index: number;
+	/** Names the slide. Default: its position, e.g. `'3 of 12'`. */
+	'aria-label'?: string;
+	/** ID of the visible heading that names the slide. Takes precedence over `aria-label`. */
+	'aria-labelledby'?: string;
+	/** Localized role description. Default: `'slide'`. */
+	'aria-roledescription'?: string;
 	/** Content to be rendered inside the slide. */
 	children?: Snippet;
 }
