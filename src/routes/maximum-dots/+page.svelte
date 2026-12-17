@@ -69,44 +69,9 @@
 		}
 
 		:global(.ssc-pagination) {
-			--dot-size: 0.75rem;
-			--dot-gap: 0.375rem;
 			align-items: center;
 			justify-content: center;
-			gap: var(--dot-gap);
-			min-height: var(--dot-size);
 			margin-block-start: 1.25rem;
-		}
-
-		:global(.ssc-pagination__dot[data-edge-depth]) {
-			position: relative;
-			width: var(--dot-size);
-			min-width: 0;
-			min-height: 0;
-		}
-
-		/* FLIP already animates the size change while a dot is leaving. */
-		@media (prefers-reduced-motion: no-preference) {
-			:global(.ssc-pagination:not(:has(button[inert])) .ssc-pagination__dot) {
-				transition: width var(--ssc-transition-duration);
-			}
-		}
-
-		:global(.ssc-pagination__dot[data-is-active='false'][data-edge-depth='1']) {
-			width: calc(var(--dot-size) * 0.5);
-		}
-
-		:global(.ssc-pagination__dot[data-is-active='false'][data-edge-depth='2']) {
-			width: calc(var(--dot-size) * 0.75);
-		}
-
-		/* Enter and exit one gap beyond the row so adjacent dots don't overlap. */
-		:global(.ssc-pagination > li:first-child > button) {
-			transform-origin: calc(-1 * var(--dot-gap)) center;
-		}
-
-		:global(.ssc-pagination > li:last-child > button) {
-			transform-origin: calc(100% + var(--dot-gap)) center;
 		}
 
 		:global(.ssc-button-prev, .ssc-button-next) {
