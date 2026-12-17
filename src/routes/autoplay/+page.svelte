@@ -38,6 +38,8 @@
 			Autoplay is off.
 		{:else if carousel.isStopped || !carousel.canGoToNext}
 			Stopped at the last slide.
+		{:else if carousel.isPausedByUser}
+			Autoplay is paused.
 		{:else if carousel.isDragging}
 			Paused while dragging.
 		{:else if typeof autoplayOptions === 'object' && autoplayOptions.pauseOnHover && carousel.isHovered}
@@ -55,6 +57,11 @@
 <div class="playground">
 	<div class="preview">
 		<Carousel.Root {...layout.props}>
+			{#snippet autoplayControl(isPaused, pause, resume)}
+				<button type="button" class="button" onclick={isPaused ? resume : pause}>
+					{isPaused ? 'Resume autoplay' : 'Pause autoplay'}
+				</button>
+			{/snippet}
 			<div class="gallery">
 				<Carousel.Track>
 					{#each defaultSlides as { id, imgSrc }, index (id)}
@@ -120,6 +127,10 @@
 
 <style>
 	:global([data-page-pathname='autoplay']) {
+		.button {
+			margin-block-end: 1rem;
+		}
+
 		img {
 			width: 100%;
 			aspect-ratio: 16 / 9;

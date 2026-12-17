@@ -6,6 +6,7 @@
 		applyResistance,
 		createVelocityTracker,
 		endPointerSession,
+		getClickDeviceType,
 		getDragIndex,
 		isActivePointer,
 		readPosition,
@@ -23,6 +24,7 @@
 		loop = false,
 		draggable = true,
 		autoplay = false,
+		autoplayControl,
 		slidesPerView = 1,
 		align = 'start',
 		gap,
@@ -119,6 +121,23 @@
 	$effect(() => {
 		autoplayDeviceType = 'programmatic';
 		if (autoplay) rootState.isStopped = false;
+	});
+
+	const isAutoplayEnabled = $derived(!!autoplay);
+	$effect(() => {
+		if (!isAutoplayEnabled) {
+			rootState.isPausedByUser = false;
+			return;
+		}
+
+		const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+		function handleMotionChange() {
+			if (reducedMotion.matches) pauseAutoplay();
+		}
+
+		handleMotionChange();
+		reducedMotion.addEventListener('change', handleMotionChange);
+		return () => reducedMotion.removeEventListener('change', handleMotionChange);
 	});
 
 	$effect(() => {
@@ -416,6 +435,24 @@
 		rootState.isVisible = document.visibilityState === 'visible';
 	}
 
+	function pauseAutoplay(e?: MouseEvent) {
+		autoplayDeviceType = e ? getClickDeviceType(e) : 'programmatic';
+		rootState.isPausedByUser = true;
+	}
+
+	function resumeAutoplay(e?: MouseEvent) {
+		autoplayDeviceType = e ? getClickDeviceType(e) : 'programmatic';
+		rootState.isPausedByUser = false;
+		rootState.isStopped = false;
+		// Explicitly resuming takes precedence until the next hover or focus.
+		rootState.isHovered = false;
+		rootState.isFocused = false;
+		if (!rootState.canGoToNext) {
+			rootState.goTo(0);
+			handleSnapStart(autoplayDeviceType);
+		}
+	}
+
 	function handlePointerEnter() {
 		autoplayDeviceType = 'pointer';
 		rootState.isHovered = true;
@@ -427,13 +464,21 @@
 	}
 
 	function handleFocusIn(e: FocusEvent) {
-		autoplayDeviceType = 'keyboard';
+		const { target } = e;
+		if (!(target instanceof Element)) return;
+
+		const isKeyboardFocus = target.matches(':focus-visible');
+		autoplayDeviceType = isKeyboardFocus ? 'keyboard' : 'pointer';
 		rootState.isFocused = true;
 
+		// Pointer focus precedes a click and must not reverse the control's action.
+		const { autoplay } = rootState.props;
+		if (isKeyboardFocus && typeof autoplay === 'object' && autoplay.pauseOnFocus)
+			rootState.isPausedByUser = true;
+
 		// A partially visible slide can still have a control entirely outside the track.
-		const { target } = e;
 		const { track, activeIndex, slides } = rootState;
-		if (!track || rootState.isDragging || !(target instanceof Element)) return;
+		if (!track || rootState.isDragging) return;
 		if (target.closest('.ssc-track') !== track) return;
 
 		const bounds = track.getBoundingClientRect();
@@ -488,6 +533,13 @@
 	onfocusin={handleFocusIn}
 	onfocusout={handleFocusOut}
 >
+	{#if autoplay && rootState.snapOffsets.length > 1}
+		{@render autoplayControl?.(
+			rootState.isPausedByUser || rootState.autoplayState === 'stopped',
+			pauseAutoplay,
+			resumeAutoplay
+		)}
+	{/if}
 	{@render children?.()}
 </div>
 

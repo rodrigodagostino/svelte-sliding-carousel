@@ -12,6 +12,11 @@
 </svelte:head>
 
 <Carousel.Root {...layoutState.props}>
+	{#snippet autoplayControl(isPaused, pause, resume)}
+		<button type="button" class="button" onclick={isPaused ? resume : pause}>
+			{isPaused ? 'Resume autoplay' : 'Pause autoplay'}
+		</button>
+	{/snippet}
 	<Carousel.Track>
 		{#each slides as { id, imgSrc }, index (id)}
 			<Carousel.Slide {id} {index}>
@@ -34,6 +39,10 @@
 
 <style>
 	:global([data-page-pathname='with-thumbnails']) {
+		.button {
+			margin-block-end: 1rem;
+		}
+
 		:global(.ssc-root) {
 			width: 100%;
 			max-width: 50rem;

@@ -34,7 +34,7 @@ export interface CarouselRootProps {
 	loop?: boolean | 'rewind';
 	/** Enables or configures dragging with a mouse, touch, or pen. Default: `true`. */
 	draggable?: boolean | DragOptions;
-	/** Advances slides automatically. `true` uses the default delay (ms). */
+	/** Advances slides automatically. `true` uses the default delay (ms). Starts paused when reduced motion is requested. Provide `autoplayControl` so users can resume. Default: `false`. */
 	autoplay?:
 		| boolean
 		| {
@@ -42,13 +42,17 @@ export interface CarouselRootProps {
 				delay?: number;
 				/** Pauses while the pointer is over the carousel. Default: `true`. */
 				pauseOnHover?: boolean;
-				/** Pauses while focus is inside the carousel. Default: `true`. */
+				/** Pauses on keyboard focus until autoplay is explicitly resumed. Default: `true`. */
 				pauseOnFocus?: boolean;
 				/** Pauses while the page is hidden. Default: `true`. */
 				pauseOnVisibilityChange?: boolean;
 				/** Stops autoplay when it reaches the last slide. Default: `false`. */
 				stopOnLastSlide?: boolean;
 		  };
+	/** Renders a pause/resume control before the slides. Temporary pauses such as hover do not change `isPaused`. */
+	autoplayControl?: Snippet<
+		[isPaused: boolean, pause: (e?: MouseEvent) => void, resume: (e?: MouseEvent) => void]
+	>;
 	/** Number of slides visible at once (positive integer). `'auto'` lets each slide define its own width. Default: `1`. */
 	slidesPerView?: number | 'auto';
 	/** Where the active slide snaps within the viewport. Default: `'start'`. */

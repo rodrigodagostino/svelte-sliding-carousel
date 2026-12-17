@@ -130,9 +130,10 @@ class CarouselRootState {
 	isHovered: boolean = $state(false);
 	isFocused: boolean = $state(false);
 	isVisible: boolean = $state(true);
+	isPausedByUser: boolean = $state(false);
 
 	isPaused: boolean = $derived.by(() => {
-		if (this.isDragging) return true;
+		if (this.isDragging || this.isPausedByUser) return true;
 		const { autoplay } = this.props;
 		if (typeof autoplay !== 'object') return false;
 		return !!(
