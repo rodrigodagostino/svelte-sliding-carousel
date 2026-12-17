@@ -43,6 +43,32 @@
 	});
 
 	$effect(() => {
+		if (!ref) return;
+
+		// A neighboring slide can touch the track edge without being visible.
+		const threshold = 0.01;
+		const observer = new IntersectionObserver(
+			(entries) => {
+				for (const entry of entries) {
+					const slide = entry.target as HTMLLIElement;
+					const isOffscreen = entry.intersectionRatio < threshold;
+					const root = rootState.ref;
+					if (isOffscreen && root && slide.contains(document.activeElement)) {
+						// Keep focus in the carousel without making the root a permanent click target.
+						root.tabIndex = -1;
+						root.focus({ preventScroll: true });
+						root.addEventListener('blur', () => root.removeAttribute('tabindex'), { once: true });
+					}
+					slide.inert = isOffscreen;
+				}
+			},
+			{ root: ref, threshold }
+		);
+		for (const slide of rootState.slides) observer.observe(slide);
+		return () => observer.disconnect();
+	});
+
+	$effect(() => {
 		if (rootState.isDragging) return;
 
 		const target = rootState.targetOffset;
@@ -103,7 +129,8 @@
 
 <style>
 	.ssc-track {
-		overflow: hidden;
+		display: flow-root;
+		overflow: clip;
 	}
 
 	.ssc-track[data-draggable='true'] {

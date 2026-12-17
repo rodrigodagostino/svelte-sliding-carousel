@@ -426,9 +426,29 @@
 		rootState.isHovered = false;
 	}
 
-	function handleFocusIn() {
+	function handleFocusIn(e: FocusEvent) {
 		autoplayDeviceType = 'keyboard';
 		rootState.isFocused = true;
+
+		// A partially visible slide can still have a control entirely outside the track.
+		const { target } = e;
+		const { track, activeIndex, slides } = rootState;
+		if (!track || rootState.isDragging || !(target instanceof Element)) return;
+		if (target.closest('.ssc-track') !== track) return;
+
+		const bounds = track.getBoundingClientRect();
+		const control = target.getBoundingClientRect();
+		if (control.right > bounds.left && control.left < bounds.right) return;
+
+		const index = slides.findIndex((slide) => slide.contains(target));
+		if (index < 0 || index === activeIndex) return;
+		let destination = Math.min(index, rootState.lastNavigableIndex);
+		if (rootState.isLooping) {
+			if (control.right <= bounds.left && index > activeIndex) destination -= slides.length;
+			if (control.left >= bounds.right && index < activeIndex) destination += slides.length;
+		}
+		rootState.goTo(destination);
+		handleSnapStart('keyboard');
 	}
 
 	function handleFocusOut(e: FocusEvent) {

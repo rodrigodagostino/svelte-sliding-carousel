@@ -16,18 +16,6 @@
 	const slides = $state(
 		descriptions.map((alt, index) => ({ ...defaultSlides[index], alt, ...defaults }))
 	);
-
-	// Keep controls on offscreen slides out of the tab order.
-	function focusWhenVisible(node: HTMLElement) {
-		const observer = new IntersectionObserver(
-			([entry]) => {
-				node.inert = entry.intersectionRatio < 0.01;
-			},
-			{ root: node.closest('.ssc-track'), threshold: 0.01 }
-		);
-		observer.observe(node);
-		return { destroy: () => observer.disconnect() };
-	}
 </script>
 
 <svelte:head>
@@ -50,7 +38,7 @@
 							<figcaption>{slide.caption}</figcaption>
 						{/if}
 					</figure>
-					<div class="controls" use:focusWhenVisible>
+					<div class="controls">
 						<h2>{title}</h2>
 						<label>
 							Caption
