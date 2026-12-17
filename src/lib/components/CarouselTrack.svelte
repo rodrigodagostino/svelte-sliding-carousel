@@ -134,6 +134,7 @@
 	bind:this={ref}
 	class={classes}
 	role="presentation"
+	data-motion-state={rootState.motionState}
 	data-draggable={rootState.isDraggable}
 	onpointerdowncapture={() => (rootState.pointerId = undefined)}
 	onclickcapture={handleClickCapture}
@@ -149,6 +150,13 @@
 	.ssc-track {
 		display: flow-root;
 		overflow: clip;
+
+		@media (prefers-reduced-motion: no-preference) {
+			&[data-motion-state='snapping'] .ssc-track__inner {
+				transition: transform var(--ssc-transition-duration, 520ms)
+					var(--ssc-transition-easing, cubic-bezier(0.32, 0.72, 0, 1));
+			}
+		}
 	}
 
 	.ssc-track[data-draggable='true'] {
@@ -173,12 +181,5 @@
 		margin-inline-start: 0;
 		backface-visibility: hidden;
 		position: relative;
-	}
-
-	@media (prefers-reduced-motion: no-preference) {
-		:global(.ssc-root[data-motion-state='snapping']) .ssc-track__inner {
-			transition: transform var(--ssc-transition-duration, 520ms)
-				var(--ssc-transition-easing, cubic-bezier(0.32, 0.72, 0, 1));
-		}
 	}
 </style>
