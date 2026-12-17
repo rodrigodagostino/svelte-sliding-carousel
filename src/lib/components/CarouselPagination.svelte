@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tick } from 'svelte';
 	import { flip } from 'svelte/animate';
 	import { scale } from 'svelte/transition';
 	import { getCarouselRootState } from '$lib/states/carousel.svelte.js';
@@ -27,13 +28,45 @@
 			: getDotRange(pageCount, rootState.activeIndex, maxDots, rootState.navigationDirection)
 	);
 	const isCapped = $derived(mode === 'dots' && end - start < pageCount);
+	const items = $derived(rootState.slides.slice(start, end));
+	let focusedId = $state<string | null>(null);
+	const tabStopId = $derived(focusedId ?? rootState.slides[rootState.activeIndex]?.id);
 
-	function handleClick(e: MouseEvent, index: number) {
-		const target = Math.min(index, rootState.lastNavigableIndex);
+	function handleClick(e: MouseEvent, target: number) {
 		if (target === rootState.activeIndex) return;
 		rootState.goTo(target);
 		dispatch(ref!, 'snapstart', { deviceType: getClickDeviceType(e) });
 	}
+
+	function handleKeyDown(e: KeyboardEvent) {
+		if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+
+		const { activeIndex, lastNavigableIndex } = rootState;
+		if (e.key === 'ArrowLeft') rootState.goToPrev();
+		else if (e.key === 'ArrowRight') rootState.goToNext();
+		else if (e.key === 'Home') rootState.goTo(0);
+		else if (e.key === 'End') rootState.goTo(lastNavigableIndex);
+		else return;
+
+		e.preventDefault();
+		if (activeIndex === rootState.activeIndex) return;
+		dispatch(ref!, 'snapstart', { deviceType: 'keyboard' });
+		focusActiveButton();
+	}
+
+	async function focusActiveButton() {
+		// A capped row may need to render the new dot while the old one transitions out.
+		focusedId = null;
+		await tick();
+		if (document.activeElement !== document.body && !ref?.contains(document.activeElement)) return;
+		ref?.querySelector<HTMLButtonElement>('button[aria-current]:not([inert])')?.focus();
+	}
+
+	// Resizing the track or removing slides can also remove the focused button.
+	$effect(() => {
+		if (focusedId === null || items.some(({ id }) => id === focusedId)) return;
+		focusActiveButton();
+	});
 
 	function dotDuration() {
 		if (
@@ -68,12 +101,22 @@
 </script>
 
 {#if mode === 'dots' || isThumbnails}
-	<ul bind:this={ref} class={classes} class:ssc-pagination--capped={isCapped} data-mode={mode}>
-		{#each rootState.slides.slice(start, end) as { id }, offset (id)}
+	<ul
+		bind:this={ref}
+		class={classes}
+		class:ssc-pagination--capped={isCapped}
+		data-mode={mode}
+		role={items.length > 2 ? 'toolbar' : 'group'}
+		tabindex="-1"
+		aria-label="Choose a slide"
+	>
+		{#each items as { id }, offset (id)}
 			{@const index = start + offset}
+			{@const target = Math.min(index, rootState.lastNavigableIndex)}
 			{@const isActive = index === rootState.activeIndex}
 			<li
 				style:grid-column={isCapped ? offset + 1 : undefined}
+				role="presentation"
 				animate:flip={{ duration: dotDuration() }}
 			>
 				<button
@@ -81,9 +124,16 @@
 					class={isThumbnails ? 'ssc-pagination__thumbnail' : 'ssc-pagination__dot'}
 					data-is-active={isActive}
 					data-edge-depth={isThumbnails ? undefined : getDotEdgeDepth(index, start, end, pageCount)}
+					tabindex={id === tabStopId ? 0 : -1}
 					aria-current={isActive ? 'true' : undefined}
+					aria-disabled={target === rootState.activeIndex}
 					aria-label="Go to slide {index + 1}"
-					onclick={(e) => handleClick(e, index)}
+					onclick={(e) => handleClick(e, target)}
+					onkeydown={handleKeyDown}
+					onfocus={() => (focusedId = id)}
+					onblur={(e) => {
+						if (!e.currentTarget.inert) focusedId = null;
+					}}
 					transition:scale={{ duration: dotDuration() }}
 				>
 					{#if isThumbnails}
