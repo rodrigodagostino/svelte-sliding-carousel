@@ -32,6 +32,9 @@ class CarouselRootState {
 	activeIndex: number = $derived(
 		this.dragIndex === null ? this.committedIndex : this.wrapIndex(this.dragIndex)
 	);
+	isRTL: boolean = $state(false);
+	// Snap offsets increase from the inline start in both directions.
+	directionStep: number = $derived(this.isRTL ? -1 : 1);
 
 	private wrapIndex(index: number) {
 		const count = this.slides.length;
@@ -41,7 +44,8 @@ class CarouselRootState {
 	lastIndex: number = $derived.by(() => {
 		const finalSlideIndex = Math.max(this.slides.length - 1, 0);
 		if (this.alignmentRatio) return finalSlideIndex;
-		const index = this.slideOffsets.findIndex((offset) => offset >= this.maxScroll - 0.5);
+		// offsetLeft and offsetWidth round independently, especially at half-pixel widths.
+		const index = this.slideOffsets.findIndex((offset) => offset >= this.maxScroll - 1);
 		return index === -1 ? finalSlideIndex : index;
 	});
 

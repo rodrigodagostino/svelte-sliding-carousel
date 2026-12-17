@@ -17,6 +17,7 @@
 
 	let {
 		ref = $bindable(null),
+		dir,
 		role = 'group',
 		'aria-label': label,
 		'aria-labelledby': labelledBy,
@@ -45,6 +46,8 @@
 	}: CarouselRootProps & { class?: string } = $props();
 
 	const rootState = setCarouselRootState();
+	// Use an explicit direction during SSR, before the track can measure inheritance.
+	rootState.isRTL = untrack(() => dir === 'rtl');
 
 	let finalizeSnap: (() => void) | null = null;
 	let pointerSession: AbortController | null = null;
@@ -218,6 +221,15 @@
 		return () => cancelDrag?.();
 	});
 
+	// Finish the current gesture before the track translation changes sign.
+	$effect.pre(() => {
+		void rootState.isRTL;
+		untrack(() => {
+			cancelDrag?.();
+			finalizeSnap?.();
+		});
+	});
+
 	function handlePointerDown(e: PointerEvent) {
 		const { track, trackInner } = rootState;
 		if (
@@ -252,9 +264,9 @@
 		finalizeSnap = null;
 		autoplayDeviceType = 'pointer';
 		target.setPointerCapture(pointerId);
-		const { cycleOffset, snapOffsets, isLooping, totalWidth } = rootState;
+		const { cycleOffset, snapOffsets, isLooping, totalWidth, directionStep } = rootState;
 		const options = resolveDragOptions(rootState.props.draggable);
-		const position = readPosition(trackInner);
+		const position = readPosition(trackInner, directionStep);
 		const min = snapOffsets[0];
 		const max = snapOffsets.at(-1)!;
 		const origin = isLooping
@@ -298,10 +310,14 @@
 			);
 		}
 
+		function getDistance(e: PointerEvent) {
+			return (startX - e.clientX) * directionStep;
+		}
+
 		let distance = 0;
 		function handlePointerMove(e: PointerEvent) {
 			if (!isActivePointer(e, pointerId) || !rootState.isDragging) return;
-			distance = startX - e.clientX;
+			distance = getDistance(e);
 			velocity(e);
 			if (rootState.motionState === 'drag-starting') {
 				if (!distance || Math.abs(distance) < options.startThreshold) return;
@@ -351,7 +367,7 @@
 			if (rootState.isDragging) {
 				if (wasDragging && !isCanceled) {
 					rootState.pointerId = pointerId;
-					rootState.goTo(dragIndex(origin + startX - e.clientX, velocity(e)));
+					rootState.goTo(dragIndex(origin + getDistance(e), velocity(e) * directionStep));
 				} else {
 					rootState.goTo(rootState.committedIndex);
 				}
@@ -509,8 +525,11 @@
 		if (index < 0 || index === activeIndex) return;
 		let destination = Math.min(index, rootState.lastNavigableIndex);
 		if (rootState.isLooping) {
-			if (control.right <= bounds.left && index > activeIndex) destination -= slides.length;
-			if (control.left >= bounds.right && index < activeIndex) destination += slides.length;
+			const isBefore = rootState.isRTL
+				? control.left >= bounds.right
+				: control.right <= bounds.left;
+			if (isBefore && index > activeIndex) destination -= slides.length;
+			if (!isBefore && index < activeIndex) destination += slides.length;
 		}
 		rootState.goTo(destination);
 		handleSnapStart('keyboard');
@@ -530,6 +549,7 @@
 <div
 	bind:this={ref}
 	class={classes}
+	{dir}
 	{role}
 	aria-roledescription={roleDescription?.trim() || 'carousel'}
 	aria-labelledby={labelledBy?.trim() || undefined}
@@ -540,6 +560,7 @@
 		? `${_transition.duration}ms`
 		: undefined}
 	style:--ssc-transition-easing={_transition?.easing}
+	data-dir={rootState.isRTL ? 'rtl' : 'ltr'}
 	data-motion-state={rootState.motionState}
 	data-slides-per-view={_slidesPerView}
 	onpointerdown={handlePointerDown}

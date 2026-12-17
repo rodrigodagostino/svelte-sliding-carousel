@@ -39,7 +39,7 @@
 	{#if children}
 		{@render children()}
 	{:else}
-		<CarouselIcon name="chevron-right" />
+		<CarouselIcon name={rootState.isRTL ? 'chevron-left' : 'chevron-right'} />
 	{/if}
 </button>
 

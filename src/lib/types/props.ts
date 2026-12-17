@@ -30,6 +30,8 @@ export interface DragOptions {
 export interface CarouselRootProps {
 	/** Reference to the carousel element. `[$bindable]` */
 	ref?: HTMLDivElement | null;
+	/** Reading direction. Default: inherited from the parent element. */
+	dir?: 'ltr' | 'rtl' | 'auto';
 	/** Enables infinite looping. Default: `false`. */
 	loop?: boolean | 'rewind';
 	/** Enables or configures dragging with a mouse, touch, or pen. Default: `true`. */

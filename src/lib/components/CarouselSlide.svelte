@@ -38,7 +38,7 @@
 
 		const offset = slideOffsets[index] ?? 0;
 		const x = Math.ceil((windowStart - offset) / totalWidth - 1e-6) * totalWidth;
-		return x ? `${x}px` : undefined;
+		return x ? `${x * rootState.directionStep}px` : undefined;
 	});
 </script>
 

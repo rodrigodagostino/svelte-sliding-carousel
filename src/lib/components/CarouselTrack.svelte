@@ -27,19 +27,37 @@
 		const { slides } = rootState;
 		if (!innerRef) return;
 		const track = innerRef;
-		const observer = new ResizeObserver(() => {
-			const first = slides[0];
-			const last = slides[slides.length - 1];
-			const gap = parseFloat(getComputedStyle(track).columnGap) || 0;
-			rootState.viewportWidth = track.offsetWidth;
-			rootState.slideOffsets = slides.map((slide) => slide.offsetLeft);
-			rootState.slideWidths = slides.map((slide) => slide.offsetWidth);
-			rootState.totalWidth =
-				first && last ? last.offsetLeft + last.offsetWidth - first.offsetLeft + gap : 0;
-		});
-		observer.observe(track);
-		for (const slide of slides) observer.observe(slide);
-		return () => observer.disconnect();
+
+		function measure() {
+			const { columnGap, direction } = getComputedStyle(track);
+			const isRTL = direction === 'rtl';
+			const gap = parseFloat(columnGap) || 0;
+			const viewportWidth = track.offsetWidth;
+			const widths = slides.map((slide) => slide.offsetWidth);
+			const offsets = slides.map((slide, index) =>
+				isRTL ? viewportWidth - slide.offsetLeft - widths[index] : slide.offsetLeft
+			);
+			const last = slides.length - 1;
+			rootState.isRTL = isRTL;
+			rootState.viewportWidth = viewportWidth;
+			rootState.slideWidths = widths;
+			rootState.slideOffsets = offsets;
+			rootState.totalWidth = last < 0 ? 0 : offsets[last] + widths[last] - offsets[0] + gap;
+		}
+
+		const resizeObserver = new ResizeObserver(measure);
+		resizeObserver.observe(track);
+		for (const slide of slides) resizeObserver.observe(slide);
+
+		// An inherited direction change can reverse the layout without resizing it.
+		const directionObserver = new MutationObserver(measure);
+		for (let node: HTMLElement | null = track; node; node = node.parentElement)
+			directionObserver.observe(node, { attributeFilter: ['dir'] });
+
+		return () => {
+			resizeObserver.disconnect();
+			directionObserver.disconnect();
+		};
 	});
 
 	$effect(() => {
@@ -79,7 +97,7 @@
 
 		const track = innerRef;
 		let frame = requestAnimationFrame(function sync() {
-			const position = readPosition(track);
+			const position = readPosition(track, rootState.directionStep);
 			if (Math.abs(position - target) < 0.5) {
 				rootState.trackPosition = target;
 				return;
@@ -109,7 +127,7 @@
 	const position = $derived(
 		rootState.isDragging ? rootState.trackPosition : rootState.targetOffset
 	);
-	const styleTransform = $derived(`translate3d(${-position}px, 0, 0)`);
+	const styleTransform = $derived(`translate3d(${-position * rootState.directionStep}px, 0, 0)`);
 </script>
 
 <div

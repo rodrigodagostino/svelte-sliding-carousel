@@ -41,9 +41,9 @@
 	function handleKeyDown(e: KeyboardEvent) {
 		if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
 
-		const { activeIndex, lastNavigableIndex } = rootState;
-		if (e.key === 'ArrowLeft') rootState.goToPrev();
-		else if (e.key === 'ArrowRight') rootState.goToNext();
+		const { activeIndex, lastNavigableIndex, isRTL } = rootState;
+		if (e.key === (isRTL ? 'ArrowRight' : 'ArrowLeft')) rootState.goToPrev();
+		else if (e.key === (isRTL ? 'ArrowLeft' : 'ArrowRight')) rootState.goToNext();
 		else if (e.key === 'Home') rootState.goTo(0);
 		else if (e.key === 'End') rootState.goTo(lastNavigableIndex);
 		else return;
@@ -83,6 +83,7 @@
 
 	$effect(() => {
 		if (!isThumbnails || !ref || !slideCount) return;
+		void rootState.isRTL;
 		const strip = ref;
 		const active = strip.children[rootState.activeIndex];
 		if (!(active instanceof HTMLElement)) return;
@@ -167,6 +168,7 @@
 	>
 		<div
 			class="ssc-pagination__fill"
+			style:scale={rootState.isRTL ? '-1 1' : undefined}
 			style:transform="translate3d({(currentPage / pageCount - 1) * 100}%, 0, 0)"
 		></div>
 	</div>

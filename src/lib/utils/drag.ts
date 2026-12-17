@@ -1,8 +1,8 @@
 import type { DragOptions } from '../types/props.js';
 
-export function readPosition(track: HTMLElement) {
+export function readPosition(track: HTMLElement, directionStep: number) {
 	const { transform } = getComputedStyle(track);
-	return transform === 'none' ? 0 : -new DOMMatrixReadOnly(transform).m41;
+	return transform === 'none' ? 0 : -new DOMMatrixReadOnly(transform).m41 * directionStep;
 }
 
 const defaults: Required<DragOptions> = {
