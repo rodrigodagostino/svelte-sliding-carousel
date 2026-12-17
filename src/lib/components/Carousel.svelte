@@ -52,10 +52,12 @@
 	let cancelDrag: (() => void) | undefined;
 	let activeSlide: HTMLLIElement | undefined;
 	let activeSlideIndex = 0;
+	let settledSlideIndex = 0;
 	let previousSlide: HTMLLIElement | null = null;
 	let previousSlideId: string | null = null;
 	let previousSlideIndex: number | null = null;
 	let autoplayDeviceType: ChangeEvent['deviceType'] = 'programmatic';
+	let announcement = $state('');
 
 	onMount(() => {
 		rootState.ref = ref;
@@ -116,6 +118,12 @@
 		const slide = slides[activeIndex];
 		if (slide !== activeSlide || activeIndex !== activeSlideIndex)
 			untrack(() => handleSnapStart('programmatic'));
+	});
+
+	// The total can change without moving the active slide.
+	$effect(() => {
+		void rootState.slides.length;
+		announcement = '';
 	});
 
 	$effect(() => {
@@ -406,6 +414,7 @@
 	function handleSnapStart(deviceType: SnapEvent['deviceType']) {
 		autoplayDeviceType = deviceType;
 		if (rootState.motionState === 'snapping') finalizeSnap = () => handleSnapEnd(deviceType);
+		else if (rootState.motionState === 'idle') updateAnnouncement(deviceType);
 		handleChange(deviceType);
 	}
 
@@ -417,6 +426,7 @@
 		finalizeSnap = null;
 		rootState.motionState = 'idle';
 		if (!rootState.track || !activeSlide) return;
+		updateAnnouncement(deviceType);
 		onsnap?.({
 			deviceType,
 			root: ref!,
@@ -428,6 +438,16 @@
 			previousSlideId,
 			previousSlideIndex,
 		});
+	}
+
+	function updateAnnouncement(deviceType: SnapEvent['deviceType']) {
+		// Drag previews and interrupted transitions can pass through several slides.
+		const { activeIndex, slides } = rootState;
+		const hasChanged = activeIndex !== settledSlideIndex;
+		settledSlideIndex = activeIndex;
+
+		if (deviceType === 'autoplay' || deviceType === 'programmatic') announcement = '';
+		else if (hasChanged) announcement = `Slide ${activeIndex + 1} of ${slides.length}`;
 	}
 
 	function handleVisibilityChange() {
@@ -541,6 +561,9 @@
 		)}
 	{/if}
 	{@render children?.()}
+	<div class="ssc-announcement" role="status" aria-live="polite" aria-atomic="true">
+		{announcement}
+	</div>
 </div>
 
 <style>
@@ -551,5 +574,15 @@
 
 	.ssc-root {
 		position: relative;
+	}
+
+	.ssc-announcement {
+		position: absolute;
+		top: 0;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
 	}
 </style>

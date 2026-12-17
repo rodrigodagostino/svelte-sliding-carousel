@@ -28,11 +28,11 @@
 	);
 	const isCapped = $derived(mode === 'dots' && end - start < pageCount);
 
-	function handleClick(event: MouseEvent, index: number) {
+	function handleClick(e: MouseEvent, index: number) {
 		const target = Math.min(index, rootState.lastNavigableIndex);
 		if (target === rootState.activeIndex) return;
 		rootState.goTo(target);
-		dispatch(ref!, 'snapstart', { deviceType: getClickDeviceType(event) });
+		dispatch(ref!, 'snapstart', { deviceType: getClickDeviceType(e) });
 	}
 
 	function dotDuration() {
@@ -83,7 +83,7 @@
 					data-edge-depth={isThumbnails ? undefined : getDotEdgeDepth(index, start, end, pageCount)}
 					aria-current={isActive ? 'true' : undefined}
 					aria-label="Go to slide {index + 1}"
-					onclick={(event) => handleClick(event, index)}
+					onclick={(e) => handleClick(e, index)}
 					transition:scale={{ duration: dotDuration() }}
 				>
 					{#if isThumbnails}
@@ -98,14 +98,7 @@
 		{/each}
 	</ul>
 {:else if mode === 'counter' && slideCount}
-	<div
-		bind:this={ref}
-		class={classes}
-		data-mode={mode}
-		role="status"
-		aria-label="Slide counter"
-		aria-live={rootState.isPlaying ? 'off' : 'polite'}
-	>
+	<div bind:this={ref} class={classes} data-mode={mode} role="group" aria-label="Slide counter">
 		{rootState.activeIndex + 1}
 		{separator}
 		{slideCount}
