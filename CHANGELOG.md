@@ -7,6 +7,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.0] (2026-12-17)
+
+### Added
+
+- Add RTL support.
+- Allow customization of screen reader announcements.
+
+### Fixed
+
+- Improve navigation button accessibility and prevent unintended form submissions.
+- Add accessible names and roles to carousel and slides.
+- Prevent keyboard focus on offscreen slides.
+- Add autoplay controls and respect keyboard focus and reduced motion.
+- Announce settled manual slide changes to screen readers.
+- Improve keyboard navigation and focus management for carousel pagination.
+- Increase pagination dot target sizes and contrast for accessibility.
+- Prevent track transitions from skipping when capped pagination dots shift.
+
+### Styled
+
+- Nest CSS selectors where possible.
+
+### Docs
+
+- Add descriptive alt text to demo photos.
+
 ## [0.6.0] (2026-12-16)
 
 ### Added
@@ -161,7 +187,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Add **“Basic”** demo page.
 - Add base project info to README.
 
-[unreleased]: https://github.com/rodrigodagostino/svelte-draggable-drawer/compare/v0.6.0...HEAD
+[unreleased]: https://github.com/rodrigodagostino/svelte-draggable-drawer/compare/v0.7.0...HEAD
+[0.7.0]: https://github.com/rodrigodagostino/svelte-sortable-list/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/rodrigodagostino/svelte-sortable-list/compare/v0.5.3...v0.6.0
 [0.5.3]: https://github.com/rodrigodagostino/svelte-sortable-list/compare/v0.5.2...v0.5.3
 [0.5.2]: https://github.com/rodrigodagostino/svelte-sortable-list/compare/v0.5.1...v0.5.2
