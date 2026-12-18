@@ -191,20 +191,20 @@
 
 	.ssc-pagination--capped > li {
 		grid-row: 1;
-	}
 
-	.ssc-pagination--capped > li:has(> :global(button[inert])) {
-		pointer-events: none;
+		&:has(> :global(button[inert])) {
+			pointer-events: none;
+		}
 	}
 
 	.ssc-pagination[data-mode='thumbnails'] {
 		min-width: 0;
 		position: relative;
 		overflow-x: auto;
-	}
 
-	.ssc-pagination[data-mode='thumbnails'] > li {
-		flex: none;
+		& > li {
+			flex: none;
+		}
 	}
 
 	.ssc-pagination[data-mode='progress'] {

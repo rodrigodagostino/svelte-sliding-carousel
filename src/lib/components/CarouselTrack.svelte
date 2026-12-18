@@ -151,26 +151,26 @@
 		display: flow-root;
 		overflow: clip;
 
+		&[data-draggable='true'] {
+			touch-action: pan-y pinch-zoom;
+			cursor: grab;
+		}
+
+		&[data-motion-state^='drag'][data-draggable='true'] {
+			cursor: grabbing;
+		}
+
+		/* Let a press clear existing text selections so label clicks activate their controls. */
+		&[data-motion-state='dragging'][data-draggable='true'] {
+			user-select: none;
+		}
+
 		@media (prefers-reduced-motion: no-preference) {
 			&[data-motion-state='snapping'] .ssc-track__inner {
 				transition: transform var(--ssc-transition-duration, 520ms)
 					var(--ssc-transition-easing, cubic-bezier(0.32, 0.72, 0, 1));
 			}
 		}
-	}
-
-	.ssc-track[data-draggable='true'] {
-		touch-action: pan-y pinch-zoom;
-		cursor: grab;
-	}
-
-	:global(.ssc-root[data-motion-state^='drag']) .ssc-track[data-draggable='true'] {
-		cursor: grabbing;
-	}
-
-	/* Let a press clear existing text selections so label clicks activate their controls. */
-	:global(.ssc-root[data-motion-state='dragging']) .ssc-track[data-draggable='true'] {
-		user-select: none;
 	}
 
 	.ssc-track__inner {
