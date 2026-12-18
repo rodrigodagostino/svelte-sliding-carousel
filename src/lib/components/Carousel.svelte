@@ -3,6 +3,7 @@
 	import { setCarouselRootState } from '$lib/states/carousel.svelte.js';
 	import type { CarouselRootProps, ChangeEvent, SnapEvent } from '$lib/types/index.js';
 	import {
+		announce,
 		applyResistance,
 		createVelocityTracker,
 		endPointerSession,
@@ -22,6 +23,7 @@
 		'aria-label': label,
 		'aria-labelledby': labelledBy,
 		'aria-roledescription': roleDescription,
+		announcements = announce,
 		loop = false,
 		draggable = true,
 		autoplay = false,
@@ -463,7 +465,14 @@
 		settledSlideIndex = activeIndex;
 
 		if (deviceType === 'autoplay' || deviceType === 'programmatic') announcement = '';
-		else if (hasChanged) announcement = `Slide ${activeIndex + 1} of ${slides.length}`;
+		else if (hasChanged) {
+			announcement = announcements.changed({
+				deviceType,
+				activeSlide: slides[activeIndex],
+				activeSlideIndex: activeIndex,
+				slideCount: slides.length,
+			});
+		}
 	}
 
 	function handleVisibilityChange() {

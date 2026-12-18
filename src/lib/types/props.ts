@@ -1,6 +1,7 @@
 import type { Snippet } from 'svelte';
 import type { HTMLButtonAttributes } from 'svelte/elements';
 import type {
+	CarouselAnnouncements,
 	MountedEvent,
 	DragStartEvent,
 	DragEvent,
@@ -84,6 +85,8 @@ export interface CarouselRootProps {
 	'aria-labelledby'?: string;
 	/** Localized role description. Default: `'carousel'`. */
 	'aria-roledescription'?: string;
+	/** Screen reader announcements for user navigation. Defaults to the built-in slide announcement. */
+	announcements?: CarouselAnnouncements;
 	/** Content to be rendered inside the carousel. */
 	children?: Snippet;
 	/** Callback fired when the carousel is mounted. Default: `undefined`. */
