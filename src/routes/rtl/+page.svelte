@@ -18,9 +18,9 @@
 		<Carousel.Root {...layout.props} aria-label="Numbered photos">
 			<div class="gallery">
 				<Carousel.Track>
-					{#each defaultSlides as { id, imgSrc }, index (id)}
+					{#each defaultSlides as { id, imgSrc, alt }, index (id)}
 						<Carousel.Slide {id} {index}>
-							<img src={imgSrc} alt="" />
+							<img src={imgSrc} {alt} />
 							<span class="number" aria-hidden="true">{index + 1}</span>
 						</Carousel.Slide>
 					{/each}

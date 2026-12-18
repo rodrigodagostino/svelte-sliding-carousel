@@ -16,9 +16,9 @@
 <Carousel.Root {...layoutState.props}>
 	<div class="ssc-wrapper">
 		<Carousel.Track>
-			{#each slides as { id, imgSrc }, index (id)}
+			{#each slides as { id, imgSrc, alt }, index (id)}
 				<Carousel.Slide id="slide-{id}" {index}>
-					<img src={imgSrc} alt="" />
+					<img src={imgSrc} {alt} />
 				</Carousel.Slide>
 			{/each}
 		</Carousel.Track>

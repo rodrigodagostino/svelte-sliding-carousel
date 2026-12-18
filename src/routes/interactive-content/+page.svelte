@@ -6,16 +6,7 @@
 
 	const layoutState = getLayoutState();
 	const defaults = { caption: '', brightness: 100, monochrome: false };
-	const descriptions = [
-		'A tabby cat in profile against a dark blue background',
-		'A striped kitten looking straight up',
-		'A close-up of a brown tabby with blue-green eyes',
-		'A cat sitting on a wooden floor, seen from above',
-		'A silver tabby with pale green eyes',
-	];
-	const slides = $state(
-		descriptions.map((alt, index) => ({ ...defaultSlides[index], alt, ...defaults }))
-	);
+	const slides = $state(defaultSlides.slice(0, 5).map((slide) => ({ ...slide, ...defaults })));
 </script>
 
 <svelte:head>

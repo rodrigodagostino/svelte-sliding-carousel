@@ -18,9 +18,9 @@
 		</button>
 	{/snippet}
 	<Carousel.Track>
-		{#each slides as { id, imgSrc }, index (id)}
+		{#each slides as { id, imgSrc, alt }, index (id)}
 			<Carousel.Slide {id} {index}>
-				<img class="slide-image" src={imgSrc} alt="" />
+				<img class="slide-image" src={imgSrc} {alt} />
 			</Carousel.Slide>
 		{/each}
 	</Carousel.Track>

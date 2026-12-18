@@ -18,9 +18,9 @@
 	<div class="preview">
 		<Carousel.Root {...layoutState.props}>
 			<Carousel.Track>
-				{#each defaultSlides as { id, imgSrc }, index (id)}
+				{#each defaultSlides as { id, imgSrc, alt }, index (id)}
 					<Carousel.Slide id="slide-{id}" {index}>
-						<img src={imgSrc} alt="" />
+						<img src={imgSrc} {alt} />
 					</Carousel.Slide>
 				{/each}
 			</Carousel.Track>

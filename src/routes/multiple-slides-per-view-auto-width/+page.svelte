@@ -26,11 +26,11 @@
 		<Carousel.Root {...layout.props}>
 			<div class="gallery">
 				<Carousel.Track>
-					{#each defaultSlides as { id, imgSrc }, index (id)}
+					{#each defaultSlides as { id, imgSrc, alt }, index (id)}
 						<Carousel.Slide {id} {index}>
 							<img
 								src={imgSrc}
-								alt=""
+								{alt}
 								style:width={auto
 									? `calc(${(widths[index % widths.length] * scale) / 100} * min(1rem, 2.5cqw))`
 									: '100%'}
