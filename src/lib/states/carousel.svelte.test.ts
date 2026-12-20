@@ -1,0 +1,157 @@
+import { describe, expect, it, vi } from 'vitest';
+import { setCarouselRootState } from './carousel.svelte.js';
+import type { CarouselRootProps } from '../types/props.js';
+
+// Keep the reactive state independent of a mounted component tree.
+vi.mock('svelte', () => ({ setContext: (_key: symbol, state: unknown) => state }));
+
+function createState(props: CarouselRootProps = {}) {
+	const state = setCarouselRootState();
+	state.props = props;
+	state.viewportWidth = 100;
+	state.slideOffsets = [0, 100, 200, 300];
+	state.slideWidths = [100, 100, 100, 100];
+	state.slides = state.slideOffsets.map(() => document.createElement('li'));
+	state.totalWidth = 400;
+	return state;
+}
+
+describe('snap offsets', () => {
+	it('limits start-aligned navigation to the remaining scroll distance', () => {
+		const state = createState({ draggable: true });
+		state.viewportWidth = 250;
+		expect(state.snapOffsets).toEqual([0, 100, 150]);
+		expect(state.lastNavigableIndex).toBe(2);
+		expect(state.isDraggable).toBe(true);
+
+		state.viewportWidth = 400;
+		expect(state.snapOffsets).toEqual([0]);
+		expect(state.isDraggable).toBe(false);
+		expect(state.canGoToNext).toBe(false);
+	});
+
+	it('avoids an extra snap point for a one-pixel rounding difference', () => {
+		const state = createState();
+		state.viewportWidth = 199;
+		expect(state.snapOffsets).toEqual([0, 100, 200]);
+	});
+
+	it('aligns each slide using its own measured width', () => {
+		const state = createState({ align: 'center' });
+		state.viewportWidth = 200;
+		state.slideWidths = [80, 120, 150, 50];
+		state.slideOffsets = [0, 80, 200, 350];
+		expect(state.snapOffsets).toEqual([-60, 40, 175, 275]);
+		state.props.align = 'end';
+		expect(state.snapOffsets).toEqual([-120, 0, 150, 200]);
+	});
+});
+
+describe('navigation', () => {
+	it('ignores navigation beyond either end by default', () => {
+		const state = createState();
+		state.goToPrev();
+		expect(state.activeIndex).toBe(0);
+		expect(state.motionState).toBe('idle');
+		state.goTo(3);
+		state.goToNext();
+		expect(state.activeIndex).toBe(3);
+		expect(state.motionState).toBe('snapping');
+	});
+
+	it('rewinds between the first and last reachable positions without changing cycles', () => {
+		const state = createState({ loop: 'rewind' });
+		state.viewportWidth = 200;
+		state.goToPrev();
+		expect(state.activeIndex).toBe(2);
+		expect(state.targetOffset).toBe(200);
+		state.goToNext();
+		expect(state.targetOffset).toBe(0);
+	});
+
+	it('only loops when there is room to recycle the widest slide on both sides', () => {
+		const state = createState({ loop: true });
+		state.slideWidths = [150, 50, 100, 100];
+		state.slideOffsets = [0, 150, 200, 300];
+		expect(state.isLooping).toBe(true);
+		state.viewportWidth = 150;
+		expect(state.isLooping).toBe(false);
+		expect(state.canGoToPrev).toBe(false);
+	});
+
+	it('keeps the snap target and direction local when crossing the loop seam', () => {
+		const state = createState({ loop: true });
+		state.goToPrev();
+		expect(state.activeIndex).toBe(3);
+		expect(state.targetOffset).toBe(-100);
+		expect(state.navigationDirection).toBe('backward');
+		state.goToNext();
+		expect(state.activeIndex).toBe(0);
+		expect(state.targetOffset).toBe(0);
+		expect(state.navigationDirection).toBe('forward');
+	});
+
+	it('previews a wrapped drag without moving the committed target', () => {
+		const state = createState({ loop: true });
+		state.motionState = 'dragging';
+		state.trackPosition = -80;
+		state.previewDrag(-1);
+		expect(state.activeIndex).toBe(3);
+		expect(state.committedIndex).toBe(0);
+		expect(state.targetOffset).toBe(0);
+
+		state.goTo(0);
+		expect(state.activeIndex).toBe(0);
+		expect(state.navigationDirection).toBe('forward');
+		expect(state.motionState).toBe('snapping');
+	});
+
+	it('returns to idle when released exactly on the snap point', () => {
+		const state = createState();
+		state.motionState = 'dragging';
+		state.trackPosition = 100;
+		state.goTo(1);
+		expect(state.activeIndex).toBe(1);
+		expect(state.motionState).toBe('idle');
+	});
+});
+
+describe('autoplay', () => {
+	it('pauses during a drag preview and stops only after committing the final slide', () => {
+		const state = createState({ autoplay: true });
+		expect(state.autoplayState).toBe('playing');
+		state.motionState = 'drag-starting';
+		expect(state.autoplayState).toBe('paused');
+		state.motionState = 'dragging';
+		state.previewDrag(3);
+		expect(state.autoplayState).toBe('paused');
+		state.goTo(3);
+		expect(state.autoplayState).toBe('stopped');
+	});
+
+	it('resumes only after all enabled pause conditions clear', () => {
+		const state = createState({
+			autoplay: { pauseOnHover: true, pauseOnFocus: false, pauseOnVisibilityChange: true },
+		});
+		state.isFocused = true;
+		expect(state.isPlaying).toBe(true);
+		state.isHovered = true;
+		expect(state.autoplayState).toBe('paused');
+		state.isVisible = false;
+		state.isHovered = false;
+		expect(state.autoplayState).toBe('paused');
+		state.isPausedByUser = true;
+		state.isVisible = true;
+		expect(state.autoplayState).toBe('paused');
+		state.isPausedByUser = false;
+		expect(state.isPlaying).toBe(true);
+	});
+
+	it('stops when all slides fit even with rewind enabled', () => {
+		const state = createState({ autoplay: true, loop: 'rewind' });
+		state.goTo(3);
+		expect(state.isPlaying).toBe(true);
+		state.viewportWidth = 400;
+		expect(state.autoplayState).toBe('stopped');
+	});
+});
