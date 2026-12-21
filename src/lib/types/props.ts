@@ -20,7 +20,7 @@ export interface DragOptions {
 	startThreshold?: number;
 	/** Fraction of the distance to the next snap point in either direction, before velocity adjustment (0–1). Default: `0.5`. */
 	snapThreshold?: number;
-	/** Update the active slide and pagination during dragging or on release. Default: `'release'`. */
+	/** Updates the active slide and pagination during dragging or on release. Default: `'release'`. */
 	updateActiveIndex?: 'drag' | 'release';
 	/** Maximum stretch beyond either edge (in pixels). Smaller values increase resistance. Set to `0` for a hard stop. Default: `120`. */
 	maxOverdrag?: number;
@@ -33,15 +33,15 @@ export interface CarouselRootProps {
 	ref?: HTMLDivElement | null;
 	/** Reading direction. Default: inherited from the parent element. */
 	dir?: 'ltr' | 'rtl' | 'auto';
-	/** Enables infinite looping. Default: `false`. */
+	/** If `true`, enables continuous looping when there are enough slides. If `rewind`, moves the track back to the opposite end when navigating past either end. Default: `false`. */
 	loop?: boolean | 'rewind';
-	/** Enables or configures dragging with a mouse, touch, or pen. Default: `true`. */
+	/** Enables dragging with a mouse, touch or pen. Omitted options fall back to their defaults. Default: `true`. */
 	draggable?: boolean | DragOptions;
-	/** Advances slides automatically. `true` uses the default delay (ms). Starts paused when reduced motion is requested. Provide `autoplayControl` so users can resume. Default: `false`. */
+	/** Advances slides automatically. Omitted options fall back to their defaults. Starts paused when the user prefers reduced motion. Default: `false`. */
 	autoplay?:
 		| boolean
 		| {
-				/** Time between slides (ms). Default: `4000`. */
+				/** Time between slides (in milliseconds). Default: `4000`. */
 				delay?: number;
 				/** Pauses while the pointer is over the carousel. Default: `true`. */
 				pauseOnHover?: boolean;
@@ -52,7 +52,7 @@ export interface CarouselRootProps {
 				/** Stops autoplay when it reaches the last slide. Default: `false`. */
 				stopOnLastSlide?: boolean;
 		  };
-	/** Renders a pause/resume control before the slides. Temporary pauses such as hover do not change `isPaused`. */
+	/** Control to be rendered before the slides to pause and resume autoplay. Temporary pauses such as hover do not change `isPaused`. Default: no control. */
 	autoplayControl?: Snippet<
 		[isPaused: boolean, pause: (e?: MouseEvent) => void, resume: (e?: MouseEvent) => void]
 	>;
@@ -85,7 +85,7 @@ export interface CarouselRootProps {
 	'aria-labelledby'?: string;
 	/** Localized role description. Default: `'carousel'`. */
 	'aria-roledescription'?: string;
-	/** Screen reader announcements for user navigation. Defaults to the built-in slide announcement. */
+	/** Screen reader announcements for user navigation. Default: built-in slide announcement. */
 	announcements?: CarouselAnnouncements;
 	/** Content to be rendered inside the carousel. */
 	children?: Snippet;
@@ -93,7 +93,7 @@ export interface CarouselRootProps {
 	onmounted?: (event: MountedEvent) => void;
 	/** Callback fired when a pointer presses the draggable track, before the drag threshold. Default: `undefined`. */
 	ondragstart?: (event: DragStartEvent) => void;
-	/** Callback fired as the pointer moves the track after reaching the horizontal drag threshold. Default: `undefined`. */
+	/** Callback fired when the pointer moves the track after reaching the horizontal drag threshold (fires once per animation frame). Default: `undefined`. */
 	ondrag?: (event: DragEvent) => void;
 	/** Callback fired when the pointer releases the track or the interaction is canceled. Default: `undefined`. */
 	onrelease?: (event: ReleaseEvent) => void;
@@ -107,25 +107,25 @@ export interface CarouselRootProps {
 	onautoplaypause?: (event: AutoplayPauseEvent) => void;
 	/** Callback fired when autoplay resumes after a pause. Default: `undefined`. */
 	onautoplayresume?: (event: AutoplayResumeEvent) => void;
-	/** Callback fired when autoplay is disabled or reaches the end. Default: `undefined`. */
+	/** Callback fired when autoplay is disabled or can no longer advance. Default: `undefined`. */
 	onautoplaystop?: (event: AutoplayStopEvent) => void;
 	/** Callback fired when the carousel is destroyed. Default: `undefined`. */
 	ondestroyed?: (event: DestroyedEvent) => void;
 }
 
 export interface CarouselTrackProps {
-	/** Reference to the track element. `[$bindable]` */
+	/** Reference to the track element. `[$bindable]` Default: `null`. */
 	ref?: HTMLDivElement | null;
-	/** Content to be rendered inside the track. */
+	/** Content to be rendered inside the track. Default: no content. */
 	children?: Snippet;
 }
 
 export interface CarouselSlideProps {
-	/** Reference to the slide element. `[$bindable]` */
+	/** Reference to the slide element. `[$bindable]` Default: `null`. */
 	ref?: HTMLLIElement | null;
 	/** Unique identifier for each slide. */
 	id: string;
-	/** Position of the slide in the carousel. */
+	/** Zero-based position of the slide in the carousel. */
 	index: number;
 	/** Names the slide. Default: its position, e.g. `'3 of 12'`. */
 	'aria-label'?: string;
@@ -133,23 +133,23 @@ export interface CarouselSlideProps {
 	'aria-labelledby'?: string;
 	/** Localized role description. Default: `'slide'`. */
 	'aria-roledescription'?: string;
-	/** Content to be rendered inside the slide. */
+	/** Content to be rendered inside the slide. Default: no content. */
 	children?: Snippet;
 }
 
 export interface CarouselButtonProps extends Omit<HTMLButtonAttributes, 'type' | 'aria-disabled'> {
-	/** Reference to the button element. `[$bindable]` */
+	/** Reference to the button element. `[$bindable]` Default: `null`. */
 	ref?: HTMLButtonElement | null;
-	/** Replaces the default icon. For icon-only content, supply `aria-label` or `aria-labelledby`. */
+	/** Content to be rendered inside the navigation button. Default: the corresponding chevron icon. For custom icon-only content, supply `aria-label` or `aria-labelledby`. */
 	children?: Snippet;
 }
 
 export type CarouselPaginationProps = {
-	/** Reference to the pagination element. `[$bindable]` */
+	/** Reference to the pagination element. `[$bindable]` Default: `null`. */
 	ref?: HTMLUListElement | HTMLDivElement | null;
 } & (
 	| {
-			/** Display pagination dots (default). */
+			/** Displays a dot for each navigable position. Default: `'dots'`. */
 			mode?: 'dots';
 			/** Maximum number of visible dots (positive integer). The active page stays visible. Default: all pages. */
 			maxDots?: number;
@@ -157,26 +157,26 @@ export type CarouselPaginationProps = {
 			separator?: never;
 	  }
 	| {
-			/** Display clickable thumbnails. */
+			/** Displays a clickable thumbnail for each slide. */
 			mode: 'thumbnails';
 			maxDots?: never;
-			/** Content of each thumbnail button. Receives the zero-based slide index and whether the slide is active. Defaults to the slide number. */
+			/** Content to be rendered inside each thumbnail button. Receives the zero-based slide index and whether the slide is active. Default: the slide number. */
 			thumbnail?: Snippet<[index: number, isActive: boolean]>;
 			separator?: never;
 	  }
 	| {
-			/** Display a page progress bar. */
+			/** Displays a page progress bar. */
 			mode: 'progress';
 			maxDots?: never;
 			thumbnail?: never;
 			separator?: never;
 	  }
 	| {
-			/** Display a slide counter. */
+			/** Displays a slide counter. */
 			mode: 'counter';
 			maxDots?: never;
 			thumbnail?: never;
-			/** Text between the current slide number and the total. Defaults to '/' with spaces on either side. */
+			/** Text between the current slide number and the total. Default: `/` with a space on either side. */
 			separator?: string;
 	  }
 );

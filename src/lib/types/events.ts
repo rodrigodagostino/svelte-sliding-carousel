@@ -1,5 +1,5 @@
 type Event = {
-	/** What triggered the event. */
+	/** The input or action that triggered the event. */
 	deviceType: 'pointer' | 'keyboard' | 'autoplay' | 'programmatic';
 	/** The carousel root element. */
 	root: HTMLDivElement;
@@ -19,12 +19,20 @@ type Event = {
 	previousSlideIndex: number | null;
 };
 
-type PointerFields = { deviceType: 'pointer' };
+type PointerFields = {
+	/** The device type that triggered the drag interaction. */
+	deviceType: 'pointer';
+};
+
+type CancelFields = {
+	/** Whether the drag interaction was canceled. */
+	isCanceled: boolean;
+};
 
 export type MountedEvent = null;
 export type DragStartEvent = Event & PointerFields;
 export type DragEvent = Event & PointerFields;
-export type ReleaseEvent = Event & PointerFields & { isCanceled: boolean };
+export type ReleaseEvent = Event & PointerFields & CancelFields;
 export type ChangeEvent = Event;
 export type SnapEvent = Event;
 export type AutoplayStartEvent = Event;
@@ -34,11 +42,11 @@ export type AutoplayStopEvent = Event;
 export type DestroyedEvent = null;
 
 export interface CarouselRootEvents {
-	/** Fired when the carousel is mounted. */
+	/** Fired when the component is mounted. */
 	onmounted: MountedEvent;
 	/** Fired when a pointer presses the draggable track, before the drag threshold. */
 	ondragstart: DragStartEvent;
-	/** Fired as the pointer moves the track after reaching the horizontal drag threshold. */
+	/** Fired when the pointer moves the track after reaching the horizontal drag threshold (fires once per animation frame). */
 	ondrag: DragEvent;
 	/** Fired when the pointer releases the track or the interaction is canceled. */
 	onrelease: ReleaseEvent;
@@ -52,8 +60,8 @@ export interface CarouselRootEvents {
 	onautoplaypause: AutoplayPauseEvent;
 	/** Fired when autoplay resumes after a pause. */
 	onautoplayresume: AutoplayResumeEvent;
-	/** Fired when autoplay is disabled or reaches the end. */
+	/** Fired when autoplay is disabled or can no longer advance. */
 	onautoplaystop: AutoplayStopEvent;
-	/** Fired when the carousel is destroyed. */
+	/** Fired when the component is destroyed. */
 	ondestroyed: DestroyedEvent;
 }
