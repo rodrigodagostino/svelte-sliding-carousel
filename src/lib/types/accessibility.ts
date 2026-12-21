@@ -1,6 +1,6 @@
 type ChangedAnnouncementContext = {
 	/** The input that triggered navigation. */
-	deviceType: 'pointer' | 'keyboard';
+	deviceType: 'pointer' | 'keyboard' | 'programmatic';
 	/** The slide where navigation settled. */
 	activeSlide: HTMLLIElement;
 	/** The zero-based index of the active slide. */
@@ -10,6 +10,6 @@ type ChangedAnnouncementContext = {
 };
 
 export interface CarouselAnnouncements {
-	/** Announced when user navigation settles on a different slide. */
+	/** Announced when manual or explicit API navigation settles on a different slide. */
 	changed: (context: ChangedAnnouncementContext) => string;
 }

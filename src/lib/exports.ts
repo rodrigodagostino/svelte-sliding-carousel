@@ -9,6 +9,8 @@ export { default as Pagination } from '$lib/components/CarouselPagination.svelte
 export { default as Icon } from '$lib/components/CarouselIcon.svelte';
 
 export type {
+	CarouselAPI as API,
+	NavigationOptions,
 	CarouselRootProps as RootProps,
 	CarouselRootEvents as RootEvents,
 	CarouselTrackProps as TrackProps,

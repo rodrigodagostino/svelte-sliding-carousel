@@ -1,6 +1,7 @@
 import type { Snippet } from 'svelte';
 import type { HTMLButtonAttributes } from 'svelte/elements';
 import type {
+	CarouselAPI,
 	CarouselAnnouncements,
 	MountedEvent,
 	DragStartEvent,
@@ -31,6 +32,8 @@ export interface DragOptions {
 export interface CarouselRootProps {
 	/** Reference to the carousel element. `[$bindable]` */
 	ref?: HTMLDivElement | null;
+	/** Reactive controls and measurements. Bind with `bind:api`. */
+	api?: CarouselAPI | null;
 	/** Reading direction. Default: inherited from the parent element. */
 	dir?: 'ltr' | 'rtl' | 'auto';
 	/** If `true`, enables continuous looping when there are enough slides. If `rewind`, moves the track back to the opposite end when navigating past either end. Default: `false`. */
@@ -77,6 +80,8 @@ export interface CarouselRootProps {
 			| 'step-end'
 			| string;
 	};
+	/** Screen reader announcements for manual and explicit API navigation. Default: built-in slide announcement. */
+	announcements?: CarouselAnnouncements;
 	/** Use `'region'` to make the carousel a landmark. Default: `'group'`. */
 	role?: 'group' | 'region';
 	/** Names the carousel by its content, e.g. `'Featured products'`. Default: `'Slides'`. */
@@ -85,8 +90,6 @@ export interface CarouselRootProps {
 	'aria-labelledby'?: string;
 	/** Localized role description. Default: `'carousel'`. */
 	'aria-roledescription'?: string;
-	/** Screen reader announcements for user navigation. Default: built-in slide announcement. */
-	announcements?: CarouselAnnouncements;
 	/** Content to be rendered inside the carousel. */
 	children?: Snippet;
 	/** Callback fired when the carousel is mounted. Default: `undefined`. */

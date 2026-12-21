@@ -43,13 +43,17 @@ Serves as the viewport inside `<Carousel.Root>`. Measures the slides and moves t
 		};
 	});
 
+	const gap = $derived(rootState.props.gap);
 	$effect(() => {
-		void rootState.props.gap;
+		void gap;
 		const { slides } = rootState;
 		if (!innerRef) return;
 		const track = innerRef;
+		let observing = true;
 
 		function measure() {
+			if (!observing) return;
+			rootState.measuredSlides = slides;
 			const { columnGap, direction } = getComputedStyle(track);
 			const isRTL = direction === 'rtl';
 			const gap = parseFloat(columnGap) || 0;
@@ -76,6 +80,8 @@ Serves as the viewport inside `<Carousel.Root>`. Measures the slides and moves t
 			directionObserver.observe(node, { attributeFilter: ['dir'] });
 
 		return () => {
+			observing = false;
+			rootState.measuredSlides = null;
 			resizeObserver.disconnect();
 			directionObserver.disconnect();
 		};
@@ -86,8 +92,12 @@ Serves as the viewport inside `<Carousel.Root>`. Measures the slides and moves t
 
 		// A neighboring slide can touch the track edge without being visible.
 		const threshold = 0.01;
+		const slides = rootState.slides;
+		const visible = new WeakSet<HTMLLIElement>();
+		let observing = true;
 		const observer = new IntersectionObserver(
 			(entries) => {
+				if (!observing) return;
 				for (const entry of entries) {
 					const slide = entry.target as HTMLLIElement;
 					const isOffscreen = entry.intersectionRatio < threshold;
@@ -99,12 +109,21 @@ Serves as the viewport inside `<Carousel.Root>`. Measures the slides and moves t
 						root.addEventListener('blur', () => root.removeAttribute('tabindex'), { once: true });
 					}
 					slide.inert = isOffscreen;
+					if (isOffscreen) visible.delete(slide);
+					else visible.add(slide);
 				}
+				rootState.visibleSlideIndices = Object.freeze(
+					slides.flatMap((slide, index) => (visible.has(slide) ? [index] : []))
+				);
 			},
 			{ root: ref, threshold }
 		);
-		for (const slide of rootState.slides) observer.observe(slide);
-		return () => observer.disconnect();
+		for (const slide of slides) observer.observe(slide);
+		return () => {
+			observing = false;
+			rootState.visibleSlideIndices = Object.freeze([]);
+			observer.disconnect();
+		};
 	});
 
 	$effect(() => {

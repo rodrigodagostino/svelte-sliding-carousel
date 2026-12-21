@@ -100,7 +100,13 @@ Shows the current position within `<Carousel.Root>`. Dots and thumbnails also le
 		}
 
 		// Keep short rows responsive when several pages pass during one track transition.
-		return Math.max(0, Math.min(rootState.props.transition?.duration ?? 0, 240));
+		return Math.max(
+			0,
+			Math.min(
+				rootState.transitionOverride?.duration ?? rootState.props.transition?.duration ?? 0,
+				240
+			)
+		);
 	}
 
 	$effect(() => {

@@ -5,6 +5,7 @@ Serves as the primary container. Coordinates the track, slides, navigation butto
 
 ### Props
 - `ref`: reference to the carousel element (HTMLDivElement). `[$bindable]` Default: `null`.
+- `api`: bind to a `Carousel.API | null` for programmatic controls and live data. Wait for `api?.isReady` before calling `api.goTo(index)`. `[$bindable]` Default: `null`.
 - `dir`: reading direction (`ltr`, `rtl` or `auto`). Default: inherited from the parent element.
 - `loop`: set to `true` for continuous looping when there are enough slides to fill the track, or `rewind` to travel back across the track when navigating past either end. Default: `false`.
 - `draggable`: enables dragging with a mouse, touch or pen. Pass an object to customize the following options. Default: `true`.
@@ -26,11 +27,11 @@ Serves as the primary container. Coordinates the track, slides, navigation butto
 - `transition`: controls the animation when the track moves to a new position. Each omitted field uses its own default.
   - `duration`: time the track takes to reach its destination (in milliseconds). Set to `0` to disable the animation. Default: `520`.
   - `easing`: rate at which the track moves over the duration. Accepts any CSS `transition-timing-function` value. Default: `cubic-bezier(0.32, 0.72, 0, 1)`.
+- `announcements`: provides a `changed` function that returns the screen reader announcement when manual or explicit API navigation settles on a different slide. Default: the built-in slide announcement.
 - `role`: use `region` to make the carousel a landmark. Default: `group`.
 - `aria-label`: accessible name of the carousel. Default: `Slides`.
 - `aria-labelledby`: ID of the heading that names the carousel. Takes precedence over `aria-label`.
 - `aria-roledescription`: localized description of the carousel’s role. Default: `carousel`.
-- `announcements`: provides a `changed` function that returns the screen reader announcement when user navigation settles on a different slide. Default: the built-in slide announcement.
 - `children`: content to be rendered inside the carousel. Default: no content.
 
 ### Events
@@ -68,7 +69,13 @@ Serves as the primary container. Coordinates the track, slides, navigation butto
 <script lang="ts">
 	import { onDestroy, onMount, untrack } from 'svelte';
 	import { setCarouselRootState } from '$lib/states/carousel.svelte.js';
-	import type { CarouselRootProps, ChangeEvent, SnapEvent } from '$lib/types/index.js';
+	import { createCarouselAPI } from '$lib/states/api.svelte.js';
+	import type {
+		CarouselRootProps,
+		ChangeEvent,
+		SnapEvent,
+		NavigationOptions,
+	} from '$lib/types/index.js';
 	import {
 		announce,
 		applyResistance,
@@ -85,12 +92,8 @@ Serves as the primary container. Coordinates the track, slides, navigation butto
 
 	let {
 		ref = $bindable(null),
+		api = $bindable(null),
 		dir,
-		role = 'group',
-		'aria-label': label,
-		'aria-labelledby': labelledBy,
-		'aria-roledescription': roleDescription,
-		announcements = announce,
 		loop = false,
 		draggable = true,
 		autoplay = false,
@@ -99,6 +102,11 @@ Serves as the primary container. Coordinates the track, slides, navigation butto
 		align = 'start',
 		gap,
 		transition = undefined,
+		announcements = announce,
+		role = 'group',
+		'aria-label': label,
+		'aria-labelledby': labelledBy,
+		'aria-roledescription': roleDescription,
 		children,
 		onmounted,
 		ondragstart,
@@ -118,21 +126,30 @@ Serves as the primary container. Coordinates the track, slides, navigation butto
 	// Use an explicit direction during SSR, before the track can measure inheritance.
 	rootState.isRTL = untrack(() => dir === 'rtl');
 
-	let finalizeSnap: (() => void) | null = null;
+	let finalizeSnap = $state.raw<(() => void) | null>(null);
+	const isAutoplayEnabled = $derived(!!autoplay);
+	const controls = createCarouselAPI({
+		get isAutoplayEnabled() {
+			return isAutoplayEnabled;
+		},
+		state: rootState,
+		startSnap: (options) => handleSnapStart('programmatic', options),
+		pause: pauseAutoplay,
+		resume: resumeAutoplay,
+	});
 	let pointerSession: AbortController | null = null;
 	let pointerMoveRafId: number | null = null;
 	let cancelDrag: (() => void) | undefined;
 	let activeSlide: HTMLLIElement | undefined;
 	let activeSlideIndex = 0;
 	let settledSlideIndex = 0;
-	let previousSlide: HTMLLIElement | null = null;
 	let previousSlideId: string | null = null;
-	let previousSlideIndex: number | null = null;
 	let autoplayDeviceType: ChangeEvent['deviceType'] = 'programmatic';
 	let announcement = $state('');
 
 	onMount(() => {
 		rootState.ref = ref;
+		api = controls.api;
 		handleVisibilityChange();
 		onmounted?.(null);
 	});
@@ -141,7 +158,10 @@ Serves as the primary container. Coordinates the track, slides, navigation butto
 		pointerSession = endPointerSession(pointerSession);
 		if (pointerMoveRafId !== null) cancelAnimationFrame(pointerMoveRafId);
 		cancelDrag = undefined;
+		finalizeSnap = null;
 		rootState.ref = null;
+		controls.destroy();
+		if (api === controls.api) api = null;
 		ondestroyed?.(null);
 	});
 
@@ -152,6 +172,9 @@ Serves as the primary container. Coordinates the track, slides, navigation butto
 		duration: transition?.duration ?? 520,
 		easing: transition?.easing ?? 'cubic-bezier(0.32, 0.72, 0, 1)',
 	});
+
+	const duration = $derived(rootState.transitionOverride?.duration ?? _transition.duration);
+	const easing = $derived(rootState.transitionOverride?.easing ?? _transition.easing);
 
 	$effect(() => {
 		rootState.props = {
@@ -203,7 +226,6 @@ Serves as the primary container. Coordinates the track, slides, navigation butto
 		if (autoplay) rootState.isStopped = false;
 	});
 
-	const isAutoplayEnabled = $derived(!!autoplay);
 	$effect(() => {
 		if (!isAutoplayEnabled) {
 			rootState.isPausedByUser = false;
@@ -245,9 +267,9 @@ Serves as the primary container. Coordinates the track, slides, navigation butto
 			activeSlide,
 			activeSlideId: activeSlide.id,
 			activeSlideIndex,
-			previousSlide,
+			previousSlide: rootState.previousSlide,
 			previousSlideId,
-			previousSlideIndex,
+			previousSlideIndex: rootState.previousIndex,
 		};
 		untrack(() => {
 			if (next === 'stopped') onautoplaystop?.(event);
@@ -280,7 +302,13 @@ Serves as the primary container. Coordinates the track, slides, navigation butto
 
 		const duration =
 			parseFloat(getComputedStyle(rootState.trackInner).transitionDuration) * 1000 || 0;
-		const timeout = setTimeout(() => finalizeSnap?.(), duration ? duration + 50 : 0);
+		const finish = finalizeSnap;
+		const timeout = setTimeout(
+			() => {
+				if (finish === finalizeSnap) finish?.();
+			},
+			duration ? duration + 50 : 0
+		);
 
 		return () => clearTimeout(timeout);
 	});
@@ -331,6 +359,7 @@ Serves as the primary container. Coordinates the track, slides, navigation butto
 			return;
 
 		finalizeSnap = null;
+		rootState.transitionOverride = undefined;
 		autoplayDeviceType = 'pointer';
 		target.setPointerCapture(pointerId);
 		const { cycleOffset, snapOffsets, isLooping, totalWidth, directionStep } = rootState;
@@ -362,9 +391,9 @@ Serves as the primary container. Coordinates the track, slides, navigation butto
 			activeSlide,
 			activeSlideId: activeSlide.id,
 			activeSlideIndex,
-			previousSlide,
+			previousSlide: rootState.previousSlide,
 			previousSlideId,
-			previousSlideIndex,
+			previousSlideIndex: rootState.previousIndex,
 		});
 
 		function dragIndex(position: number, speed: number) {
@@ -415,9 +444,9 @@ Serves as the primary container. Coordinates the track, slides, navigation butto
 				activeSlide,
 				activeSlideId: activeSlide.id,
 				activeSlideIndex,
-				previousSlide,
+				previousSlide: rootState.previousSlide,
 				previousSlideId,
-				previousSlideIndex,
+				previousSlideIndex: rootState.previousIndex,
 			});
 		}
 
@@ -451,9 +480,9 @@ Serves as the primary container. Coordinates the track, slides, navigation butto
 				activeSlide,
 				activeSlideId: activeSlide.id,
 				activeSlideIndex,
-				previousSlide,
+				previousSlide: rootState.previousSlide,
 				previousSlideId,
-				previousSlideIndex,
+				previousSlideIndex: rootState.previousIndex,
 				isCanceled,
 			});
 
@@ -466,9 +495,9 @@ Serves as the primary container. Coordinates the track, slides, navigation butto
 		const { slides, activeIndex, track } = rootState;
 		const slide = slides[activeIndex];
 		if (!slide) {
-			previousSlide = null;
+			rootState.previousSlide = null;
 			previousSlideId = null;
-			previousSlideIndex = null;
+			rootState.previousIndex = null;
 		}
 		if (!slide || !activeSlide || activeSlideIndex === activeIndex) {
 			activeSlide = slide;
@@ -476,9 +505,9 @@ Serves as the primary container. Coordinates the track, slides, navigation butto
 			return;
 		}
 
-		previousSlide = activeSlide;
+		rootState.previousSlide = activeSlide;
 		previousSlideId = activeSlide.id;
-		previousSlideIndex = activeSlideIndex;
+		rootState.previousIndex = activeSlideIndex;
 		activeSlide = slide;
 		activeSlideIndex = activeIndex;
 		if (!track) return;
@@ -490,28 +519,46 @@ Serves as the primary container. Coordinates the track, slides, navigation butto
 			activeSlide,
 			activeSlideId: activeSlide.id,
 			activeSlideIndex,
-			previousSlide,
+			previousSlide: rootState.previousSlide,
 			previousSlideId,
-			previousSlideIndex,
+			previousSlideIndex: rootState.previousIndex,
 		});
 	}
 
-	function handleSnapStart(deviceType: SnapEvent['deviceType']) {
+	function resolveTransition({ animate, duration, easing }: NavigationOptions) {
+		if (animate === false) duration = 0;
+		else if (typeof duration !== 'number' || !Number.isFinite(duration) || duration < 0)
+			duration = undefined;
+		if (typeof easing !== 'string' || !CSS.supports('transition-timing-function', easing))
+			easing = undefined;
+		return { duration, easing };
+	}
+
+	function handleSnapStart(deviceType: SnapEvent['deviceType'], options?: NavigationOptions) {
 		autoplayDeviceType = deviceType;
-		if (rootState.motionState === 'snapping') finalizeSnap = () => handleSnapEnd(deviceType);
+		// Only explicit API calls carry options. Layout corrections share their device type.
+		rootState.transitionOverride = options && resolveTransition(options);
+		const shouldAnnounce = !!options && options.announce !== false;
+		if (options) rootState.motionState = 'snapping';
+		if (rootState.motionState === 'snapping')
+			finalizeSnap = () => handleSnapEnd(deviceType, shouldAnnounce);
 		else if (rootState.motionState === 'idle') updateAnnouncement(deviceType);
 		handleChange(deviceType);
 	}
 
 	function handleTransitionEnd({ target, propertyName }: TransitionEvent) {
-		if (target === rootState.trackInner && propertyName === 'transform') finalizeSnap?.();
+		const { trackInner, targetOffset, directionStep } = rootState;
+		if (target !== trackInner || !trackInner || propertyName !== 'transform') return;
+		// An interrupted transition may have queued its end event before the new move.
+		if (Math.abs(readPosition(trackInner, directionStep) - targetOffset) < 0.5) finalizeSnap?.();
 	}
 
-	function handleSnapEnd(deviceType: SnapEvent['deviceType']) {
+	function handleSnapEnd(deviceType: SnapEvent['deviceType'], shouldAnnounce = false) {
+		rootState.transitionOverride = undefined;
 		finalizeSnap = null;
 		rootState.motionState = 'idle';
 		if (!rootState.track || !activeSlide) return;
-		updateAnnouncement(deviceType);
+		updateAnnouncement(deviceType, shouldAnnounce);
 		onsnap?.({
 			deviceType,
 			root: ref!,
@@ -519,19 +566,20 @@ Serves as the primary container. Coordinates the track, slides, navigation butto
 			activeSlide,
 			activeSlideId: activeSlide.id,
 			activeSlideIndex,
-			previousSlide,
+			previousSlide: rootState.previousSlide,
 			previousSlideId,
-			previousSlideIndex,
+			previousSlideIndex: rootState.previousIndex,
 		});
 	}
 
-	function updateAnnouncement(deviceType: SnapEvent['deviceType']) {
+	function updateAnnouncement(deviceType: SnapEvent['deviceType'], shouldAnnounce = false) {
 		// Drag previews and interrupted transitions can pass through several slides.
 		const { activeIndex, slides } = rootState;
 		const hasChanged = activeIndex !== settledSlideIndex;
 		settledSlideIndex = activeIndex;
 
-		if (deviceType === 'autoplay' || deviceType === 'programmatic') announcement = '';
+		if (deviceType === 'autoplay' || (deviceType === 'programmatic' && !shouldAnnounce))
+			announcement = '';
 		else if (hasChanged) {
 			announcement = announcements.changed({
 				deviceType,
@@ -632,10 +680,8 @@ Serves as the primary container. Coordinates the track, slides, navigation butto
 	aria-label={label?.trim() || 'Slides'}
 	style:--ssc-slides-per-view={_slidesPerView === 'auto' ? undefined : _slidesPerView}
 	style:--ssc-gap={typeof gap === 'number' ? `${gap}px` : gap}
-	style:--ssc-transition-duration={typeof _transition?.duration === 'number'
-		? `${_transition.duration}ms`
-		: undefined}
-	style:--ssc-transition-easing={_transition?.easing}
+	style:--ssc-transition-duration="{duration}ms"
+	style:--ssc-transition-easing={easing}
 	data-dir={rootState.isRTL ? 'rtl' : 'ltr'}
 	data-motion-state={rootState.motionState}
 	data-slides-per-view={_slidesPerView}

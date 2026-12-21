@@ -1,18 +1,21 @@
 import { SvelteMap } from 'svelte/reactivity';
 import { getContext, setContext } from 'svelte';
-import type { CarouselRootProps as RootProps } from '$lib/types/index.js';
+import type { CarouselAPI, CarouselRootProps as RootProps } from '$lib/types/index.js';
 
 class CarouselRootState {
 	ref: HTMLDivElement | null = $state(null);
 	props: RootProps = $state({});
-	motionState: 'idle' | 'drag-starting' | 'dragging' | 'snapping' = $state('idle');
+	motionState: CarouselAPI['motionState'] = $state('idle');
 	track: HTMLDivElement | null = $state(null);
 	trackInner: HTMLUListElement | null = $state(null);
+	transitionOverride: RootProps['transition'] = $state.raw(undefined);
 	trackPosition: number = $state(0);
 	slideIndices = new SvelteMap<HTMLLIElement, number>();
+	visibleSlideIndices: readonly number[] = $state.raw(Object.freeze([]));
 	slides = $derived(
 		Object.freeze([...this.slideIndices].sort((a, b) => a[1] - b[1]).map(([slide]) => slide))
 	);
+	measuredSlides: readonly HTMLLIElement[] | null = $state.raw(null);
 	slideWidths: number[] = $state([]);
 	slideOffsets: number[] = $state([]);
 	pointerId: number | undefined;
@@ -28,6 +31,8 @@ class CarouselRootState {
 		return Math.max(end - this.viewportWidth, this.slideOffsets[0]);
 	});
 
+	previousSlide: HTMLLIElement | null = $state(null);
+	previousIndex: number | null = $state(null);
 	activeAbsoluteIndex: number = $state(0);
 	navigationDirection: 'forward' | 'backward' = $state('forward');
 	// A drag preview can cross loop boundaries without changing the snap target or cycle.
@@ -53,6 +58,14 @@ class CarouselRootState {
 		return index === -1 ? finalSlideIndex : index;
 	});
 
+	isReady = $derived(
+		!!this.ref &&
+			!!this.track &&
+			this.viewportWidth > 0 &&
+			this.slides.length > 0 &&
+			this.measuredSlides === this.slides &&
+			this.slideOffsets.length === this.slides.length
+	);
 	isDragging: boolean = $derived(
 		this.motionState === 'drag-starting' || this.motionState === 'dragging'
 	);
@@ -139,7 +152,6 @@ class CarouselRootState {
 	isFocused: boolean = $state(false);
 	isVisible: boolean = $state(true);
 	isPausedByUser: boolean = $state(false);
-
 	isPaused: boolean = $derived.by(() => {
 		if (this.isDragging || this.isPausedByUser) return true;
 		const { autoplay } = this.props;
@@ -151,7 +163,7 @@ class CarouselRootState {
 		);
 	});
 	isStopped: boolean = $state(false);
-	autoplayState: 'stopped' | 'playing' | 'paused' = $derived.by(() => {
+	autoplayState: CarouselAPI['autoplayState'] = $derived.by(() => {
 		if (!this.props.autoplay || this.isStopped || this.snapOffsets.length < 2) return 'stopped';
 		// Previewing the last slide during a drag only pauses autoplay.
 		if (!this.isDragging && !this.canGoToNext) return 'stopped';
