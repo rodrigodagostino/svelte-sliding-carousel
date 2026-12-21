@@ -38,6 +38,7 @@ A comprehensive package for creating accessible, sliding carousels in Svelte app
   - [Navigation button props](#navigation-button-props)
   - [`<Carousel.Pagination>` props](#carouselpagination-props)
   - [`<Carousel.Icon>` props](#carouselicon-props)
+- [Programmatic controls](#programmatic-controls)
 - [Multiple slides per view](#multiple-slides-per-view)
 - [Loop and rewind](#loop-and-rewind)
 - [Dragging](#dragging)
@@ -57,6 +58,7 @@ A comprehensive package for creating accessible, sliding carousels in Svelte app
 ## Features
 
 - **Navigation** with a mouse, touch, pen or keyboard.
+- **Programmatic controls** with per-move transitions, reactive slide data and track measurements.
 - **Flexible layouts** with one or more slides per view, variable widths, adjustable gaps and start, center or end alignment.
 - **Continuous looping** without cloning slides, or rewind between the two ends of the track.
 - **Dragging** with configurable thresholds, edge resistance and velocity-based snapping.
@@ -74,7 +76,6 @@ A comprehensive package for creating accessible, sliding carousels in Svelte app
 - The track slides horizontally. Vertical carousels, mouse wheel navigation and custom transition functions are unsupported.
 - Continuous looping needs enough extra slides to cover the viewport while slides move from one end to the other. For a short list, use [rewind](#loop-and-rewind).
 - The built-in pagination labels and progress descriptions are in English. The `announcements` prop customizes the message spoken after navigation.
-- The package has no imperative navigation API. Use the navigation buttons, dots or thumbnails inside `<Carousel.Root>`.
 
 ---
 
@@ -186,9 +187,9 @@ Dots and thumbnails share a single tab stop. At the ends of the track, unavailab
 
 ### Screen reader announcements customization
 
-By default, the carousel announces a message like “Slide 3 of 5” when pointer or keyboard navigation settles on a different slide. Drag previews, autoplay and programmatic changes stay silent.
+By default, the carousel announces a message like “Slide 3 of 5” when pointer, keyboard or explicit API navigation settles on a different slide. Drag previews, autoplay, layout adjustments and API moves with `announce: false` stay silent.
 
-Use `announcements.changed` to return a custom message. It receives `deviceType` (`'pointer'` or `'keyboard'`), `activeSlide`, `activeSlideIndex` and `slideCount`. Add one to the index when announcing the slide number.
+Use `announcements.changed` to return a custom message. It receives `deviceType` (`'pointer'`, `'keyboard'` or `'programmatic'`), `activeSlide`, `activeSlideIndex` and `slideCount`. Add one to the index when announcing the slide number.
 
 **Example in Spanish**
 
@@ -240,6 +241,7 @@ The package follows the [Compound Component Pattern](https://www.smashingmagazin
 
 | Prop                   | Type                                           | Default                                                       | Possible values                                     | Description                                                                                          |
 | ---------------------- | ---------------------------------------------- | ------------------------------------------------------------- | --------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `api` `[$bindable]`    | `Carousel.API \| null \| undefined`            | `null`                                                        | Bind to a variable initialized to `null`            | [Programmatic controls and live data](#programmatic-controls).                                       |
 | `ref` `[$bindable]`    | `HTMLDivElement \| null \| undefined`          | `null`                                                        | Element or `null`                                   | Reference to the root element.                                                                       |
 | `dir`                  | `string \| undefined`                          | Inherited                                                     | `'ltr'` \| `'rtl'` \| `'auto'`                      | Reading direction. Set it explicitly for RTL during server rendering.                                |
 | `slidesPerView`        | `number \| 'auto' \| undefined`                | `1`                                                           | Positive integer or `'auto'`                        | Number of visible slides or [automatic sizing](#multiple-slides-per-view).                           |
@@ -248,7 +250,6 @@ The package follows the [Compound Component Pattern](https://www.smashingmagazin
 | `loop`                 | `boolean \| 'rewind' \| undefined`             | `false`                                                       | `true` \| `false` \| `'rewind'`                     | Controls [navigation past either end](#loop-and-rewind).                                             |
 | `draggable`            | `boolean \| Carousel.DragOptions \| undefined` | `true`                                                        | Boolean or [options](#dragging)                     | Enables or configures pointer dragging.                                                              |
 | `autoplay`             | `boolean \| object \| undefined`               | `false`                                                       | Boolean or [options](#autoplay)                     | Advances the carousel automatically.                                                                 |
-| `autoplayControl`      | `Snippet \| undefined`                         | `undefined`                                                   | Snippet receiving `isPaused`, `pause` and `resume`  | Renders a control before the rest of the carousel content.                                           |
 | `transition`           | `object \| undefined`                          | `{ duration: 520, easing: 'cubic-bezier(0.32, 0.72, 0, 1)' }` | `duration` ≥ `0`, `easing` as a CSS timing function | Duration in milliseconds and easing of the slide animation. Set `duration` to `0` to move instantly. |
 | `role`                 | `string \| undefined`                          | `'group'`                                                     | `'group'` \| `'region'`                             | Accessible role of the carousel.                                                                     |
 | `aria-label`           | `string \| undefined`                          | `'Slides'`                                                    | Text                                                | Accessible name of the carousel.                                                                     |
@@ -347,6 +348,103 @@ The previous slide fields start at `null`. With `updateActiveIndex: 'drag'`, the
 | Prop   | Type     | Default  | Possible values                                                                  | Description                                                                     |
 | ------ | -------- | -------- | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
 | `name` | `string` | Required | `'chevron-left'` \| `'chevron-right'` \| `'chevrons-left'` \| `'chevrons-right'` | Icon to display. The SVG uses `currentColor` and is hidden from screen readers. |
+
+---
+
+## Programmatic controls
+
+Use `bind:api` to navigate from outside the carousel and read live state. Each root owns a separate `Carousel.API`. The optional `bind:ref` still gives you its HTML element.
+
+```svelte
+<script lang="ts">
+	import { Carousel } from '@rodrigodagostino/svelte-sliding-carousel';
+
+	let api = $state.raw<Carousel.API | null>(null);
+	const slides = ['spring', 'summer', 'autumn', 'winter'];
+</script>
+
+<Carousel.Root bind:api aria-label="Seasons">
+	<Carousel.Track>
+		{#each slides as season, index (season)}
+			<Carousel.Slide id={season} {index}>{season}</Carousel.Slide>
+		{/each}
+	</Carousel.Track>
+</Carousel.Root>
+
+<button type="button" disabled={!api?.canGoToPrev} onclick={() => api?.goToPrev()}>
+	Previous
+</button>
+<button
+	type="button"
+	disabled={!api?.isReady || api.isDragging}
+	onclick={() => api?.goTo(2, { duration: 300 })}
+>
+	Show autumn
+</button>
+<button type="button" disabled={!api?.canGoToNext} onclick={() => api?.goToNext()}> Next </button>
+
+{#if api?.isReady}
+	<p>Position {api.activeSlideIndex + 1} of {api.pageCount}</p>
+{/if}
+```
+
+The binding starts at `null` and returns to `null` on destruction. The API is available in `onmounted`, but slide measurements arrive later. Wait for `isReady` before requesting an initial position. For example, to start on the third slide without animating or announcing the initial jump, add this to the script above.
+
+```ts
+let initialized = false;
+$effect(() => {
+	if (!api?.isReady || initialized) return;
+	initialized = true;
+	api.goTo(2, { animate: false, announce: false });
+});
+```
+
+### Methods
+
+| Method                                            | Behavior                                                                                               |
+| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `goTo(index, options?)`                           | Move to a zero-based slide index.                                                                      |
+| `goToFirst(options?)`, `goToLast(options?)`       | Move to the first or last reachable position.                                                          |
+| `goToPrev(options?)`, `goToNext(options?)`        | Move one position using the same loop, rewind and direction rules as the navigation buttons.           |
+| `pauseAutoplay(event?)`, `resumeAutoplay(event?)` | Pause or resume enabled autoplay. Pass a click event to preserve its input source. Both return `void`. |
+
+Navigation returns `true` immediately when a move is accepted. It returns `false` for an unchanged destination, a blocked direction, an invalid index, a press or drag in progress, or an unready or destroyed carousel. A new move can interrupt a transition. Use `onchange` for the index change and `onsnap` for the final settled destination, including instant moves. Both receive `deviceType: 'programmatic'` for API navigation.
+
+Pass a safe integer to `goTo`. In continuous loop mode, indices wrap. With five slides, `goTo(-1)` selects the last slide and `goTo(5)` selects the first. In all other modes, including rewind and loop fallback, indices clamp to the reachable range. With five start-aligned slides and three visible, `goTo(4)` shows indices 2–4 and `activeSlideIndex` becomes 2.
+
+### Navigation options
+
+Each property of `Carousel.NavigationOptions` applies to one move. Omitted or invalid transition values fall back to the root settings. Reduced motion takes precedence.
+
+| Option     | Behavior                                                                                                    |
+| ---------- | ----------------------------------------------------------------------------------------------------------- |
+| `animate`  | Set to `false` for an instant jump, regardless of duration.                                                 |
+| `duration` | Nonnegative duration in milliseconds. Zero skips animation.                                                 |
+| `easing`   | CSS transition timing function, such as `'ease-out'`.                                                       |
+| `announce` | Defaults to `true`. Set to `false` for silent navigation, for example when synchronizing a second carousel. |
+
+### Reactive data
+
+Read these properties in markup or `$derived` expressions to follow changes. Destructuring a value once captures a snapshot. All properties are read-only. Arrays are frozen and the HTML elements they contain are live.
+
+| Property                                    | Meaning                                                                                                             |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `isReady`                                   | The track has a positive width and measurements for its current slides.                                             |
+| `activeSlideIndex`, `previousSlideIndex`    | Current and previous zero-based indices, including drag previews when enabled. The previous index starts at `null`. |
+| `slidesCount`, `pageCount`                  | Number of registered slides and number of reachable pages, respectively.                                            |
+| `paginationProgress`                        | Current page number divided by `pageCount`, matching the progress bar. Zero until ready.                            |
+| `canGoToPrev`, `canGoToNext`                | Whether each direction is currently available.                                                                      |
+| `isLoopEnabled`, `isRewindEnabled`, `isRTL` | Whether continuous looping or rewind is available and whether the reading direction is right-to-left.               |
+| `navigationDirection`                       | `'forward'` or `'backward'`.                                                                                        |
+| `motionState`, `isDragging`                 | `'idle'`, `'drag-starting'`, `'dragging'` or `'snapping'`. The flag includes the initial press.                     |
+| `isAutoplayEnabled`                         | Whether the `autoplay` prop is enabled, including while paused or stopped.                                          |
+| `isAutoplayPersistentlyPaused`              | Whether playback needs an explicit resume after a pause action, keyboard focus or a reduced-motion preference.      |
+| `autoplayState`                             | `'playing'`, `'paused'` or `'stopped'`, including temporary pauses.                                                 |
+| `activeSlide`, `slides`                     | Active list item or `null`, and all slide elements in index order.                                                  |
+| `previousSlide`                             | Element active before the latest index change. Starts at `null` and resets to `null` when all slides are removed.   |
+| `visibleSlideIndices`                       | Indices of slides at least 1% visible within the track. Updates asynchronously.                                     |
+| `viewportWidth`, `cycleWidth`               | Viewport width and full cycle width including the trailing gap, in CSS pixels.                                      |
+| `slideSizes`, `slideOffsets`, `pageOffsets` | Slide widths, inline-start offsets and reachable snap positions in CSS pixels. Empty while unready.                 |
 
 ---
 
@@ -466,15 +564,27 @@ Set `autoplay` to advance every four seconds or pass an object to change the def
 | `stopOnLastSlide`         | `boolean` | `false` | `true` \| `false` | Stops autoplay at the last position even when it could wrap.         |
 
 > [!IMPORTANT]
-> Provide an `autoplayControl` snippet so users can pause and resume playback. When the user prefers reduced motion, autoplay starts paused and the track moves without a sliding animation.
+> Provide a pause and resume button before the track so keyboard users can reach it before the slides. When the user prefers reduced motion, autoplay starts paused and the track moves without a sliding animation.
 
 ```svelte
-<Carousel.Root aria-label="Destinations" loop="rewind" autoplay={{ delay: 6000 }}>
-	{#snippet autoplayControl(isPaused, pause, resume)}
-		<button type="button" onclick={isPaused ? resume : pause}>
-			{isPaused ? 'Resume autoplay' : 'Pause autoplay'}
+<script lang="ts">
+	import { Carousel } from '@rodrigodagostino/svelte-sliding-carousel';
+
+	let api = $state.raw<Carousel.API | null>(null);
+	const slides = [
+		{ id: 'kyoto', title: 'Kyoto' },
+		{ id: 'seoul', title: 'Seoul' },
+		{ id: 'taipei', title: 'Taipei' },
+	];
+</script>
+
+<Carousel.Root bind:api aria-label="Destinations" loop="rewind" autoplay={{ delay: 6000 }}>
+	{#if api?.isAutoplayEnabled && api.pageCount > 1}
+		{@const paused = api.isAutoplayPersistentlyPaused || api.autoplayState === 'stopped'}
+		<button type="button" onclick={paused ? api.resumeAutoplay : api.pauseAutoplay}>
+			{paused ? 'Resume autoplay' : 'Pause autoplay'}
 		</button>
-	{/snippet}
+	{/if}
 
 	<Carousel.Track>
 		{#each slides as { id, title }, index (id)}
@@ -488,7 +598,9 @@ Set `autoplay` to advance every four seconds or pass an object to change the def
 </Carousel.Root>
 ```
 
-The control appears before the slides when autoplay is enabled and the track has at least two positions. `isPaused` becomes `true` for an explicit pause or a stop. Temporary pauses while dragging, hovering or hiding the page leave it unchanged. Resuming at the end of a non-looping track starts again at the first slide.
+Use `isAutoplayPersistentlyPaused` to keep the button labeled **Pause** during temporary pauses from hovering, dragging or hiding the page. Show **Resume** when playback stops at the last position. Resuming at the end of a non-looping track starts again at the first slide.
+
+Passing the methods directly to `onclick` forwards the `MouseEvent` and preserves pointer or keyboard attribution in autoplay callbacks. Calling either method without an event uses `'programmatic'`.
 
 ---
 
@@ -525,16 +637,18 @@ Use any of these inside `<Carousel.Root>`, alongside the track. The `thumbnail` 
 
 Import `Carousel` to access the components and their TypeScript definitions.
 
-| Type                       | Description                                                                                            |
-| -------------------------- | ------------------------------------------------------------------------------------------------------ |
-| `Carousel.RootProps`       | [Root props and callbacks](#carouselroot-props).                                                       |
-| `Carousel.RootEvents`      | [Event payloads](#carouselroot-events) indexed by callback name, e.g. `Carousel.RootEvents['onsnap']`. |
-| `Carousel.TrackProps`      | [Track props](#carouseltrack-props).                                                                   |
-| `Carousel.SlideProps`      | [Slide props](#carouselslide-props).                                                                   |
-| `Carousel.ButtonProps`     | [Props shared by the four navigation buttons](#navigation-button-props).                               |
-| `Carousel.PaginationProps` | [Pagination props](#carouselpagination-props) for the selected mode.                                   |
-| `Carousel.IconProps`       | [Icon props](#carouselicon-props).                                                                     |
-| `Carousel.DragOptions`     | [Options](#dragging) accepted by `draggable`.                                                          |
+| Type                         | Description                                                                                            |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `Carousel.API`               | [Methods and live data](#programmatic-controls) exposed by `bind:api`.                                 |
+| `Carousel.NavigationOptions` | [Per-move options](#navigation-options) for navigation methods.                                        |
+| `Carousel.RootProps`         | [Root props and callbacks](#carouselroot-props).                                                       |
+| `Carousel.RootEvents`        | [Event payloads](#carouselroot-events) indexed by callback name, e.g. `Carousel.RootEvents['onsnap']`. |
+| `Carousel.TrackProps`        | [Track props](#carouseltrack-props).                                                                   |
+| `Carousel.SlideProps`        | [Slide props](#carouselslide-props).                                                                   |
+| `Carousel.ButtonProps`       | [Props shared by the four navigation buttons](#navigation-button-props).                               |
+| `Carousel.PaginationProps`   | [Pagination props](#carouselpagination-props) for the selected mode.                                   |
+| `Carousel.IconProps`         | [Icon props](#carouselicon-props).                                                                     |
+| `Carousel.DragOptions`       | [Options](#dragging) accepted by `draggable`.                                                          |
 
 **Example**
 
