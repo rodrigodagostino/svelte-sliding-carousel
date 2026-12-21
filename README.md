@@ -16,3 +16,673 @@ A comprehensive package for creating accessible, sliding carousels in Svelte app
 
 - [Netlify](https://svelte-sliding-carousel.netlify.app)
 - [Cloudflare](https://svelte-sliding-carousel.pages.dev/)
+
+---
+
+## Table of contents
+
+- [Features](#features)
+- [Limitations](#limitations)
+- [Get started](#get-started)
+  - [Install it](#install-it)
+  - [Import it](#import-it)
+  - [Use it](#use-it)
+- [Accessibility](#accessibility)
+  - [Keyboard navigation](#keyboard-navigation)
+  - [Screen reader announcements customization](#screen-reader-announcements-customization)
+- [Components](#components)
+  - [`<Carousel.Root>` props](#carouselroot-props)
+  - [`<Carousel.Root>` events](#carouselroot-events)
+  - [`<Carousel.Track>` props](#carouseltrack-props)
+  - [`<Carousel.Slide>` props](#carouselslide-props)
+  - [Navigation button props](#navigation-button-props)
+  - [`<Carousel.Pagination>` props](#carouselpagination-props)
+  - [`<Carousel.Icon>` props](#carouselicon-props)
+- [Multiple slides per view](#multiple-slides-per-view)
+- [Loop and rewind](#loop-and-rewind)
+- [Dragging](#dragging)
+- [Autoplay](#autoplay)
+- [Pagination](#pagination)
+- [Types](#types)
+- [Styles](#styles)
+  - [Importing default styles](#importing-default-styles)
+  - [Selectors](#selectors)
+  - [Custom properties](#custom-properties)
+  - [CSS frameworks](#css-frameworks)
+- [Migrating from earlier versions](#migrating-from-earlier-versions)
+- [Motivation](#motivation)
+
+---
+
+## Features
+
+- **Navigation** with a mouse, touch, pen or keyboard.
+- **Flexible layouts** with one or more slides per view, variable widths, adjustable gaps and start, center or end alignment.
+- **Continuous looping** without cloning slides, or rewind between the two ends of the track.
+- **Dragging** with configurable thresholds, edge resistance and velocity-based snapping.
+- **Pagination** with dots, thumbnails, a progress bar or a counter.
+- **Autoplay** with a customizable pause and resume control.
+- **Accessibility** with keyboard navigation, customizable screen reader announcements and support for reduced motion.
+- **Interactive content** such as links, buttons and form controls inside slides.
+- **Right-to-left support** for slide order, gestures, navigation icons and keyboard controls.
+- **TypeScript definitions**, optional default styles and no runtime dependencies beyond Svelte.
+
+---
+
+## Limitations
+
+- The track slides horizontally. Vertical carousels, mouse wheel navigation and custom transition functions are unsupported.
+- Continuous looping needs enough extra slides to cover the viewport while slides move from one end to the other. For a short list, use [rewind](#loop-and-rewind).
+- The built-in pagination labels and progress descriptions are in English. The `announcements` prop customizes the message spoken after navigation.
+- The package has no imperative navigation API. Use the navigation buttons, dots or thumbnails inside `<Carousel.Root>`.
+
+---
+
+## Get started
+
+### Install it
+
+```bash
+pnpm add @rodrigodagostino/svelte-sliding-carousel
+```
+
+```bash
+npm install @rodrigodagostino/svelte-sliding-carousel
+```
+
+```bash
+yarn add @rodrigodagostino/svelte-sliding-carousel
+```
+
+### Import it
+
+```svelte
+<script lang="ts">
+	import { Carousel } from '@rodrigodagostino/svelte-sliding-carousel';
+</script>
+```
+
+### Use it
+
+[Live demo](https://svelte-sliding-carousel.netlify.app/)
+
+Place the slides directly inside the track. Give each slide a unique HTML `id` and pass its zero-based `index` from the `{#each}` block. Place the controls alongside the track so they stay in view as the slides move.
+
+```svelte
+<script lang="ts">
+	import { Carousel } from '@rodrigodagostino/svelte-sliding-carousel';
+	import '@rodrigodagostino/svelte-sliding-carousel/styles.css';
+
+	const slides = [
+		{ id: 'salta', title: 'Salta' },
+		{ id: 'cordoba', title: 'Córdoba' },
+		{ id: 'mendoza', title: 'Mendoza' },
+		{ id: 'ushuaia', title: 'Ushuaia' },
+		{ id: 'bariloche', title: 'Bariloche' },
+	];
+</script>
+
+<Carousel.Root aria-label="Destinations in Argentina" gap={16}>
+	<Carousel.Track>
+		{#each slides as { id, title }, index (id)}
+			<Carousel.Slide {id} {index}>
+				<h2>{title}</h2>
+			</Carousel.Slide>
+		{/each}
+	</Carousel.Track>
+	<div class="navigation">
+		<Carousel.ButtonPrev />
+		<Carousel.Pagination />
+		<Carousel.ButtonNext />
+	</div>
+</Carousel.Root>
+
+<style>
+	h2 {
+		margin: 0;
+		padding: 4rem 1rem;
+		text-align: center;
+		background-color: #e0e7ff;
+		color: #312e81;
+	}
+
+	.navigation {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: center;
+		gap: 0.75rem;
+	}
+</style>
+```
+
+The stylesheet gives the buttons and dots their default appearance. You control the layout of the navigation and the content of each slide. The examples below reuse `Carousel` and `slides` from this example.
+
+---
+
+## Accessibility
+
+Give the carousel a name that describes its content. Use `aria-label` or point `aria-labelledby` to a visible heading. The default role is `group`. Use `role="region"` when the carousel warrants its own landmark.
+
+### Keyboard navigation
+
+1. Press `Tab` or `Shift + Tab` to move between navigation buttons, pagination and interactive content in visible slides.
+2. Press `Enter` or `Space` to activate a button.
+3. With focus on a dot or thumbnail, use the following keys to change the slide and move focus.
+
+   | Key           | Left-to-right  | Right-to-left  |
+   | ------------- | -------------- | -------------- |
+   | `Left Arrow`  | Previous       | Next           |
+   | `Right Arrow` | Next           | Previous       |
+   | `Home`        | First position | First position |
+   | `End`         | Last position  | Last position  |
+
+Dots and thumbnails share a single tab stop. At the ends of the track, unavailable navigation buttons stay focusable and expose `aria-disabled="true"`. Offscreen slides become inert so their controls drop out of the tab order.
+
+> [!TIP]
+> Include navigation buttons or interactive pagination even when dragging is enabled. A counter or progress bar alone gives keyboard users no way to change slides.
+
+[Interactive content demo](https://svelte-sliding-carousel.netlify.app/interactive-content) · [RTL demo](https://svelte-sliding-carousel.netlify.app/rtl)
+
+### Screen reader announcements customization
+
+By default, the carousel announces a message like “Slide 3 of 5” when pointer or keyboard navigation settles on a different slide. Drag previews, autoplay and programmatic changes stay silent.
+
+Use `announcements.changed` to return a custom message. It receives `deviceType` (`'pointer'` or `'keyboard'`), `activeSlide`, `activeSlideIndex` and `slideCount`. Add one to the index when announcing the slide number.
+
+**Example in Spanish**
+
+```svelte
+<Carousel.Root
+	aria-label="Destinos en Argentina"
+	aria-roledescription="carrusel"
+	announcements={{
+		changed: ({ activeSlideIndex, slideCount }) =>
+			`Diapositiva ${activeSlideIndex + 1} de ${slideCount}`,
+	}}
+>
+	<Carousel.Track>
+		{#each slides as { id, title }, index (id)}
+			<Carousel.Slide
+				{id}
+				{index}
+				aria-label="{index + 1} de {slides.length}"
+				aria-roledescription="diapositiva"
+			>
+				<h2>{title}</h2>
+			</Carousel.Slide>
+		{/each}
+	</Carousel.Track>
+	<Carousel.ButtonPrev aria-label="Anterior" />
+	<Carousel.ButtonNext aria-label="Siguiente" />
+</Carousel.Root>
+```
+
+---
+
+## Components
+
+The package follows the [Compound Component Pattern](https://www.smashingmagazine.com/2021/08/compound-components-react/). Import `Carousel` once and compose the parts you need. Each root manages its own slides and controls.
+
+| Component                | Description                                                    |
+| ------------------------ | -------------------------------------------------------------- |
+| `<Carousel.Root>`        | Coordinates layout, navigation, dragging, autoplay and events. |
+| `<Carousel.Track>`       | Provides the viewport and moves the list of slides inside it.  |
+| `<Carousel.Slide>`       | Renders an individual slide as a list item.                    |
+| `<Carousel.ButtonFirst>` | Moves to the first position.                                   |
+| `<Carousel.ButtonPrev>`  | Moves one position backward.                                   |
+| `<Carousel.ButtonNext>`  | Moves one position forward.                                    |
+| `<Carousel.ButtonLast>`  | Moves to the last navigable position.                          |
+| `<Carousel.Pagination>`  | Displays dots, thumbnails, a progress bar or a counter.        |
+| `<Carousel.Icon>`        | Renders one of the decorative SVG icons used by the buttons.   |
+
+### `<Carousel.Root>` props
+
+| Prop                   | Type                                           | Default                                                       | Possible values                                     | Description                                                                                          |
+| ---------------------- | ---------------------------------------------- | ------------------------------------------------------------- | --------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `ref` `[$bindable]`    | `HTMLDivElement \| null \| undefined`          | `null`                                                        | Element or `null`                                   | Reference to the root element.                                                                       |
+| `dir`                  | `string \| undefined`                          | Inherited                                                     | `'ltr'` \| `'rtl'` \| `'auto'`                      | Reading direction. Set it explicitly for RTL during server rendering.                                |
+| `slidesPerView`        | `number \| 'auto' \| undefined`                | `1`                                                           | Positive integer or `'auto'`                        | Number of visible slides or [automatic sizing](#multiple-slides-per-view).                           |
+| `align`                | `string \| undefined`                          | `'start'`                                                     | `'start'` \| `'center'` \| `'end'`                  | Where the active slide snaps within the viewport.                                                    |
+| `gap`                  | `number \| undefined`                          | `undefined`                                                   | Number ≥ `0`                                        | Space between slides in pixels. Defaults to no gap.                                                  |
+| `loop`                 | `boolean \| 'rewind' \| undefined`             | `false`                                                       | `true` \| `false` \| `'rewind'`                     | Controls [navigation past either end](#loop-and-rewind).                                             |
+| `draggable`            | `boolean \| Carousel.DragOptions \| undefined` | `true`                                                        | Boolean or [options](#dragging)                     | Enables or configures pointer dragging.                                                              |
+| `autoplay`             | `boolean \| object \| undefined`               | `false`                                                       | Boolean or [options](#autoplay)                     | Advances the carousel automatically.                                                                 |
+| `autoplayControl`      | `Snippet \| undefined`                         | `undefined`                                                   | Snippet receiving `isPaused`, `pause` and `resume`  | Renders a control before the rest of the carousel content.                                           |
+| `transition`           | `object \| undefined`                          | `{ duration: 520, easing: 'cubic-bezier(0.32, 0.72, 0, 1)' }` | `duration` ≥ `0`, `easing` as a CSS timing function | Duration in milliseconds and easing of the slide animation. Set `duration` to `0` to move instantly. |
+| `role`                 | `string \| undefined`                          | `'group'`                                                     | `'group'` \| `'region'`                             | Accessible role of the carousel.                                                                     |
+| `aria-label`           | `string \| undefined`                          | `'Slides'`                                                    | Text                                                | Accessible name of the carousel.                                                                     |
+| `aria-labelledby`      | `string \| undefined`                          | `undefined`                                                   | Heading ID                                          | Names the carousel using a visible heading. Takes precedence over `aria-label`.                      |
+| `aria-roledescription` | `string \| undefined`                          | `'carousel'`                                                  | Text                                                | Localized role description.                                                                          |
+| `announcements`        | `object \| undefined`                          | Built-in message                                              | Object with a `changed` function                    | [Customizes screen reader announcements](#screen-reader-announcements-customization).                |
+| `children`             | `Snippet \| undefined`                         | `undefined`                                                   | Snippet                                             | Track, controls and other carousel content.                                                          |
+
+### `<Carousel.Root>` events
+
+Pass callbacks directly to `<Carousel.Root>`. Each callback receives a single argument. Use `onchange` to follow the active index and `onsnap` to react once the track has settled.
+
+| Event              | Type                                      | Trigger                                                                                           | Returns                                                              |
+| ------------------ | ----------------------------------------- | ------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| `onmounted`        | `Carousel.RootEvents['onmounted']`        | The component mounts.                                                                             | `null`                                                               |
+| `ondragstart`      | `Carousel.RootEvents['ondragstart']`      | A pointer presses the draggable track, before crossing the threshold.                             | Slide details with `deviceType: 'pointer'`                           |
+| `ondrag`           | `Carousel.RootEvents['ondrag']`           | The pointer moves the track after crossing the threshold. Updates are grouped by animation frame. | Slide details with `deviceType: 'pointer'`                           |
+| `onrelease`        | `Carousel.RootEvents['onrelease']`        | The pointer is released or the interaction is canceled.                                           | Slide details with `deviceType: 'pointer'` and `isCanceled: boolean` |
+| `onchange`         | `Carousel.RootEvents['onchange']`         | The active index changes, including drag previews and reversals.                                  | Slide details                                                        |
+| `onsnap`           | `Carousel.RootEvents['onsnap']`           | The track settles, including a snap back to the same slide.                                       | Slide details                                                        |
+| `onautoplaystart`  | `Carousel.RootEvents['onautoplaystart']`  | Autoplay starts.                                                                                  | Slide details                                                        |
+| `onautoplaypause`  | `Carousel.RootEvents['onautoplaypause']`  | Autoplay pauses.                                                                                  | Slide details                                                        |
+| `onautoplayresume` | `Carousel.RootEvents['onautoplayresume']` | Autoplay resumes after a pause.                                                                   | Slide details                                                        |
+| `onautoplaystop`   | `Carousel.RootEvents['onautoplaystop']`   | Autoplay is disabled or can no longer advance.                                                    | Slide details                                                        |
+| `ondestroyed`      | `Carousel.RootEvents['ondestroyed']`      | The component is destroyed.                                                                       | `null`                                                               |
+
+**Slide details**
+
+| Property             | Type                                                      | Description                                                               |
+| -------------------- | --------------------------------------------------------- | ------------------------------------------------------------------------- |
+| `deviceType`         | `'pointer' \| 'keyboard' \| 'autoplay' \| 'programmatic'` | What triggered the event. Drag and release events always use `'pointer'`. |
+| `root`               | `HTMLDivElement`                                          | Carousel root.                                                            |
+| `track`              | `HTMLDivElement`                                          | Outer track element.                                                      |
+| `activeSlide`        | `HTMLLIElement`                                           | Currently active slide.                                                   |
+| `activeSlideId`      | `string`                                                  | ID of the active slide.                                                   |
+| `activeSlideIndex`   | `number`                                                  | Zero-based index of the active slide.                                     |
+| `previousSlide`      | `HTMLLIElement \| null`                                   | Slide active before the latest index change.                              |
+| `previousSlideId`    | `string \| null`                                          | ID of the previous slide.                                                 |
+| `previousSlideIndex` | `number \| null`                                          | Zero-based index of the previous slide.                                   |
+
+The previous slide fields start at `null`. With `updateActiveIndex: 'drag'`, the previous slide can be a preview that the track passed over during the gesture.
+
+> [!NOTE]
+> A press followed by a release below the drag threshold can fire `ondragstart` and `onrelease` without `ondrag`. Moving the track and snapping back can fire `onsnap` without `onchange`.
+
+### `<Carousel.Track>` props
+
+| Prop                | Type                                  | Default     | Possible values   | Description                                 |
+| ------------------- | ------------------------------------- | ----------- | ----------------- | ------------------------------------------- |
+| `ref` `[$bindable]` | `HTMLDivElement \| null \| undefined` | `null`      | Element or `null` | Reference to the viewport around the list.  |
+| `children`          | `Snippet \| undefined`                | `undefined` | Snippet           | Slides to render inside the track’s `<ul>`. |
+
+### `<Carousel.Slide>` props
+
+| Prop                   | Type                                 | Default        | Possible values   | Description                                                                                              |
+| ---------------------- | ------------------------------------ | -------------- | ----------------- | -------------------------------------------------------------------------------------------------------- |
+| `ref` `[$bindable]`    | `HTMLLIElement \| null \| undefined` | `null`         | Element or `null` | Reference to the slide element.                                                                          |
+| `id`                   | `string`                             | Required       | Unique string     | HTML ID of the slide. Use a different ID for each slide, including those in other carousels on the page. |
+| `index`                | `number`                             | Required       | Integer ≥ `0`     | Zero-based position in the track.                                                                        |
+| `aria-label`           | `string \| undefined`                | Slide position | Text              | Accessible name, e.g. `'3 of 5'`.                                                                        |
+| `aria-labelledby`      | `string \| undefined`                | `undefined`    | Heading ID        | Names the slide using a visible heading. Takes precedence over `aria-label`.                             |
+| `aria-roledescription` | `string \| undefined`                | `'slide'`      | Text              | Localized role description.                                                                              |
+| `children`             | `Snippet \| undefined`               | `undefined`    | Snippet           | Content of the slide.                                                                                    |
+
+### Navigation button props
+
+`<Carousel.ButtonFirst>`, `<Carousel.ButtonPrev>`, `<Carousel.ButtonNext>` and `<Carousel.ButtonLast>` share these props. They accept native button attributes and set `type="button"` and `aria-disabled` automatically.
+
+| Prop                | Type                                     | Default               | Possible values   | Description                                                                                                    |
+| ------------------- | ---------------------------------------- | --------------------- | ----------------- | -------------------------------------------------------------------------------------------------------------- |
+| `ref` `[$bindable]` | `HTMLButtonElement \| null \| undefined` | `null`                | Element or `null` | Reference to the button.                                                                                       |
+| `children`          | `Snippet \| undefined`                   | Chevron icon          | Snippet           | Replaces the icon. The default icons follow the reading direction.                                             |
+| `aria-label`        | `string \| undefined`                    | Depends on the button | Text              | The built-in icons come with labels such as `'Go to next slide'`. Supply a label for custom icon-only buttons. |
+| `disabled`          | `boolean \| undefined`                   | `undefined`           | `true` \| `false` | Disables the native button and removes it from the tab order.                                                  |
+| `onclick`           | `MouseEventHandler`                      | `undefined`           | Function          | Runs before navigation. Call `event.preventDefault()` to cancel the move.                                      |
+
+```svelte
+<Carousel.ButtonFirst>First</Carousel.ButtonFirst>
+<Carousel.ButtonPrev>Previous</Carousel.ButtonPrev>
+<Carousel.ButtonNext>Next</Carousel.ButtonNext>
+<Carousel.ButtonLast>Last</Carousel.ButtonLast>
+```
+
+### `<Carousel.Pagination>` props
+
+| Prop                | Type                                                      | Default      | Possible values                                           | Description                                                                    |
+| ------------------- | --------------------------------------------------------- | ------------ | --------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| `ref` `[$bindable]` | `HTMLUListElement \| HTMLDivElement \| null \| undefined` | `null`       | Element or `null`                                         | A list for dots and thumbnails, a `<div>` for progress and counter.            |
+| `mode`              | `string \| undefined`                                     | `'dots'`     | `'dots'` \| `'thumbnails'` \| `'progress'` \| `'counter'` | Selects the [pagination mode](#pagination).                                    |
+| `maxDots`           | `number \| undefined`                                     | All pages    | Positive integer                                          | Limits visible dots while keeping the current page in view. Dots only.         |
+| `thumbnail`         | `Snippet<[number, boolean]> \| undefined`                 | Slide number | Snippet                                                   | Receives the zero-based slide index and whether it is active. Thumbnails only. |
+| `separator`         | `string \| undefined`                                     | `' / '`      | Text                                                      | Separates the current slide number and the total. Counter only.                |
+
+### `<Carousel.Icon>` props
+
+| Prop   | Type     | Default  | Possible values                                                                  | Description                                                                     |
+| ------ | -------- | -------- | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| `name` | `string` | Required | `'chevron-left'` \| `'chevron-right'` \| `'chevrons-left'` \| `'chevrons-right'` | Icon to display. The SVG uses `currentColor` and is hidden from screen readers. |
+
+---
+
+## Multiple slides per view
+
+[Equal widths](https://svelte-sliding-carousel.netlify.app/multiple-slides-per-view) · [Automatic widths](https://svelte-sliding-carousel.netlify.app/multiple-slides-per-view-auto-width) · [Centered slides](https://svelte-sliding-carousel.netlify.app/centered-slides)
+
+Use `slidesPerView={3}` to divide the available width equally among three slides after subtracting the gaps. Each press of **Next** advances one position.
+
+```svelte
+<Carousel.Root aria-label="Destinations" slidesPerView={3} gap={12}>
+	<Carousel.Track>
+		{#each slides as { id, title }, index (id)}
+			<Carousel.Slide {id} {index}>
+				<h2>{title}</h2>
+			</Carousel.Slide>
+		{/each}
+	</Carousel.Track>
+	<Carousel.ButtonPrev />
+	<Carousel.ButtonNext />
+	<Carousel.Pagination />
+</Carousel.Root>
+```
+
+A **page** is a position where the track can stop. With five slides, three per view, start alignment and looping off, there are three pages.
+
+| Page | Visible slides              | Active slide |
+| ---- | --------------------------- | ------------ |
+| 1    | Salta, Córdoba, Mendoza     | Salta        |
+| 2    | Córdoba, Mendoza, Ushuaia   | Córdoba      |
+| 3    | Mendoza, Ushuaia, Bariloche | Mendoza      |
+
+On the last page, `<Carousel.ButtonLast>` has reached its destination. The progress bar is full and the counter reads `3 / 5`. Use `align="center"` or `align="end"` to let every slide reach the chosen alignment, leaving space at the edges when needed.
+
+For variable widths, set `slidesPerView="auto"` and give each slide or its content a width. The track measures the slides again when their sizes change.
+
+```svelte
+<Carousel.Root aria-label="Destinations" slidesPerView="auto" align="center" gap={16}>
+	<Carousel.Track>
+		{#each slides as { id, title }, index (id)}
+			<Carousel.Slide {id} {index}>
+				<h2 style:width={index % 2 ? '12rem' : '16rem'}>{title}</h2>
+			</Carousel.Slide>
+		{/each}
+	</Carousel.Track>
+	<Carousel.ButtonPrev />
+	<Carousel.ButtonNext />
+</Carousel.Root>
+```
+
+---
+
+## Loop and rewind
+
+[Loop demo](https://svelte-sliding-carousel.netlify.app/loop) · [Rewind demo](https://svelte-sliding-carousel.netlify.app/loop-and-rewind)
+
+| Prop            | Moving forward from the last position           | Moving backward from the first position      |
+| --------------- | ----------------------------------------------- | -------------------------------------------- |
+| `loop={false}`  | Stops at the end.                               | Stops at the beginning.                      |
+| `loop`          | Continues forward to the first slide.           | Continues backward to the last slide.        |
+| `loop="rewind"` | Travels back across the track to the beginning. | Travels forward across the track to the end. |
+
+Continuous looping repositions the existing slides. With equally sized slides and no gap, allow at least two more slides than are visible. For example, use at least five slides for `slidesPerView={3}`. With variable widths, the available space outside the viewport must accommodate two of the widest slide slots, including their gaps.
+
+If there isn’t enough room, the track stops at its ends. Use `loop="rewind"` for predictable wrapping with as few as two navigable positions.
+
+---
+
+## Dragging
+
+[Live demo](https://svelte-sliding-carousel.netlify.app/draggable)
+
+Dragging is enabled by default. Set `draggable={false}` to keep the buttons and pagination available while disabling drag gestures. Pass an object to customize individual options.
+
+| Option                | Type     | Default     | Possible values         | Description                                                                                          |
+| --------------------- | -------- | ----------- | ----------------------- | ---------------------------------------------------------------------------------------------------- |
+| `startThreshold`      | `number` | `4`         | Number ≥ `0`            | Horizontal movement in pixels before dragging starts.                                                |
+| `snapThreshold`       | `number` | `0.5`       | `0` to `1`              | Fraction of the distance to the adjacent position needed to advance, before accounting for velocity. |
+| `updateActiveIndex`   | `string` | `'release'` | `'drag'` \| `'release'` | Updates the active slide and pagination during the gesture or on release.                            |
+| `maxOverdrag`         | `number` | `120`       | Number ≥ `0`            | Maximum stretch past an edge in pixels. Set to `0` for a hard stop.                                  |
+| `velocitySensitivity` | `number` | `1`         | Number ≥ `0`            | Multiplier for release velocity. Set to `0` to use distance alone.                                   |
+
+For example, preview the active slide as the pointer moves and advance after covering a quarter of the distance, regardless of release speed.
+
+```svelte
+<Carousel.Root
+	aria-label="Destinations"
+	draggable={{ updateActiveIndex: 'drag', snapThreshold: 0.25, velocitySensitivity: 0 }}
+>
+	<Carousel.Track>
+		{#each slides as { id, title }, index (id)}
+			<Carousel.Slide {id} {index}>
+				<h2>{title}</h2>
+			</Carousel.Slide>
+		{/each}
+	</Carousel.Track>
+	<Carousel.Pagination />
+</Carousel.Root>
+```
+
+You can put links and buttons inside a slide. A click activates the control, while a drag suppresses the click that would follow it. Text inputs, sliders, select menus and editable content keep their native gestures.
+
+---
+
+## Autoplay
+
+[Live demo](https://svelte-sliding-carousel.netlify.app/autoplay)
+
+Set `autoplay` to advance every four seconds or pass an object to change the defaults. Without looping or rewind, autoplay stops when there is nowhere left to advance.
+
+| Option                    | Type      | Default | Possible values   | Description                                                          |
+| ------------------------- | --------- | ------- | ----------------- | -------------------------------------------------------------------- |
+| `delay`                   | `number`  | `4000`  | Milliseconds      | Time between advances.                                               |
+| `pauseOnHover`            | `boolean` | `true`  | `true` \| `false` | Pauses while the pointer is over the carousel.                       |
+| `pauseOnFocus`            | `boolean` | `true`  | `true` \| `false` | Keyboard focus pauses autoplay until the user explicitly resumes it. |
+| `pauseOnVisibilityChange` | `boolean` | `true`  | `true` \| `false` | Pauses while the page is hidden.                                     |
+| `stopOnLastSlide`         | `boolean` | `false` | `true` \| `false` | Stops autoplay at the last position even when it could wrap.         |
+
+> [!IMPORTANT]
+> Provide an `autoplayControl` snippet so users can pause and resume playback. When the user prefers reduced motion, autoplay starts paused and the track moves without a sliding animation.
+
+```svelte
+<Carousel.Root aria-label="Destinations" loop="rewind" autoplay={{ delay: 6000 }}>
+	{#snippet autoplayControl(isPaused, pause, resume)}
+		<button type="button" onclick={isPaused ? resume : pause}>
+			{isPaused ? 'Resume autoplay' : 'Pause autoplay'}
+		</button>
+	{/snippet}
+
+	<Carousel.Track>
+		{#each slides as { id, title }, index (id)}
+			<Carousel.Slide {id} {index}>
+				<h2>{title}</h2>
+			</Carousel.Slide>
+		{/each}
+	</Carousel.Track>
+	<Carousel.ButtonPrev />
+	<Carousel.ButtonNext />
+</Carousel.Root>
+```
+
+The control appears before the slides when autoplay is enabled and the track has at least two positions. `isPaused` becomes `true` for an explicit pause or a stop. Temporary pauses while dragging, hovering or hiding the page leave it unchanged. Resuming at the end of a non-looping track starts again at the first slide.
+
+---
+
+## Pagination
+
+Choose a mode based on what you want to show. Dots and progress count **pages**. Thumbnails and the counter count **slides**. These totals can differ with [multiple slides per view](#multiple-slides-per-view).
+
+| Mode         | Interaction                                                                                                                                 | Live demo                                                                 |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| `dots`       | Select a page. Limit the visible dots with `maxDots`. The default styles shrink dots near hidden pages.                                     | [Maximum dots](https://svelte-sliding-carousel.netlify.app/maximum-dots)  |
+| `thumbnails` | Select a slide. The strip scrolls to keep the active thumbnail visible. Slides beyond the last navigable index share the final destination. | [Thumbnails](https://svelte-sliding-carousel.netlify.app/with-thumbnails) |
+| `progress`   | Show how far the carousel has advanced through its pages.                                                                                   | [Progress](https://svelte-sliding-carousel.netlify.app/with-progress)     |
+| `counter`    | Show the active slide number and total slide count.                                                                                         | [Counter](https://svelte-sliding-carousel.netlify.app/with-counter)       |
+
+Use any of these inside `<Carousel.Root>`, alongside the track. The `thumbnail` snippet below uses a destination name. For a photo gallery, replace the span with an image.
+
+```svelte
+<Carousel.Pagination maxDots={3} />
+
+<Carousel.Pagination mode="thumbnails">
+	{#snippet thumbnail(index, isActive)}
+		<span class:active={isActive}>{slides[index].title}</span>
+	{/snippet}
+</Carousel.Pagination>
+
+<Carousel.Pagination mode="progress" />
+
+<Carousel.Pagination mode="counter" separator=" of " />
+```
+
+---
+
+## Types
+
+Import `Carousel` to access the components and their TypeScript definitions.
+
+| Type                       | Description                                                                                            |
+| -------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `Carousel.RootProps`       | [Root props and callbacks](#carouselroot-props).                                                       |
+| `Carousel.RootEvents`      | [Event payloads](#carouselroot-events) indexed by callback name, e.g. `Carousel.RootEvents['onsnap']`. |
+| `Carousel.TrackProps`      | [Track props](#carouseltrack-props).                                                                   |
+| `Carousel.SlideProps`      | [Slide props](#carouselslide-props).                                                                   |
+| `Carousel.ButtonProps`     | [Props shared by the four navigation buttons](#navigation-button-props).                               |
+| `Carousel.PaginationProps` | [Pagination props](#carouselpagination-props) for the selected mode.                                   |
+| `Carousel.IconProps`       | [Icon props](#carouselicon-props).                                                                     |
+| `Carousel.DragOptions`     | [Options](#dragging) accepted by `draggable`.                                                          |
+
+**Example**
+
+Use `Carousel.RootEvents['onsnap']` for the callback argument and `Carousel.RootProps['onsnap']` for the callback itself.
+
+```svelte
+<script lang="ts">
+	import { Carousel } from '@rodrigodagostino/svelte-sliding-carousel';
+
+	const draggable: Carousel.DragOptions = { maxOverdrag: 0 };
+
+	function handleSnap(event: Carousel.RootEvents['onsnap']) {
+		console.log(event.activeSlideId, event.deviceType);
+	}
+
+	const options: Carousel.RootProps = {
+		draggable,
+		onsnap: handleSnap,
+	};
+</script>
+
+<Carousel.Root {...options} aria-label="Seasons">
+	<Carousel.Track>
+		<Carousel.Slide id="summer" index={0}>Summer</Carousel.Slide>
+		<Carousel.Slide id="winter" index={1}>Winter</Carousel.Slide>
+	</Carousel.Track>
+	<Carousel.ButtonPrev>Previous</Carousel.ButtonPrev>
+	<Carousel.ButtonNext>Next</Carousel.ButtonNext>
+</Carousel.Root>
+```
+
+---
+
+## Styles
+
+### Importing default styles
+
+The components include the layout and motion styles needed to slide. Import the optional stylesheet once to add the demo theme, including navigation buttons, pagination and focus outlines.
+
+```svelte
+<script>
+	import '@rodrigodagostino/svelte-sliding-carousel/styles.css';
+</script>
+```
+
+When writing your own theme, give the dots a visible shape and distinguish the active page. The navigation wrapper in the [starter example](#use-it) belongs to the example, so you can place the buttons and pagination anywhere inside the root.
+
+### Selectors
+
+> [!IMPORTANT]
+> The track uses `transform` on `.ssc-track__inner` to move the list and `translate` on `.ssc-slide` to position slides during looping. Put custom transforms and transitions on a child inside the slide to avoid interfering with movement.
+
+| Selector                                       | Description                                                                                 |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `.ssc-root`                                    | Carousel container.                                                                         |
+| `.ssc-root[data-motion-state="idle"]`          | Track at rest.                                                                              |
+| `.ssc-root[data-motion-state="drag-starting"]` | Pointer down, waiting for the drag threshold.                                               |
+| `.ssc-root[data-motion-state="dragging"]`      | Pointer moving the track.                                                                   |
+| `.ssc-root[data-motion-state="snapping"]`      | Track settling into position.                                                               |
+| `.ssc-root[data-slides-per-view="auto"]`       | Carousel with variable-width slides. A numeric setting appears as the corresponding number. |
+| `.ssc-root[data-dir="rtl"]`                    | Carousel with a resolved right-to-left direction. The other value is `ltr`.                 |
+| `.ssc-track`                                   | Viewport. Exposes the same `data-motion-state` values as the root.                          |
+| `.ssc-track[data-draggable="true"]`            | Track with dragging enabled and more than one snap point.                                   |
+| `.ssc-track__inner`                            | Moving list of slides.                                                                      |
+| `.ssc-slide`                                   | Individual slide.                                                                           |
+| `.ssc-slide[data-slide-id="salta"]`            | Slide with the ID `salta`.                                                                  |
+| `.ssc-slide[data-slide-index="0"]`             | First slide.                                                                                |
+| `.ssc-slide[data-is-active="true"]`            | Active slide. Other visible slides can be inactive.                                         |
+| `.ssc-slide[inert]`                            | Offscreen slide.                                                                            |
+| `.ssc-button-first`                            | First button.                                                                               |
+| `.ssc-button-prev`                             | Previous button.                                                                            |
+| `.ssc-button-next`                             | Next button.                                                                                |
+| `.ssc-button-last`                             | Last button.                                                                                |
+| `.ssc-button-next[aria-disabled="true"]`       | Unavailable Next button. The same attribute applies to all navigation buttons.              |
+| `.ssc-pagination`                              | Pagination container.                                                                       |
+| `.ssc-pagination[data-mode="dots"]`            | Dot list.                                                                                   |
+| `.ssc-pagination--capped`                      | Dot list with some pages hidden by `maxDots`.                                               |
+| `.ssc-pagination__dot`                         | Individual dot button. The default theme draws its dot with `::before`.                     |
+| `.ssc-pagination__dot[data-edge-depth="1"]`    | Dot next to a hidden page. The depth increases with distance from the closest hidden page.  |
+| `.ssc-pagination[data-mode="thumbnails"]`      | Scrollable thumbnail list.                                                                  |
+| `.ssc-pagination__thumbnail`                   | Individual thumbnail button.                                                                |
+| `.ssc-pagination [data-is-active="true"]`      | Active dot or thumbnail. Also carries `aria-current="true"`.                                |
+| `.ssc-pagination[data-mode="progress"]`        | Progress bar.                                                                               |
+| `.ssc-pagination__fill`                        | Filled part of the progress bar. Uses `currentColor`.                                       |
+| `.ssc-pagination[data-mode="counter"]`         | Slide counter.                                                                              |
+| `.ssc-icon-chevron-left`                       | Left chevron. The class follows the pattern `.ssc-icon-{name}` for all four icons.          |
+| `.ssc-announcement`                            | Visually hidden live region for screen reader announcements.                                |
+
+> [!TIP]
+> Combine selectors to target a specific interaction. For example, highlight the active title while dragging with `updateActiveIndex: 'drag'`. Put this rule in a global stylesheet.
+>
+> ```css
+> .ssc-root[data-motion-state='dragging'] .ssc-slide[data-is-active='true'] h2 {
+> 	text-decoration: underline;
+> }
+> ```
+
+### Custom properties
+
+The root sets the following CSS custom properties from its props. Use the props to configure the carousel and read the properties in your own styles.
+
+| Custom property             | Description                                                           |
+| --------------------------- | --------------------------------------------------------------------- |
+| `--ssc-slides-per-view`     | Number of equally sized slides in the viewport. Omitted for `'auto'`. |
+| `--ssc-gap`                 | Space between slides in pixels. Omitted when `gap` is unset.          |
+| `--ssc-transition-duration` | Duration of the track animation. Defaults to `520ms`.                 |
+| `--ssc-transition-easing`   | CSS timing function. Defaults to `cubic-bezier(0.32, 0.72, 0, 1)`.    |
+
+The optional theme also defines color and shadow variables in [styles.css](src/lib/styles.css). Override them on a single carousel to change its appearance. In a Svelte component, use `:global(...)` to reach elements rendered by child components.
+
+```svelte
+<style>
+	:global(.ssc-root.destinations) {
+		--ssc-indigo-500: #6d28d9;
+		--ssc-indigo-300: #c4b5fd;
+	}
+
+	:global(.ssc-root.destinations .ssc-pagination[data-mode='dots']) {
+		--dot-size: 2rem;
+	}
+</style>
+```
+
+Apply `class="destinations"` to `<Carousel.Root>` to scope these overrides.
+
+### CSS frameworks
+
+Pass a `class` to the root, track, slides, pagination or navigation buttons. The following example uses Tailwind CSS classes and text buttons without the optional theme.
+
+```svelte
+<Carousel.Root class="mx-auto max-w-xl" aria-label="Destinations" gap={16}>
+	<Carousel.Track class="rounded-xl">
+		{#each slides as { id, title }, index (id)}
+			<Carousel.Slide {id} {index}>
+				<h2 class="bg-indigo-100 px-4 py-16 text-center text-xl font-bold text-indigo-950">
+					{title}
+				</h2>
+			</Carousel.Slide>
+		{/each}
+	</Carousel.Track>
+	<div class="mt-4 flex items-center justify-between">
+		<Carousel.ButtonPrev class="rounded border px-3 py-2 aria-disabled:opacity-50">
+			Previous
+		</Carousel.ButtonPrev>
+		<Carousel.Pagination mode="counter" class="tabular-nums" />
+		<Carousel.ButtonNext class="rounded border px-3 py-2 aria-disabled:opacity-50">
+			Next
+		</Carousel.ButtonNext>
+	</div>
+</Carousel.Root>
+```
