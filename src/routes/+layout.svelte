@@ -42,6 +42,7 @@
 		{ text: 'Multiple slides per view (auto width)', path: '/multiple-slides-per-view-auto-width' },
 		{ text: 'Centered slides', path: '/centered-slides' },
 		{ text: 'Interactive content', path: '/interactive-content' },
+		{ text: 'Programmatic controls', path: '/programmatic-controls' },
 		{ text: 'Right-to-left (RTL)', path: '/rtl' },
 	];
 
