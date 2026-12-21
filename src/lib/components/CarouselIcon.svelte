@@ -1,3 +1,17 @@
+<!--
+@component
+## <Carousel.Icon>
+Renders a decorative SVG icon used by the carousel navigation buttons. The icon is hidden from screen readers.
+
+### Props
+- `name`: name of the icon to display (`chevron-left`, `chevron-right`, `chevrons-left` or `chevrons-right`).
+
+### Usage
+```svelte
+	<Carousel.Icon name="chevron-right" />
+```
+-->
+
 <script lang="ts">
 	import type { CarouselIconProps as IconProps } from '$lib/types/props.js';
 

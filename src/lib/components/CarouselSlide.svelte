@@ -1,3 +1,25 @@
+<!--
+@component
+## <Carousel.Slide>
+Serves as an individual slide within `<Carousel.Track>`.
+
+### Props
+- `ref`: reference to the slide element (HTMLLIElement). `[$bindable]` Default: `null`.
+- `id`: unique identifier for the slide.
+- `index`: zero-based position of the slide in the carousel.
+- `aria-label`: accessible name of the slide. Default: its position, e.g. `3 of 12`.
+- `aria-labelledby`: ID of the heading that names the slide. Takes precedence over `aria-label`.
+- `aria-roledescription`: localized description of the slide’s role. Default: `slide`.
+- `children`: content to be rendered inside the slide. Default: no content.
+
+### Usage
+```svelte
+	<Carousel.Slide id="slide-{id}" {index}>
+		<img src={imgSrc} {alt} />
+	</Carousel.Slide>
+```
+-->
+
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { getCarouselRootState } from '$lib/states/carousel.svelte.js';

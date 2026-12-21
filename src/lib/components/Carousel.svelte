@@ -1,3 +1,70 @@
+<!--
+@component
+## <Carousel.Root>
+Serves as the primary container. Coordinates the track, slides, navigation buttons and pagination, and handles dragging and autoplay.
+
+### Props
+- `ref`: reference to the carousel element (HTMLDivElement). `[$bindable]` Default: `null`.
+- `dir`: reading direction (`ltr`, `rtl` or `auto`). Default: inherited from the parent element.
+- `loop`: set to `true` for continuous looping when there are enough slides to fill the track, or `rewind` to travel back across the track when navigating past either end. Default: `false`.
+- `draggable`: enables dragging with a mouse, touch or pen. Pass an object to customize the following options. Default: `true`.
+  - `startThreshold`: horizontal distance needed to start dragging (in pixels). Default: `4`.
+  - `snapThreshold`: fraction of the distance to the next snap point needed to advance, before accounting for release velocity (0–1). Default: `0.5`.
+  - `updateActiveIndex`: updates the active slide and pagination during the drag (`drag`) or on release (`release`). Default: `release`.
+  - `maxOverdrag`: maximum distance the track can stretch past either end (in pixels). Set to `0` for a hard stop. Default: `120`.
+  - `velocitySensitivity`: multiplier for release velocity. Set to `0` to snap based on distance alone. Default: `1`.
+- `autoplay`: advances slides automatically. Starts paused when the user prefers reduced motion. Pass an object to customize the following options. Default: `false`.
+  - `delay`: time between advances (in milliseconds). Default: `4000`.
+  - `pauseOnHover`: pauses while the pointer is over the carousel. Default: `true`.
+  - `pauseOnFocus`: pauses on keyboard focus until the user resumes autoplay. Default: `true`.
+  - `pauseOnVisibilityChange`: pauses while the page is hidden. Default: `true`.
+  - `stopOnLastSlide`: stops autoplay when it reaches the last slide. Default: `false`.
+- `autoplayControl`: snippet rendered before the slides when autoplay is enabled and there are multiple snap points. Receives `isPaused`, `pause` and `resume`. Temporary pauses such as hover leave `isPaused` unchanged. Default: no control.
+- `slidesPerView`: number of visible slides (positive integer). Use `auto` to let each slide define its own width. Default: `1`.
+- `align`: where the active slide snaps within the viewport (`start`, `center` or `end`). Default: `start`.
+- `gap`: separation between slides (in pixels). Default: `undefined` (no gap).
+- `transition`: controls the animation when the track moves to a new position. Each omitted field uses its own default.
+  - `duration`: time the track takes to reach its destination (in milliseconds). Set to `0` to disable the animation. Default: `520`.
+  - `easing`: rate at which the track moves over the duration. Accepts any CSS `transition-timing-function` value. Default: `cubic-bezier(0.32, 0.72, 0, 1)`.
+- `role`: use `region` to make the carousel a landmark. Default: `group`.
+- `aria-label`: accessible name of the carousel. Default: `Slides`.
+- `aria-labelledby`: ID of the heading that names the carousel. Takes precedence over `aria-label`.
+- `aria-roledescription`: localized description of the carousel’s role. Default: `carousel`.
+- `announcements`: provides a `changed` function that returns the screen reader announcement when user navigation settles on a different slide. Default: the built-in slide announcement.
+- `children`: content to be rendered inside the carousel. Default: no content.
+
+### Events
+- `onmounted`: the carousel is mounted.
+- `ondragstart`: a pointer presses the draggable track, before reaching the drag threshold.
+- `ondrag`: the pointer moves the track after reaching the drag threshold.
+- `onrelease`: the pointer releases the track or the interaction is canceled.
+- `onchange`: the active index changes, including previews and reversals during a drag.
+- `onsnap`: the track settles, even when it snaps back to the same slide.
+- `onautoplaystart`: autoplay starts.
+- `onautoplaypause`: autoplay pauses.
+- `onautoplayresume`: autoplay resumes after a pause.
+- `onautoplaystop`: autoplay stops.
+- `ondestroyed`: the carousel is destroyed.
+
+### Usage
+```svelte
+	<Carousel.Root aria-label="Photo gallery" onchange={handleChange} onsnap={handleSnap}>
+		<Carousel.Track>
+			{#each slides as { id, imgSrc, alt }, index (id)}
+				<Carousel.Slide id="slide-{id}" {index}>
+					<img src={imgSrc} {alt} />
+				</Carousel.Slide>
+			{/each}
+		</Carousel.Track>
+		<div class="ssc-navigation">
+			<Carousel.ButtonPrev />
+			<Carousel.Pagination />
+			<Carousel.ButtonNext />
+		</div>
+	</Carousel.Root>
+```
+-->
+
 <script lang="ts">
 	import { onDestroy, onMount, untrack } from 'svelte';
 	import { setCarouselRootState } from '$lib/states/carousel.svelte.js';

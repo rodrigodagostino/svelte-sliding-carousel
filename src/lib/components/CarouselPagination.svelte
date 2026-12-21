@@ -1,3 +1,25 @@
+<!--
+@component
+## <Carousel.Pagination>
+Shows the current position within `<Carousel.Root>`. Dots and thumbnails also let users navigate with a pointer, the left and right arrow keys, Home or End.
+
+### Props
+- `ref`: reference to the pagination element (HTMLUListElement for dots and thumbnails, HTMLDivElement for progress and counter). `[$bindable]` Default: `null`.
+- `mode`: displays page buttons (`dots`), slide buttons (`thumbnails`), a page progress bar (`progress`) or a slide counter (`counter`). Default: `dots`.
+- `maxDots`: maximum number of visible dots (positive integer). The active page stays visible. Only available in `dots` mode. Default: all pages.
+- `thumbnail`: snippet rendered inside each thumbnail button. Receives the zero-based slide index and whether the slide is active. Only available in `thumbnails` mode. Default: the slide number.
+- `separator`: text between the current slide number and the total. Only available in `counter` mode. Default: `/` with a space on either side.
+
+### Usage
+```svelte
+	<Carousel.Pagination mode="thumbnails">
+		{#snippet thumbnail(index, isActive)}
+			<img src={slides[index].imgSrc} alt="" class:active={isActive} />
+		{/snippet}
+	</Carousel.Pagination>
+```
+-->
+
 <script lang="ts">
 	import { tick } from 'svelte';
 	import { flip } from 'svelte/animate';

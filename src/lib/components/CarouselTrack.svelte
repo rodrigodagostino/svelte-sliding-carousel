@@ -1,3 +1,24 @@
+<!--
+@component
+## <Carousel.Track>
+Serves as the viewport inside `<Carousel.Root>`. Measures the slides and moves the inner list as the user drags or navigates.
+
+### Props
+- `ref`: reference to the outer track element (HTMLDivElement). `[$bindable]` Default: `null`.
+- `children`: `<Carousel.Slide>` components to be rendered inside the list. Default: no content.
+
+### Usage
+```svelte
+	<Carousel.Track>
+		{#each slides as { id, imgSrc, alt }, index (id)}
+			<Carousel.Slide id="slide-{id}" {index}>
+				<img src={imgSrc} {alt} />
+			</Carousel.Slide>
+		{/each}
+	</Carousel.Track>
+```
+-->
+
 <script lang="ts">
 	import { getCarouselRootState } from '$lib/states/carousel.svelte.js';
 	import type { CarouselTrackProps } from '$lib/types/props.js';

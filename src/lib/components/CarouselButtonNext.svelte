@@ -1,3 +1,22 @@
+<!--
+@component
+## <Carousel.ButtonNext>
+Serves as a button that moves the track to the next slide within `<Carousel.Root>`. Sets `aria-disabled` when navigation to that position is unavailable.
+
+### Props
+- `ref`: reference to the button element (HTMLButtonElement). `[$bindable]` Default: `null`.
+- `aria-label`: accessible name of the button. Default: `Go to next slide` when using the built-in icon.
+- `children`: content that replaces the default icon. For custom icon-only buttons, provide `aria-label` or `aria-labelledby`. Default: a single chevron that follows the reading direction.
+
+### Events
+- `onclick`: the button is activated. Call `event.preventDefault()` to cancel navigation.
+
+### Usage
+```svelte
+	<Carousel.ButtonNext />
+```
+-->
+
 <script lang="ts">
 	import CarouselIcon from '$lib/components/CarouselIcon.svelte';
 	import { getCarouselRootState } from '$lib/states/carousel.svelte.js';
