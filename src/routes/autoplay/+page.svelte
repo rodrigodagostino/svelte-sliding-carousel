@@ -40,7 +40,7 @@
 			Autoplay is off.
 		{:else if carousel.isStopped || !carousel.canGoToNext}
 			Stopped at the last slide.
-		{:else if carousel.isPausedByUser}
+		{:else if carousel.isAutoplayPausedUntilResume}
 			Autoplay is paused.
 		{:else if carousel.isDragging}
 			Paused while dragging.

@@ -11,16 +11,16 @@
 	const defaults = { scale: 1.4, opacity: 100, grayscale: 0 };
 	let appearance = $state({ ...defaults });
 	const sliders = [
-		{ key: 'scale', label: 'Active slide scale', min: 1, max: 2, step: 0.05, unit: '×' },
-		{ key: 'opacity', label: 'Inactive slide opacity', min: 0, max: 100, step: 5, unit: '%' },
-		{ key: 'grayscale', label: 'Inactive slide grayscale', min: 0, max: 100, step: 5, unit: '%' },
+		{ key: 'scale', label: 'Current slide scale', min: 1, max: 2, step: 0.05, unit: '×' },
+		{ key: 'opacity', label: 'Other slides’ opacity', min: 0, max: 100, step: 5, unit: '%' },
+		{ key: 'grayscale', label: 'Other slides’ grayscale', min: 0, max: 100, step: 5, unit: '%' },
 	] as const;
 
 	const drag = $derived(typeof layout.props.draggable === 'object' ? layout.props.draggable : {});
 	const duration = $derived(layout.props.transition?.duration ?? 520);
 
-	function setUpdateMode(updateActiveIndex: 'drag' | 'release') {
-		layout.setProp('draggable', { ...drag, updateActiveIndex });
+	function setUpdateMode(updateCurrentSlideIndex: 'drag' | 'release') {
+		layout.setProp('draggable', { ...drag, updateCurrentSlideIndex });
 	}
 
 	function setDuration(duration: number) {
@@ -42,9 +42,9 @@
 <div class="playground">
 	<div
 		class="preview"
-		style:--active-scale={appearance.scale}
-		style:--inactive-opacity={appearance.opacity / 100}
-		style:--inactive-grayscale={appearance.grayscale / 100}
+		style:--current-scale={appearance.scale}
+		style:--other-opacity={appearance.opacity / 100}
+		style:--other-grayscale={appearance.grayscale / 100}
 	>
 		<Carousel.Root {...layout.props}>
 			<div class="gallery">
@@ -99,10 +99,10 @@
 				/>
 			</label>
 			<label>
-				Active slide
+				Current slide
 				<select
 					disabled={layout.props.draggable === false}
-					bind:value={() => drag.updateActiveIndex ?? 'release', setUpdateMode}
+					bind:value={() => drag.updateCurrentSlideIndex ?? 'release', setUpdateMode}
 				>
 					<option value="release">On release</option>
 					<option value="drag">While dragging</option>
@@ -129,16 +129,16 @@
 			margin-block: 50%;
 			border-radius: 1rem;
 			object-fit: cover;
-			opacity: var(--inactive-opacity);
-			filter: grayscale(var(--inactive-grayscale));
+			opacity: var(--other-opacity);
+			filter: grayscale(var(--other-grayscale));
 		}
 
-		:global(.ssc-slide[data-is-active='true']) {
+		:global(.ssc-slide[data-is-current='true']) {
 			z-index: 1;
 		}
 
-		:global(.ssc-slide[data-is-active='true']) img {
-			scale: var(--active-scale);
+		:global(.ssc-slide[data-is-current='true']) img {
+			scale: var(--current-scale);
 			opacity: 1;
 			filter: none;
 		}

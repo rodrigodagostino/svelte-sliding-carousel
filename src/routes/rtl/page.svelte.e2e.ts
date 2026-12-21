@@ -4,7 +4,7 @@ import { bounds, dot, expectAligned, expectSettled, openCarouselPage } from '../
 test.describe('Carousel - RTL', () => {
 	test.beforeEach(async ({ page }) => openCarouselPage(page, '/rtl'));
 
-	test('should reverse arrow keys and realign the active slide on direction changes', async ({
+	test('should reverse arrow keys and realign the current slide on direction changes', async ({
 		page,
 	}) => {
 		await expectAligned(page, 1, 'right');

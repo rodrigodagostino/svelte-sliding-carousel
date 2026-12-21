@@ -43,7 +43,7 @@
 			Position
 			<select
 				disabled={!api?.isReady || api.isDragging}
-				value={api?.activeSlideIndex}
+				value={api?.currentSlideIndex}
 				onchange={(event) =>
 					api?.goTo(Number(event.currentTarget.value), { duration: 300, easing: 'ease-out' })}
 			>
@@ -60,7 +60,7 @@
 			onclick={() => api?.goToNext()}>Next</button
 		>
 	</div>
-	<p>Visible slides: {api?.visibleSlideIndices.map((index) => index + 1).join(', ') || '—'}</p>
+	<p>Visible slides: {api?.visibleSlideIndexes.map((index) => index + 1).join(', ') || '—'}</p>
 </section>
 
 <style>

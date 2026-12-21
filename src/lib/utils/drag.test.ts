@@ -11,7 +11,7 @@ describe('resolveDragOptions', () => {
 	const defaults = {
 		startThreshold: 4,
 		snapThreshold: 0.5,
-		updateActiveIndex: 'release',
+		updateCurrentSlideIndex: 'release',
 		maxOverdrag: 120,
 		velocitySensitivity: 1,
 	};
@@ -19,9 +19,9 @@ describe('resolveDragOptions', () => {
 	it('fills in defaults for boolean and partial options', () => {
 		expect(resolveDragOptions()).toEqual(defaults);
 		expect(resolveDragOptions(false)).toEqual(defaults);
-		expect(resolveDragOptions({ updateActiveIndex: 'drag', startThreshold: 0 })).toEqual({
+		expect(resolveDragOptions({ updateCurrentSlideIndex: 'drag', startThreshold: 0 })).toEqual({
 			...defaults,
-			updateActiveIndex: 'drag',
+			updateCurrentSlideIndex: 'drag',
 			startThreshold: 0,
 		});
 	});

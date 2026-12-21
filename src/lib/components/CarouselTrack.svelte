@@ -57,17 +57,17 @@ Serves as the viewport inside `<Carousel.Root>`. Measures the slides and moves t
 			const { columnGap, direction } = getComputedStyle(track);
 			const isRTL = direction === 'rtl';
 			const gap = parseFloat(columnGap) || 0;
-			const viewportWidth = track.offsetWidth;
+			const visibleTrackWidth = track.offsetWidth;
 			const widths = slides.map((slide) => slide.offsetWidth);
 			const offsets = slides.map((slide, index) =>
-				isRTL ? viewportWidth - slide.offsetLeft - widths[index] : slide.offsetLeft
+				isRTL ? visibleTrackWidth - slide.offsetLeft - widths[index] : slide.offsetLeft
 			);
 			const last = slides.length - 1;
 			rootState.isRTL = isRTL;
-			rootState.viewportWidth = viewportWidth;
+			rootState.visibleTrackWidth = visibleTrackWidth;
 			rootState.slideWidths = widths;
 			rootState.slideOffsets = offsets;
-			rootState.totalWidth = last < 0 ? 0 : offsets[last] + widths[last] - offsets[0] + gap;
+			rootState.trackWidth = last < 0 ? 0 : offsets[last] + widths[last] - offsets[0] + gap;
 		}
 
 		const resizeObserver = new ResizeObserver(measure);
@@ -112,7 +112,7 @@ Serves as the viewport inside `<Carousel.Root>`. Measures the slides and moves t
 					if (isOffscreen) visible.delete(slide);
 					else visible.add(slide);
 				}
-				rootState.visibleSlideIndices = Object.freeze(
+				rootState.visibleSlideIndexes = Object.freeze(
 					slides.flatMap((slide, index) => (visible.has(slide) ? [index] : []))
 				);
 			},
@@ -121,7 +121,7 @@ Serves as the viewport inside `<Carousel.Root>`. Measures the slides and moves t
 		for (const slide of slides) observer.observe(slide);
 		return () => {
 			observing = false;
-			rootState.visibleSlideIndices = Object.freeze([]);
+			rootState.visibleSlideIndexes = Object.freeze([]);
 			observer.disconnect();
 		};
 	});
@@ -130,7 +130,7 @@ Serves as the viewport inside `<Carousel.Root>`. Measures the slides and moves t
 		if (rootState.isDragging) return;
 
 		const target = rootState.targetOffset;
-		if (!rootState.isLooping || !innerRef) {
+		if (!rootState.isLoopEnabled || !innerRef) {
 			rootState.trackPosition = target;
 			return;
 		}

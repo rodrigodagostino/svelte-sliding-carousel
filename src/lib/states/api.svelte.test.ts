@@ -32,36 +32,45 @@ function render(options: Carousel.RootProps = {}) {
 
 it('rejects early calls, validates indices and clamps to reachable positions', async () => {
 	const { api, ready } = render({ slidesPerView: 3 });
+	expect(api.currentPage).toBe(0);
 	expect(api.goTo(1)).toBe(false);
 	await ready();
-	expect(api.slidesCount).toBe(5);
+	expect(api.slideCount).toBe(5);
 	expect(api.pageCount).toBe(3);
-	expect(api.paginationProgress).toBeCloseTo(1 / 3);
+	expect(api.currentPage).toBe(1);
+	expect(api.progress).toBeCloseTo(1 / 3);
 	expect(api.previousSlideIndex).toBeNull();
 	for (const index of [-1, 0, 1.5, NaN, Infinity, 2 ** 53, '1' as unknown as number]) {
 		expect(api.goTo(index)).toBe(false);
 	}
 	expect(api.goTo(100)).toBe(true);
-	expect(api.activeSlideIndex).toBe(2);
+	expect(api.currentSlideIndex).toBe(2);
+	expect(api.currentPage).toBe(3);
 	expect(api.previousSlideIndex).toBe(0);
-	expect(api.paginationProgress).toBe(1);
+	expect(api.progress).toBe(1);
 	expect(api.goTo(4)).toBe(false);
 	expect(api.goToNext()).toBe(false);
 	expect(api.goToFirst()).toBe(true);
 	expect(api.goToLast()).toBe(true);
 	expect(api.goTo(-5)).toBe(true);
-	expect(api.activeSlideIndex).toBe(0);
+	expect(api.currentSlideIndex).toBe(0);
 });
 
-it('keeps the previous slide element in sync with change events across keyed reorders', async () => {
+it('keeps current and previous slides in sync with change events across keyed reorders', async () => {
 	const onchange = vi.fn();
 	const { api, ready, fixture } = render({ onchange });
 	await ready();
 	const [first, second] = api.slides;
+	expect(api.currentSlide).toBe(first);
 	expect(api.previousSlide).toBeNull();
 	api.goToNext();
+	expect(api.currentSlide).toBe(second);
+	const change = onchange.mock.lastCall?.[0];
+	expect(change.currentSlide).toBe(api.currentSlide);
+	expect(change.currentSlideId).toBe(second.id);
+	expect(change.currentSlideIndex).toBe(api.currentSlideIndex);
 	expect(api.previousSlide).toBe(first);
-	expect(onchange.mock.lastCall?.[0].previousSlide).toBe(api.previousSlide);
+	expect(change.previousSlide).toBe(api.previousSlide);
 
 	flushSync(() => fixture.replace(['c', 'b', 'a', 'd', 'e']));
 	await ready();
@@ -79,55 +88,64 @@ it('wraps direct indices only in an effective continuous loop', async () => {
 	await Promise.all([loop.ready(), fallback.ready(), rewind.ready()]);
 	expect(loop.api.isLoopEnabled).toBe(true);
 	expect(loop.api.goTo(-1)).toBe(true);
-	expect(loop.api.activeSlideIndex).toBe(4);
+	expect(loop.api.currentSlideIndex).toBe(4);
 	expect(loop.api.goTo(5)).toBe(true);
-	expect(loop.api.activeSlideIndex).toBe(0);
+	expect(loop.api.currentSlideIndex).toBe(0);
 	expect(loop.api.goToPrev()).toBe(true);
-	expect(loop.api.navigationDirection).toBe('backward');
+	expect(loop.api.direction).toBe('backward');
 	expect(fallback.api.isLoopEnabled).toBe(false);
 	expect(fallback.api.goTo(-1)).toBe(false);
 	expect(rewind.api.isRewindEnabled).toBe(true);
 	expect(rewind.api.goTo(-1)).toBe(false);
 	expect(rewind.api.goToPrev()).toBe(true);
-	expect(rewind.api.activeSlideIndex).toBe(4);
+	expect(rewind.api.currentSlideIndex).toBe(4);
+});
+
+it('includes the trailing gap in the full track width', async () => {
+	const { api, ready } = render({ slidesPerView: 'auto', gap: 20 });
+	await ready();
+	expect(api.visibleTrackWidth).toBe(300);
+	expect(api.slideWidths).toEqual([120, 120, 120, 120, 120]);
+	expect(api.trackWidth).toBe(700);
 });
 
 it('exposes frozen, ordered measurements and async visibility through replacement and resize', async () => {
 	const { api, ready, fixture, target } = render({ slidesPerView: 'auto', dir: 'rtl' });
 	await ready();
 	expect(api.isRTL).toBe(true);
-	expect(api.viewportWidth).toBe(300);
-	expect(api.cycleWidth).toBe(600);
-	expect(api.slideSizes).toEqual([120, 120, 120, 120, 120]);
+	expect(api.visibleTrackWidth).toBe(300);
+	expect(api.trackWidth).toBe(600);
+	expect(api.slideWidths).toEqual([120, 120, 120, 120, 120]);
 	expect(api.slideOffsets).toEqual([0, 120, 240, 360, 480]);
 	expect(api.pageOffsets).toEqual([0, 120, 240, 300]);
-	await expect.poll(() => api.visibleSlideIndices).toEqual([0, 1, 2]);
+	await expect.poll(() => api.visibleSlideIndexes).toEqual([0, 1, 2]);
 	for (const list of [
 		api.slides,
-		api.slideSizes,
+		api.slideWidths,
 		api.slideOffsets,
 		api.pageOffsets,
-		api.visibleSlideIndices,
+		api.visibleSlideIndexes,
 	]) {
 		expect(Object.isFrozen(list)).toBe(true);
 	}
 	const original = api.slides;
 	flushSync(() => fixture.replace(['e', 'b', 'f', 'a', 'c']));
 	expect(api.isReady).toBe(false);
-	expect(api.slideSizes).toEqual([]);
+	expect(api.slideWidths).toEqual([]);
 	await ready();
 	expect(api.slides.map((s) => s.id)).toEqual(['e', 'b', 'f', 'a', 'c']);
-	expect(api.activeSlide).toBe(original[4]);
+	expect(api.currentSlide).toBe(original[4]);
 	target.style.display = 'none';
 	await expect.poll(() => api.isReady).toBe(false);
 	target.style.width = '240px';
 	target.style.display = '';
 	await ready();
-	await expect.poll(() => api.visibleSlideIndices).toEqual([0, 1]);
-	expect(api.viewportWidth).toBe(240);
+	await expect.poll(() => api.visibleSlideIndexes).toEqual([0, 1]);
+	expect(api.visibleTrackWidth).toBe(240);
 	flushSync(() => fixture.replace([]));
 	expect(api.pageCount).toBe(0);
-	expect(api.activeSlide).toBeNull();
+	expect(api.currentPage).toBe(0);
+	expect(api.currentSlide).toBeNull();
 	expect(api.goToNext()).toBe(false);
 });
 
@@ -142,9 +160,11 @@ it('disconnects retained methods and cancels pending snaps on teardown', async (
 	expect(fixture.getAPI()).toBeNull();
 	expect(api.isReady).toBe(false);
 	expect(api.slides).toEqual([]);
+	expect(api.currentPage).toBe(0);
+	expect(api.currentSlide).toBeNull();
 	expect(api.previousSlide).toBeNull();
 	expect(goToNext()).toBe(false);
-	expect(other.api.activeSlideIndex).toBe(0);
+	expect(other.api.currentSlideIndex).toBe(0);
 	await new Promise(requestAnimationFrame);
 	expect(onsnap).not.toHaveBeenCalled();
 });
@@ -152,14 +172,14 @@ it('disconnects retained methods and cancels pending snaps on teardown', async (
 it('settles only the final reentrant move, even with animation disabled', async () => {
 	const events: string[] = [];
 	const { api, ready, target } = render({
-		onchange: ({ activeSlideIndex, deviceType }) => {
-			events.push(`change ${deviceType} ${activeSlideIndex}`);
-			if (activeSlideIndex === 1) api.goTo(3, { animate: false, duration: 900 });
+		onchange: ({ currentSlideIndex, deviceType }) => {
+			events.push(`change ${deviceType} ${currentSlideIndex}`);
+			if (currentSlideIndex === 1) api.goTo(3, { animate: false, duration: 900 });
 		},
-		onsnap: ({ activeSlideIndex, deviceType }) =>
-			events.push(`snap ${deviceType} ${activeSlideIndex}`),
+		onsnap: ({ currentSlideIndex, deviceType }) =>
+			events.push(`snap ${deviceType} ${currentSlideIndex}`),
 		announcements: {
-			changed: ({ deviceType, activeSlideIndex }) => `${deviceType} ${activeSlideIndex}`,
+			changed: ({ deviceType, currentSlideIndex }) => `${deviceType} ${currentSlideIndex}`,
 		},
 	});
 	await ready();
@@ -195,22 +215,22 @@ it('controls enabled playback and leaves a disabled carousel at the last positio
 	expect(api.isAutoplayEnabled).toBe(true);
 	expect(disabled.api.isAutoplayEnabled).toBe(false);
 	disabled.api.pauseAutoplay();
-	expect(disabled.api.isAutoplayPersistentlyPaused).toBe(false);
+	expect(disabled.api.isAutoplayPausedUntilResume).toBe(false);
 	api.pauseAutoplay();
-	expect(api.isAutoplayPersistentlyPaused).toBe(true);
+	expect(api.isAutoplayPausedUntilResume).toBe(true);
 	expect(api.autoplayState).toBe('paused');
 	api.resumeAutoplay();
-	expect(api.isAutoplayPersistentlyPaused).toBe(false);
+	expect(api.isAutoplayPausedUntilResume).toBe(false);
 	expect(api.autoplayState).toBe('playing');
 	api.goToLast();
 	expect(api.autoplayState).toBe('stopped');
 	expect(api.isAutoplayEnabled).toBe(true);
-	expect(api.isAutoplayPersistentlyPaused).toBe(false);
+	expect(api.isAutoplayPausedUntilResume).toBe(false);
 	api.resumeAutoplay();
-	expect(api.activeSlideIndex).toBe(0);
+	expect(api.currentSlideIndex).toBe(0);
 	disabled.api.goToLast();
 	disabled.api.resumeAutoplay();
-	expect(disabled.api.activeSlideIndex).toBe(4);
+	expect(disabled.api.currentSlideIndex).toBe(4);
 });
 
 it('keeps temporary autoplay pauses separate from the user’s pause choice', async () => {
@@ -219,14 +239,14 @@ it('keeps temporary autoplay pauses separate from the user’s pause choice', as
 	const root = target.querySelector('.ssc-root')!;
 	root.dispatchEvent(new PointerEvent('pointerenter'));
 	expect(api.autoplayState).toBe('paused');
-	expect(api.isAutoplayPersistentlyPaused).toBe(false);
+	expect(api.isAutoplayPausedUntilResume).toBe(false);
 	api.pauseAutoplay();
 	root.dispatchEvent(new PointerEvent('pointerleave'));
-	expect(api.isAutoplayPersistentlyPaused).toBe(true);
+	expect(api.isAutoplayPausedUntilResume).toBe(true);
 	expect(api.autoplayState).toBe('paused');
 	flushSync(() => fixture.hide());
 	expect(api.isAutoplayEnabled).toBe(false);
-	expect(api.isAutoplayPersistentlyPaused).toBe(false);
+	expect(api.isAutoplayPausedUntilResume).toBe(false);
 });
 
 it('preserves pointer, keyboard and programmatic sources for playback actions', async () => {

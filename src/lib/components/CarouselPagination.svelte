@@ -6,15 +6,15 @@ Shows the current position within `<Carousel.Root>`. Dots and thumbnails also le
 ### Props
 - `ref`: reference to the pagination element (HTMLUListElement for dots and thumbnails, HTMLDivElement for progress and counter). `[$bindable]` Default: `null`.
 - `mode`: displays page buttons (`dots`), slide buttons (`thumbnails`), a page progress bar (`progress`) or a slide counter (`counter`). Default: `dots`.
-- `maxDots`: maximum number of visible dots (positive integer). The active page stays visible. Only available in `dots` mode. Default: all pages.
-- `thumbnail`: snippet rendered inside each thumbnail button. Receives the zero-based slide index and whether the slide is active. Only available in `thumbnails` mode. Default: the slide number.
+- `maxDots`: maximum number of visible dots (positive integer). The current page stays visible. Only available in `dots` mode. Default: all pages.
+- `thumbnail`: snippet rendered inside each thumbnail button. Receives the zero-based slide index and whether it is the current slide. Only available in `thumbnails` mode. Default: the slide number.
 - `separator`: text between the current slide number and the total. Only available in `counter` mode. Default: `/` with a space on either side.
 
 ### Usage
 ```svelte
 	<Carousel.Pagination mode="thumbnails">
-		{#snippet thumbnail(index, isActive)}
-			<img src={slides[index].imgSrc} alt="" class:active={isActive} />
+		{#snippet thumbnail(index, isCurrent)}
+			<img src={slides[index].imgSrc} alt="" class:current={isCurrent} />
 		{/snippet}
 	</Carousel.Pagination>
 ```
@@ -40,22 +40,20 @@ Shows the current position within `<Carousel.Root>`. Dots and thumbnails also le
 	const rootState = getCarouselRootState();
 
 	const classes = $derived(['ssc-pagination', restProps.class]);
-	const slideCount = $derived(rootState.slides.length);
-	const pageCount = $derived(slideCount ? rootState.lastNavigableIndex + 1 : 0);
-	const currentPage = $derived(Math.min(rootState.activeIndex + 1, pageCount));
+	const { slideCount, pageCount, currentPage } = $derived(rootState);
 	const isThumbnails = $derived(mode === 'thumbnails');
 	const { start, end } = $derived(
 		isThumbnails
 			? { start: 0, end: slideCount }
-			: getDotRange(pageCount, rootState.activeIndex, maxDots, rootState.navigationDirection)
+			: getDotRange(pageCount, rootState.currentSlideIndex, maxDots, rootState.direction)
 	);
 	const isCapped = $derived(mode === 'dots' && end - start < pageCount);
 	const items = $derived(rootState.slides.slice(start, end));
 	let focusedId = $state<string | null>(null);
-	const tabStopId = $derived(focusedId ?? rootState.slides[rootState.activeIndex]?.id);
+	const tabStopId = $derived(focusedId ?? rootState.currentSlide?.id);
 
 	function handleClick(e: MouseEvent, target: number) {
-		if (target === rootState.activeIndex) return;
+		if (target === rootState.currentSlideIndex) return;
 		rootState.goTo(target);
 		dispatch(ref!, 'snapstart', { deviceType: getClickDeviceType(e) });
 	}
@@ -63,7 +61,7 @@ Shows the current position within `<Carousel.Root>`. Dots and thumbnails also le
 	function handleKeyDown(e: KeyboardEvent) {
 		if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
 
-		const { activeIndex, lastNavigableIndex, isRTL } = rootState;
+		const { currentSlideIndex, lastNavigableIndex, isRTL } = rootState;
 		if (e.key === (isRTL ? 'ArrowRight' : 'ArrowLeft')) rootState.goToPrev();
 		else if (e.key === (isRTL ? 'ArrowLeft' : 'ArrowRight')) rootState.goToNext();
 		else if (e.key === 'Home') rootState.goTo(0);
@@ -71,12 +69,12 @@ Shows the current position within `<Carousel.Root>`. Dots and thumbnails also le
 		else return;
 
 		e.preventDefault();
-		if (activeIndex === rootState.activeIndex) return;
+		if (currentSlideIndex === rootState.currentSlideIndex) return;
 		dispatch(ref!, 'snapstart', { deviceType: 'keyboard' });
-		focusActiveButton();
+		focusCurrentButton();
 	}
 
-	async function focusActiveButton() {
+	async function focusCurrentButton() {
 		// A capped row may need to render the new dot while the old one transitions out.
 		focusedId = null;
 		await tick();
@@ -87,7 +85,7 @@ Shows the current position within `<Carousel.Root>`. Dots and thumbnails also le
 	// Resizing the track or removing slides can also remove the focused button.
 	$effect(() => {
 		if (focusedId === null || items.some(({ id }) => id === focusedId)) return;
-		focusActiveButton();
+		focusCurrentButton();
 	});
 
 	function dotDuration() {
@@ -113,18 +111,18 @@ Shows the current position within `<Carousel.Root>`. Dots and thumbnails also le
 		if (!isThumbnails || !ref || !slideCount) return;
 		void rootState.isRTL;
 		const strip = ref;
-		const active = strip.children[rootState.activeIndex];
-		if (!(active instanceof HTMLElement)) return;
+		const current = strip.children[rootState.currentSlideIndex];
+		if (!(current instanceof HTMLElement)) return;
 
 		// Scroll only the strip, so autoplay never moves the surrounding page.
 		const observer = new ResizeObserver(() => {
-			const start = active.offsetLeft;
-			const end = start + active.offsetWidth - strip.clientWidth;
+			const start = current.offsetLeft;
+			const end = start + current.offsetWidth - strip.clientWidth;
 			// Always retarget an in-flight scroll, even if the new item is already visible.
 			strip.scrollTo({ left: Math.min(start, Math.max(strip.scrollLeft, end)) });
 		});
 		observer.observe(strip);
-		observer.observe(active);
+		observer.observe(current);
 		return () => observer.disconnect();
 	});
 </script>
@@ -142,7 +140,7 @@ Shows the current position within `<Carousel.Root>`. Dots and thumbnails also le
 		{#each items as { id }, offset (id)}
 			{@const index = start + offset}
 			{@const target = Math.min(index, rootState.lastNavigableIndex)}
-			{@const isActive = index === rootState.activeIndex}
+			{@const isCurrent = index === rootState.currentSlideIndex}
 			<li
 				style:grid-column={isCapped ? offset + 1 : undefined}
 				role="presentation"
@@ -151,11 +149,11 @@ Shows the current position within `<Carousel.Root>`. Dots and thumbnails also le
 				<button
 					type="button"
 					class={isThumbnails ? 'ssc-pagination__thumbnail' : 'ssc-pagination__dot'}
-					data-is-active={isActive}
+					data-is-current={isCurrent}
 					data-edge-depth={isThumbnails ? undefined : getDotEdgeDepth(index, start, end, pageCount)}
 					tabindex={id === tabStopId ? 0 : -1}
-					aria-current={isActive ? 'true' : undefined}
-					aria-disabled={target === rootState.activeIndex}
+					aria-current={isCurrent ? 'true' : undefined}
+					aria-disabled={target === rootState.currentSlideIndex}
 					aria-label="Go to slide {index + 1}"
 					onclick={(e) => handleClick(e, target)}
 					onkeydown={handleKeyDown}
@@ -167,7 +165,7 @@ Shows the current position within `<Carousel.Root>`. Dots and thumbnails also le
 				>
 					{#if isThumbnails}
 						{#if thumbnail}
-							{@render thumbnail(index, isActive)}
+							{@render thumbnail(index, isCurrent)}
 						{:else}
 							{index + 1}
 						{/if}
@@ -178,7 +176,7 @@ Shows the current position within `<Carousel.Root>`. Dots and thumbnails also le
 	</ul>
 {:else if mode === 'counter' && slideCount}
 	<div bind:this={ref} class={classes} data-mode={mode} role="group" aria-label="Slide counter">
-		{rootState.activeIndex + 1}
+		{rootState.currentSlideIndex + 1}
 		{separator}
 		{slideCount}
 	</div>
@@ -197,7 +195,7 @@ Shows the current position within `<Carousel.Root>`. Dots and thumbnails also le
 		<div
 			class="ssc-pagination__fill"
 			style:scale={rootState.isRTL ? '-1 1' : undefined}
-			style:transform="translate3d({(currentPage / pageCount - 1) * 100}%, 0, 0)"
+			style:transform="translate3d({(rootState.progress - 1) * 100}%, 0, 0)"
 		></div>
 	</div>
 {/if}

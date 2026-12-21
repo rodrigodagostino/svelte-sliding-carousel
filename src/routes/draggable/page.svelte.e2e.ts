@@ -25,11 +25,14 @@ test.describe('Carousel - Draggable', () => {
 		await expect(dot(page, 1)).toHaveAttribute('aria-current', 'true');
 		await move(0.15);
 		await expect(dot(page, 2)).toHaveAttribute('aria-current', 'true');
+		await expect(slide(page, 2)).toHaveAttribute('aria-current', 'true');
 		await expect(page.getByRole('status')).toBeEmpty();
 
 		await page.evaluate(() => window.dispatchEvent(new Event('blur')));
 		await page.mouse.up();
 		await expectSettled(page, 1);
+		await expect(slide(page, 1)).toHaveAttribute('aria-current', 'true');
+		await expect(slide(page, 2)).not.toHaveAttribute('aria-current');
 		await expectAligned(page, 1);
 		await expect(page.getByRole('status')).toBeEmpty();
 	});
@@ -71,14 +74,14 @@ test.describe('Carousel - Draggable', () => {
 				touchPoints: [{ x: end, y: middle }],
 			});
 			await expect(page.locator('.ssc-track')).toHaveAttribute('data-motion-state', 'dragging');
-			await expect(slide(page, 1)).toHaveAttribute('data-is-active', 'true');
+			await expect(slide(page, 1)).toHaveAttribute('data-is-current', 'true');
 			await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
 			await session.detach();
 		} else {
 			await page.mouse.move(start, middle);
 			await page.mouse.down();
 			await page.mouse.move(end, middle, { steps: 8 });
-			await expect(slide(page, 1)).toHaveAttribute('data-is-active', 'true');
+			await expect(slide(page, 1)).toHaveAttribute('data-is-current', 'true');
 			await page.mouse.up();
 		}
 		await expectSettled(page, 2);

@@ -1,8 +1,25 @@
 import { test, expect } from '@playwright/test';
-import { dot, expectAligned, expectSettled, openCarouselPage } from '../test-helpers.js';
+import { dot, expectAligned, expectSettled, openCarouselPage, slide } from '../test-helpers.js';
 
 test.describe('Carousel - Multiple slides per view', () => {
 	test.beforeEach(async ({ page }) => openCarouselPage(page, '/multiple-slides-per-view'));
+
+	test('marks one slide and one pagination button as current', async ({ page }) => {
+		async function expectCurrent(number: number) {
+			await expectSettled(page, number);
+			await expect(page.locator('.ssc-slide[aria-current]')).toHaveCount(1);
+			await expect(slide(page, number)).toHaveAttribute('aria-current', 'true');
+			await expect(page.locator('.ssc-pagination button[aria-current]')).toHaveCount(1);
+			await expect(dot(page, number)).toHaveAttribute('data-is-current', 'true');
+			await expect(dot(page, number)).toHaveAttribute('aria-current', 'true');
+		}
+
+		await expectCurrent(1);
+		await dot(page, 1).press('ArrowRight');
+		await expectCurrent(2);
+		await expect(slide(page, 1)).toHaveAttribute('data-is-current', 'false');
+		await expect(dot(page, 1)).toHaveAttribute('data-is-current', 'false');
+	});
 
 	test('should clamp the last page when more slides fit and keep the track aligned on resize', async ({
 		page,

@@ -5,17 +5,17 @@ type Event = {
 	root: HTMLDivElement;
 	/** The track element. */
 	track: HTMLDivElement;
-	/** The active slide, including previews when `updateActiveIndex` is `'drag'`. */
-	activeSlide: HTMLLIElement;
-	/** The id of the active slide. */
-	activeSlideId: string;
-	/** The zero-based index of the active slide. */
-	activeSlideIndex: number;
-	/** The previously active slide, or `null` before the first change. */
+	/** The current slide, including previews when `updateCurrentSlideIndex` is `'drag'`. */
+	currentSlide: HTMLLIElement;
+	/** The id of the current slide. */
+	currentSlideId: string;
+	/** The zero-based index of the current slide. */
+	currentSlideIndex: number;
+	/** The previous slide, or `null` before the first change. */
 	previousSlide: HTMLLIElement | null;
-	/** The id of the previously active slide, or `null` before the first change. */
+	/** The id of the previous slide, or `null` before the first change. */
 	previousSlideId: string | null;
-	/** The zero-based index of the previously active slide, or `null` before the first change. */
+	/** The zero-based index of the previous slide, or `null` before the first change. */
 	previousSlideIndex: number | null;
 };
 
@@ -50,7 +50,7 @@ export interface CarouselRootEvents {
 	ondrag: DragEvent;
 	/** Fired when the pointer releases the track or the interaction is canceled. */
 	onrelease: ReleaseEvent;
-	/** Fired whenever the active index changes, including drag previews and reversals. */
+	/** Fired whenever the current slide index changes, including drag previews and reversals. */
 	onchange: ChangeEvent;
 	/** Fired when the track settles, including a snap back to the same slide. */
 	onsnap: SnapEvent;

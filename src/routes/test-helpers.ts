@@ -22,7 +22,7 @@ export function dot(page: Page, number: number) {
 }
 
 export async function expectSettled(page: Page, number: number) {
-	await expect(slide(page, number)).toHaveAttribute('data-is-active', 'true');
+	await expect(slide(page, number)).toHaveAttribute('data-is-current', 'true');
 	await expect(page.locator('.ssc-root')).toHaveAttribute('data-motion-state', 'idle');
 	await expect(slide(page, number)).toBeInViewport();
 }

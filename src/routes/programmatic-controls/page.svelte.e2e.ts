@@ -7,7 +7,7 @@ import {
 	openCarouselPage,
 } from '../test-helpers.js';
 
-test('external controls follow the active and visible slides', async ({ page }) => {
+test('external controls follow the current and visible slides', async ({ page }) => {
 	await openCarouselPage(page, '/programmatic-controls');
 	const position = page.getByRole('combobox', { name: /Position/ });
 	const status = page.getByRole('status');

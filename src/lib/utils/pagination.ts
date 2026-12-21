@@ -1,6 +1,6 @@
 export function getDotRange(
 	pageCount: number,
-	activeIndex: number,
+	currentSlideIndex: number,
 	maxDots = pageCount,
 	direction: 'forward' | 'backward' = 'forward'
 ) {
@@ -10,7 +10,7 @@ export function getDotRange(
 	// For even limits, use the middle dot in the direction of travel.
 	const middle = (limit - 1) / 2;
 	const before = direction === 'forward' ? Math.ceil(middle) : Math.floor(middle);
-	const start = Math.max(0, Math.min(activeIndex - before, pageCount - limit));
+	const start = Math.max(0, Math.min(currentSlideIndex - before, pageCount - limit));
 	return { start, end: start + limit };
 }
 

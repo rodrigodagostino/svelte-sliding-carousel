@@ -48,19 +48,20 @@ Serves as an individual slide within `<Carousel.Track>`.
 	});
 
 	const classes = $derived(['ssc-slide', restProps.class]);
+	const isCurrent = $derived(rootState.currentSlideIndex === index);
 
 	// The total is only known once the slides have mounted.
-	const slideCount = $derived(rootState.slides.length);
+	const slideCount = $derived(rootState.slideCount);
 	const position = $derived(
 		slideCount > index ? `${index + 1} of ${slideCount}` : String(index + 1)
 	);
 
 	const styleTranslate = $derived.by(() => {
-		const { windowStart, slideOffsets, totalWidth } = rootState;
-		if (!totalWidth) return undefined;
+		const { windowStart, slideOffsets, trackWidth } = rootState;
+		if (!trackWidth) return undefined;
 
 		const offset = slideOffsets[index] ?? 0;
-		const x = Math.ceil((windowStart - offset) / totalWidth - 1e-6) * totalWidth;
+		const x = Math.ceil((windowStart - offset) / trackWidth - 1e-6) * trackWidth;
 		return x ? `${x * rootState.directionStep}px` : undefined;
 	});
 </script>
@@ -72,10 +73,11 @@ Serves as an individual slide within `<Carousel.Track>`.
 	aria-roledescription={roleDescription?.trim() || 'slide'}
 	aria-labelledby={labelledBy?.trim() || undefined}
 	aria-label={label?.trim() || position}
+	aria-current={isCurrent ? 'true' : undefined}
 	style:translate={styleTranslate}
 	data-slide-id={id}
 	data-slide-index={index}
-	data-is-active={rootState.activeIndex === index}
+	data-is-current={isCurrent}
 >
 	{@render children?.()}
 </li>

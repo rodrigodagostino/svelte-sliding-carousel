@@ -21,8 +21,8 @@ export interface DragOptions {
 	startThreshold?: number;
 	/** Fraction of the distance to the next snap point in either direction, before velocity adjustment (0–1). Default: `0.5`. */
 	snapThreshold?: number;
-	/** Updates the active slide and pagination during dragging or on release. Default: `'release'`. */
-	updateActiveIndex?: 'drag' | 'release';
+	/** Updates the current slide and pagination during dragging or on release. Default: `'release'`. */
+	updateCurrentSlideIndex?: 'drag' | 'release';
 	/** Maximum stretch beyond either edge (in pixels). Smaller values increase resistance. Set to `0` for a hard stop. Default: `120`. */
 	maxOverdrag?: number;
 	/** Multiplier for release velocity. Set to `0` for distance-only snapping. Default: `1`. */
@@ -57,7 +57,7 @@ export interface CarouselRootProps {
 		  };
 	/** Number of slides visible at once (positive integer). `'auto'` lets each slide define its own width. Default: `1`. */
 	slidesPerView?: number | 'auto';
-	/** Where the active slide snaps within the viewport. Default: `'start'`. */
+	/** Where the current slide snaps within the viewport. Default: `'start'`. */
 	align?: 'start' | 'center' | 'end';
 	/** Separation between slides (numbers as pixels, strings as any CSS length). Default: `undefined`. */
 	gap?: number;
@@ -96,7 +96,7 @@ export interface CarouselRootProps {
 	ondrag?: (event: DragEvent) => void;
 	/** Callback fired when the pointer releases the track or the interaction is canceled. Default: `undefined`. */
 	onrelease?: (event: ReleaseEvent) => void;
-	/** Callback fired whenever the active index changes, including drag previews and reversals. Default: `undefined`. */
+	/** Callback fired whenever the current slide index changes, including drag previews and reversals. Default: `undefined`. */
 	onchange?: (event: ChangeEvent) => void;
 	/** Callback fired when the track settles, including a snap back to the same slide. Default: `undefined`. */
 	onsnap?: (event: SnapEvent) => void;
@@ -150,7 +150,7 @@ export type CarouselPaginationProps = {
 	| {
 			/** Displays a dot for each navigable position. Default: `'dots'`. */
 			mode?: 'dots';
-			/** Maximum number of visible dots (positive integer). The active page stays visible. Default: all pages. */
+			/** Maximum number of visible dots (positive integer). The current page stays visible. Default: all pages. */
 			maxDots?: number;
 			thumbnail?: never;
 			separator?: never;
@@ -159,8 +159,8 @@ export type CarouselPaginationProps = {
 			/** Displays a clickable thumbnail for each slide. */
 			mode: 'thumbnails';
 			maxDots?: never;
-			/** Content to be rendered inside each thumbnail button. Receives the zero-based slide index and whether the slide is active. Default: the slide number. */
-			thumbnail?: Snippet<[index: number, isActive: boolean]>;
+			/** Content to be rendered inside each thumbnail button. Receives the zero-based slide index and whether it is the current slide. Default: the slide number. */
+			thumbnail?: Snippet<[index: number, isCurrent: boolean]>;
 			separator?: never;
 	  }
 	| {

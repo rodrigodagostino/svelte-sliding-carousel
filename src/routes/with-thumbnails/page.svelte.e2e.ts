@@ -15,6 +15,7 @@ test.describe('Carousel - Thumbnails', () => {
 		await page.getByRole('button', { name: 'Go to last slide' }).click();
 		await expectSettled(page, 12);
 		await expect(dot(page, 12)).toHaveAttribute('aria-current', 'true');
+		await expect(dot(page, 12)).toHaveAttribute('data-is-current', 'true');
 		// The strip is narrower than a thumbnail on small screens.
 		await expect(dot(page, 12)).toBeInViewport({ ratio: 0.5 });
 		await expect(dot(page, 1)).not.toBeInViewport();

@@ -23,7 +23,7 @@ describe('getDotRange', () => {
 		expect(getDotRange(10, 8, 4, 'backward')).toEqual({ start: 6, end: 10 });
 	});
 
-	it('centers the active dot for odd limits in both directions', () => {
+	it('centers the current dot for odd limits in both directions', () => {
 		expect(getDotRange(10, 5, 1)).toEqual({ start: 5, end: 6 });
 		expect(getDotRange(10, 5, 5)).toEqual({ start: 3, end: 8 });
 		expect(getDotRange(10, 5, 5, 'backward')).toEqual({ start: 3, end: 8 });

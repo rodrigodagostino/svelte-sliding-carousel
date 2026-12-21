@@ -165,6 +165,8 @@ The stylesheet gives the buttons and dots their default appearance. You control 
 
 Give the carousel a name that describes its content. Use `aria-label` or point `aria-labelledby` to a visible heading. The default role is `group`. Use `role="region"` when the carousel warrants its own landmark.
 
+Only the current slide carries `aria-current="true"`, even when several slides are visible. Dots and thumbnails mark the corresponding button with `aria-current="true"` in their own list.
+
 ### Keyboard navigation
 
 1. Press `Tab` or `Shift + Tab` to move between navigation buttons, pagination and interactive content in visible slides.
@@ -189,7 +191,7 @@ Dots and thumbnails share a single tab stop. At the ends of the track, unavailab
 
 By default, the carousel announces a message like “Slide 3 of 5” when pointer, keyboard or explicit API navigation settles on a different slide. Drag previews, autoplay, layout adjustments and API moves with `announce: false` stay silent.
 
-Use `announcements.changed` to return a custom message. It receives `deviceType` (`'pointer'`, `'keyboard'` or `'programmatic'`), `activeSlide`, `activeSlideIndex` and `slideCount`. Add one to the index when announcing the slide number.
+Use `announcements.changed` to return a custom message. It receives `deviceType` (`'pointer'`, `'keyboard'` or `'programmatic'`), `currentSlide`, `currentSlideIndex` and `slideCount`. Add one to the index when announcing the slide number.
 
 **Example in Spanish**
 
@@ -198,8 +200,8 @@ Use `announcements.changed` to return a custom message. It receives `deviceType`
 	aria-label="Destinos en Argentina"
 	aria-roledescription="carrusel"
 	announcements={{
-		changed: ({ activeSlideIndex, slideCount }) =>
-			`Diapositiva ${activeSlideIndex + 1} de ${slideCount}`,
+		changed: ({ currentSlideIndex, slideCount }) =>
+			`Diapositiva ${currentSlideIndex + 1} de ${slideCount}`,
 	}}
 >
 	<Carousel.Track>
@@ -245,7 +247,7 @@ The package follows the [Compound Component Pattern](https://www.smashingmagazin
 | `ref` `[$bindable]`    | `HTMLDivElement \| null \| undefined`          | `null`                                                        | Element or `null`                                   | Reference to the root element.                                                                       |
 | `dir`                  | `string \| undefined`                          | Inherited                                                     | `'ltr'` \| `'rtl'` \| `'auto'`                      | Reading direction. Set it explicitly for RTL during server rendering.                                |
 | `slidesPerView`        | `number \| 'auto' \| undefined`                | `1`                                                           | Positive integer or `'auto'`                        | Number of visible slides or [automatic sizing](#multiple-slides-per-view).                           |
-| `align`                | `string \| undefined`                          | `'start'`                                                     | `'start'` \| `'center'` \| `'end'`                  | Where the active slide snaps within the viewport.                                                    |
+| `align`                | `string \| undefined`                          | `'start'`                                                     | `'start'` \| `'center'` \| `'end'`                  | Where the current slide snaps within the viewport.                                                   |
 | `gap`                  | `number \| undefined`                          | `undefined`                                                   | Number ≥ `0`                                        | Space between slides in pixels. Defaults to no gap.                                                  |
 | `loop`                 | `boolean \| 'rewind' \| undefined`             | `false`                                                       | `true` \| `false` \| `'rewind'`                     | Controls [navigation past either end](#loop-and-rewind).                                             |
 | `draggable`            | `boolean \| Carousel.DragOptions \| undefined` | `true`                                                        | Boolean or [options](#dragging)                     | Enables or configures pointer dragging.                                                              |
@@ -260,7 +262,7 @@ The package follows the [Compound Component Pattern](https://www.smashingmagazin
 
 ### `<Carousel.Root>` events
 
-Pass callbacks directly to `<Carousel.Root>`. Each callback receives a single argument. Use `onchange` to follow the active index and `onsnap` to react once the track has settled.
+Pass callbacks directly to `<Carousel.Root>`. Each callback receives a single argument. Use `onchange` to follow the current slide index and `onsnap` to react once the track has settled.
 
 | Event              | Type                                      | Trigger                                                                                           | Returns                                                              |
 | ------------------ | ----------------------------------------- | ------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
@@ -268,7 +270,7 @@ Pass callbacks directly to `<Carousel.Root>`. Each callback receives a single ar
 | `ondragstart`      | `Carousel.RootEvents['ondragstart']`      | A pointer presses the draggable track, before crossing the threshold.                             | Slide details with `deviceType: 'pointer'`                           |
 | `ondrag`           | `Carousel.RootEvents['ondrag']`           | The pointer moves the track after crossing the threshold. Updates are grouped by animation frame. | Slide details with `deviceType: 'pointer'`                           |
 | `onrelease`        | `Carousel.RootEvents['onrelease']`        | The pointer is released or the interaction is canceled.                                           | Slide details with `deviceType: 'pointer'` and `isCanceled: boolean` |
-| `onchange`         | `Carousel.RootEvents['onchange']`         | The active index changes, including drag previews and reversals.                                  | Slide details                                                        |
+| `onchange`         | `Carousel.RootEvents['onchange']`         | The current slide index changes, including drag previews and reversals.                           | Slide details                                                        |
 | `onsnap`           | `Carousel.RootEvents['onsnap']`           | The track settles, including a snap back to the same slide.                                       | Slide details                                                        |
 | `onautoplaystart`  | `Carousel.RootEvents['onautoplaystart']`  | Autoplay starts.                                                                                  | Slide details                                                        |
 | `onautoplaypause`  | `Carousel.RootEvents['onautoplaypause']`  | Autoplay pauses.                                                                                  | Slide details                                                        |
@@ -283,14 +285,14 @@ Pass callbacks directly to `<Carousel.Root>`. Each callback receives a single ar
 | `deviceType`         | `'pointer' \| 'keyboard' \| 'autoplay' \| 'programmatic'` | What triggered the event. Drag and release events always use `'pointer'`. |
 | `root`               | `HTMLDivElement`                                          | Carousel root.                                                            |
 | `track`              | `HTMLDivElement`                                          | Outer track element.                                                      |
-| `activeSlide`        | `HTMLLIElement`                                           | Currently active slide.                                                   |
-| `activeSlideId`      | `string`                                                  | ID of the active slide.                                                   |
-| `activeSlideIndex`   | `number`                                                  | Zero-based index of the active slide.                                     |
-| `previousSlide`      | `HTMLLIElement \| null`                                   | Slide active before the latest index change.                              |
+| `currentSlide`       | `HTMLLIElement`                                           | Current slide element.                                                    |
+| `currentSlideId`     | `string`                                                  | ID of the current slide.                                                  |
+| `currentSlideIndex`  | `number`                                                  | Zero-based index of the current slide.                                    |
+| `previousSlide`      | `HTMLLIElement \| null`                                   | Slide before the latest index change.                                     |
 | `previousSlideId`    | `string \| null`                                          | ID of the previous slide.                                                 |
 | `previousSlideIndex` | `number \| null`                                          | Zero-based index of the previous slide.                                   |
 
-The previous slide fields start at `null`. With `updateActiveIndex: 'drag'`, the previous slide can be a preview that the track passed over during the gesture.
+The previous slide fields start at `null`. With `updateCurrentSlideIndex: 'drag'`, the previous slide can be a preview that the track passed over during the gesture.
 
 > [!NOTE]
 > A press followed by a release below the drag threshold can fire `ondragstart` and `onrelease` without `ondrag`. Moving the track and snapping back can fire `onsnap` without `onchange`.
@@ -335,13 +337,13 @@ The previous slide fields start at `null`. With `updateActiveIndex: 'drag'`, the
 
 ### `<Carousel.Pagination>` props
 
-| Prop                | Type                                                      | Default      | Possible values                                           | Description                                                                    |
-| ------------------- | --------------------------------------------------------- | ------------ | --------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| `ref` `[$bindable]` | `HTMLUListElement \| HTMLDivElement \| null \| undefined` | `null`       | Element or `null`                                         | A list for dots and thumbnails, a `<div>` for progress and counter.            |
-| `mode`              | `string \| undefined`                                     | `'dots'`     | `'dots'` \| `'thumbnails'` \| `'progress'` \| `'counter'` | Selects the [pagination mode](#pagination).                                    |
-| `maxDots`           | `number \| undefined`                                     | All pages    | Positive integer                                          | Limits visible dots while keeping the current page in view. Dots only.         |
-| `thumbnail`         | `Snippet<[number, boolean]> \| undefined`                 | Slide number | Snippet                                                   | Receives the zero-based slide index and whether it is active. Thumbnails only. |
-| `separator`         | `string \| undefined`                                     | `' / '`      | Text                                                      | Separates the current slide number and the total. Counter only.                |
+| Prop                | Type                                                      | Default      | Possible values                                           | Description                                                                     |
+| ------------------- | --------------------------------------------------------- | ------------ | --------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| `ref` `[$bindable]` | `HTMLUListElement \| HTMLDivElement \| null \| undefined` | `null`       | Element or `null`                                         | A list for dots and thumbnails, a `<div>` for progress and counter.             |
+| `mode`              | `string \| undefined`                                     | `'dots'`     | `'dots'` \| `'thumbnails'` \| `'progress'` \| `'counter'` | Selects the [pagination mode](#pagination).                                     |
+| `maxDots`           | `number \| undefined`                                     | All pages    | Positive integer                                          | Limits visible dots while keeping the current page in view. Dots only.          |
+| `thumbnail`         | `Snippet<[number, boolean]> \| undefined`                 | Slide number | Snippet                                                   | Receives the zero-based slide index and whether it is current. Thumbnails only. |
+| `separator`         | `string \| undefined`                                     | `' / '`      | Text                                                      | Separates the current slide number and the total. Counter only.                 |
 
 ### `<Carousel.Icon>` props
 
@@ -384,7 +386,7 @@ Use `bind:api` to navigate from outside the carousel and read live state. Each r
 <button type="button" disabled={!api?.canGoToNext} onclick={() => api?.goToNext()}> Next </button>
 
 {#if api?.isReady}
-	<p>Position {api.activeSlideIndex + 1} of {api.pageCount}</p>
+	<p>Page {api.currentPage} of {api.pageCount}</p>
 {/if}
 ```
 
@@ -410,7 +412,7 @@ $effect(() => {
 
 Navigation returns `true` immediately when a move is accepted. It returns `false` for an unchanged destination, a blocked direction, an invalid index, a press or drag in progress, or an unready or destroyed carousel. A new move can interrupt a transition. Use `onchange` for the index change and `onsnap` for the final settled destination, including instant moves. Both receive `deviceType: 'programmatic'` for API navigation.
 
-Pass a safe integer to `goTo`. In continuous loop mode, indices wrap. With five slides, `goTo(-1)` selects the last slide and `goTo(5)` selects the first. In all other modes, including rewind and loop fallback, indices clamp to the reachable range. With five start-aligned slides and three visible, `goTo(4)` shows indices 2–4 and `activeSlideIndex` becomes 2.
+Pass a safe integer to `goTo`. In continuous loop mode, indices wrap. With five slides, `goTo(-1)` selects the last slide and `goTo(5)` selects the first. In all other modes, including rewind and loop fallback, indices clamp to the reachable range. With five start-aligned slides and three visible, `goTo(4)` shows indices 2–4 and `currentSlideIndex` becomes 2.
 
 ### Navigation options
 
@@ -427,24 +429,35 @@ Each property of `Carousel.NavigationOptions` applies to one move. Omitted or in
 
 Read these properties in markup or `$derived` expressions to follow changes. Destructuring a value once captures a snapshot. All properties are read-only. Arrays are frozen and the HTML elements they contain are live.
 
-| Property                                    | Meaning                                                                                                             |
-| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| `isReady`                                   | The track has a positive width and measurements for its current slides.                                             |
-| `activeSlideIndex`, `previousSlideIndex`    | Current and previous zero-based indices, including drag previews when enabled. The previous index starts at `null`. |
-| `slidesCount`, `pageCount`                  | Number of registered slides and number of reachable pages, respectively.                                            |
-| `paginationProgress`                        | Current page number divided by `pageCount`, matching the progress bar. Zero until ready.                            |
-| `canGoToPrev`, `canGoToNext`                | Whether each direction is currently available.                                                                      |
-| `isLoopEnabled`, `isRewindEnabled`, `isRTL` | Whether continuous looping or rewind is available and whether the reading direction is right-to-left.               |
-| `navigationDirection`                       | `'forward'` or `'backward'`.                                                                                        |
-| `motionState`, `isDragging`                 | `'idle'`, `'drag-starting'`, `'dragging'` or `'snapping'`. The flag includes the initial press.                     |
-| `isAutoplayEnabled`                         | Whether the `autoplay` prop is enabled, including while paused or stopped.                                          |
-| `isAutoplayPersistentlyPaused`              | Whether playback needs an explicit resume after a pause action, keyboard focus or a reduced-motion preference.      |
-| `autoplayState`                             | `'playing'`, `'paused'` or `'stopped'`, including temporary pauses.                                                 |
-| `activeSlide`, `slides`                     | Active list item or `null`, and all slide elements in index order.                                                  |
-| `previousSlide`                             | Element active before the latest index change. Starts at `null` and resets to `null` when all slides are removed.   |
-| `visibleSlideIndices`                       | Indices of slides at least 1% visible within the track. Updates asynchronously.                                     |
-| `viewportWidth`, `cycleWidth`               | Viewport width and full cycle width including the trailing gap, in CSS pixels.                                      |
-| `slideSizes`, `slideOffsets`, `pageOffsets` | Slide widths, inline-start offsets and reachable snap positions in CSS pixels. Empty while unready.                 |
+| Property                      | Meaning                                                                                                          |
+| ----------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `slides`                      | All registered slide elements in index order.                                                                    |
+| `slideCount`                  | Number of registered slides, including those outside the visible track.                                          |
+| `isRTL`                       | Whether the track’s reading direction is right-to-left.                                                          |
+| `motionState`                 | Current motion phase, either `'idle'`, `'drag-starting'`, `'dragging'` or `'snapping'`.                          |
+| `direction`                   | Direction of the most recent slide index change, either `'forward'` (initial value) or `'backward'`.             |
+| `isDragging`                  | Whether a drag is in progress, including the initial press before the drag threshold.                            |
+| `trackWidth`                  | Width of the full slide sequence in CSS pixels, including the trailing gap.                                      |
+| `visibleTrackWidth`           | Width of the visible part of the track in CSS pixels.                                                            |
+| `pageOffsets`                 | Track offset of each reachable page in CSS pixels, in page order. Empty until ready.                             |
+| `slideWidths`                 | Width of each slide in CSS pixels, in slide index order. Empty until ready.                                      |
+| `slideOffsets`                | Inline-start offset of each slide in CSS pixels, in slide index order. Empty until ready.                        |
+| `visibleSlideIndexes`         | Indices of slides at least 1% visible within the track. Updates asynchronously.                                  |
+| `isReady`                     | The track has a positive width and measurements for its current slides.                                          |
+| `currentSlide`                | The current slide element, or `null` when there are no slides.                                                   |
+| `currentSlideIndex`           | Zero-based index of the current slide, including drag previews when enabled.                                     |
+| `previousSlide`               | Slide element before the latest index change. Starts at `null` and resets to `null` when all slides are removed. |
+| `previousSlideIndex`          | Zero-based index of the previous slide, or `null` before the first change.                                       |
+| `canGoToPrev`                 | Whether the carousel can move to the previous page.                                                              |
+| `canGoToNext`                 | Whether the carousel can move to the next page.                                                                  |
+| `isLoopEnabled`               | Whether continuous looping is configured and the measured layout supports it.                                    |
+| `isRewindEnabled`             | Whether rewind is configured and at least two pages are reachable.                                               |
+| `pageCount`                   | Number of reachable pages. This can be less than `slideCount` when multiple slides fit.                          |
+| `currentPage`                 | One-based page number, or zero until the carousel is ready.                                                      |
+| `progress`                    | `currentPage` divided by `pageCount`, matching the progress bar. Zero until ready.                               |
+| `autoplayState`               | `'playing'`, `'paused'` or `'stopped'`, including temporary pauses.                                              |
+| `isAutoplayEnabled`           | Whether the `autoplay` prop is enabled, including while paused or stopped.                                       |
+| `isAutoplayPausedUntilResume` | Whether playback needs an explicit resume after a pause action, keyboard focus or a reduced-motion preference.   |
 
 ---
 
@@ -471,11 +484,11 @@ Use `slidesPerView={3}` to divide the available width equally among three slides
 
 A **page** is a position where the track can stop. With five slides, three per view, start alignment and looping off, there are three pages.
 
-| Page | Visible slides              | Active slide |
-| ---- | --------------------------- | ------------ |
-| 1    | Salta, Córdoba, Mendoza     | Salta        |
-| 2    | Córdoba, Mendoza, Ushuaia   | Córdoba      |
-| 3    | Mendoza, Ushuaia, Bariloche | Mendoza      |
+| Page | Visible slides              | Current slide |
+| ---- | --------------------------- | ------------- |
+| 1    | Salta, Córdoba, Mendoza     | Salta         |
+| 2    | Córdoba, Mendoza, Ushuaia   | Córdoba       |
+| 3    | Mendoza, Ushuaia, Bariloche | Mendoza       |
 
 On the last page, `<Carousel.ButtonLast>` has reached its destination. The progress bar is full and the counter reads `3 / 5`. Use `align="center"` or `align="end"` to let every slide reach the chosen alignment, leaving space at the edges when needed.
 
@@ -519,20 +532,20 @@ If there isn’t enough room, the track stops at its ends. Use `loop="rewind"` f
 
 Dragging is enabled by default. Set `draggable={false}` to keep the buttons and pagination available while disabling drag gestures. Pass an object to customize individual options.
 
-| Option                | Type     | Default     | Possible values         | Description                                                                                          |
-| --------------------- | -------- | ----------- | ----------------------- | ---------------------------------------------------------------------------------------------------- |
-| `startThreshold`      | `number` | `4`         | Number ≥ `0`            | Horizontal movement in pixels before dragging starts.                                                |
-| `snapThreshold`       | `number` | `0.5`       | `0` to `1`              | Fraction of the distance to the adjacent position needed to advance, before accounting for velocity. |
-| `updateActiveIndex`   | `string` | `'release'` | `'drag'` \| `'release'` | Updates the active slide and pagination during the gesture or on release.                            |
-| `maxOverdrag`         | `number` | `120`       | Number ≥ `0`            | Maximum stretch past an edge in pixels. Set to `0` for a hard stop.                                  |
-| `velocitySensitivity` | `number` | `1`         | Number ≥ `0`            | Multiplier for release velocity. Set to `0` to use distance alone.                                   |
+| Option                    | Type     | Default     | Possible values         | Description                                                                                          |
+| ------------------------- | -------- | ----------- | ----------------------- | ---------------------------------------------------------------------------------------------------- |
+| `startThreshold`          | `number` | `4`         | Number ≥ `0`            | Horizontal movement in pixels before dragging starts.                                                |
+| `snapThreshold`           | `number` | `0.5`       | `0` to `1`              | Fraction of the distance to the adjacent position needed to advance, before accounting for velocity. |
+| `updateCurrentSlideIndex` | `string` | `'release'` | `'drag'` \| `'release'` | Updates the current slide and pagination during the gesture or on release.                           |
+| `maxOverdrag`             | `number` | `120`       | Number ≥ `0`            | Maximum stretch past an edge in pixels. Set to `0` for a hard stop.                                  |
+| `velocitySensitivity`     | `number` | `1`         | Number ≥ `0`            | Multiplier for release velocity. Set to `0` to use distance alone.                                   |
 
-For example, preview the active slide as the pointer moves and advance after covering a quarter of the distance, regardless of release speed.
+For example, preview the current slide as the pointer moves and advance after covering a quarter of the distance, regardless of release speed.
 
 ```svelte
 <Carousel.Root
 	aria-label="Destinations"
-	draggable={{ updateActiveIndex: 'drag', snapThreshold: 0.25, velocitySensitivity: 0 }}
+	draggable={{ updateCurrentSlideIndex: 'drag', snapThreshold: 0.25, velocitySensitivity: 0 }}
 >
 	<Carousel.Track>
 		{#each slides as { id, title }, index (id)}
@@ -580,7 +593,7 @@ Set `autoplay` to advance every four seconds or pass an object to change the def
 
 <Carousel.Root bind:api aria-label="Destinations" loop="rewind" autoplay={{ delay: 6000 }}>
 	{#if api?.isAutoplayEnabled && api.pageCount > 1}
-		{@const paused = api.isAutoplayPersistentlyPaused || api.autoplayState === 'stopped'}
+		{@const paused = api.isAutoplayPausedUntilResume || api.autoplayState === 'stopped'}
 		<button type="button" onclick={paused ? api.resumeAutoplay : api.pauseAutoplay}>
 			{paused ? 'Resume autoplay' : 'Pause autoplay'}
 		</button>
@@ -598,7 +611,7 @@ Set `autoplay` to advance every four seconds or pass an object to change the def
 </Carousel.Root>
 ```
 
-Use `isAutoplayPersistentlyPaused` to keep the button labeled **Pause** during temporary pauses from hovering, dragging or hiding the page. Show **Resume** when playback stops at the last position. Resuming at the end of a non-looping track starts again at the first slide.
+Use `isAutoplayPausedUntilResume` to keep the button labeled **Pause** during temporary pauses from hovering, dragging or hiding the page. Show **Resume** when playback stops at the last position. Resuming at the end of a non-looping track starts again at the first slide.
 
 Passing the methods directly to `onclick` forwards the `MouseEvent` and preserves pointer or keyboard attribution in autoplay callbacks. Calling either method without an event uses `'programmatic'`.
 
@@ -608,12 +621,12 @@ Passing the methods directly to `onclick` forwards the `MouseEvent` and preserve
 
 Choose a mode based on what you want to show. Dots and progress count **pages**. Thumbnails and the counter count **slides**. These totals can differ with [multiple slides per view](#multiple-slides-per-view).
 
-| Mode         | Interaction                                                                                                                                 | Live demo                                                                 |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
-| `dots`       | Select a page. Limit the visible dots with `maxDots`. The default styles shrink dots near hidden pages.                                     | [Maximum dots](https://svelte-sliding-carousel.netlify.app/maximum-dots)  |
-| `thumbnails` | Select a slide. The strip scrolls to keep the active thumbnail visible. Slides beyond the last navigable index share the final destination. | [Thumbnails](https://svelte-sliding-carousel.netlify.app/with-thumbnails) |
-| `progress`   | Show how far the carousel has advanced through its pages.                                                                                   | [Progress](https://svelte-sliding-carousel.netlify.app/with-progress)     |
-| `counter`    | Show the active slide number and total slide count.                                                                                         | [Counter](https://svelte-sliding-carousel.netlify.app/with-counter)       |
+| Mode         | Interaction                                                                                                                                  | Live demo                                                                 |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| `dots`       | Select a page. Limit the visible dots with `maxDots`. The default styles shrink dots near hidden pages.                                      | [Maximum dots](https://svelte-sliding-carousel.netlify.app/maximum-dots)  |
+| `thumbnails` | Select a slide. The strip scrolls to keep the current thumbnail visible. Slides beyond the last navigable index share the final destination. | [Thumbnails](https://svelte-sliding-carousel.netlify.app/with-thumbnails) |
+| `progress`   | Show how far the carousel has advanced through its pages.                                                                                    | [Progress](https://svelte-sliding-carousel.netlify.app/with-progress)     |
+| `counter`    | Show the current slide number and total slide count.                                                                                         | [Counter](https://svelte-sliding-carousel.netlify.app/with-counter)       |
 
 Use any of these inside `<Carousel.Root>`, alongside the track. The `thumbnail` snippet below uses a destination name. For a photo gallery, replace the span with an image.
 
@@ -621,8 +634,8 @@ Use any of these inside `<Carousel.Root>`, alongside the track. The `thumbnail` 
 <Carousel.Pagination maxDots={3} />
 
 <Carousel.Pagination mode="thumbnails">
-	{#snippet thumbnail(index, isActive)}
-		<span class:active={isActive}>{slides[index].title}</span>
+	{#snippet thumbnail(index, isCurrent)}
+		<span class:current={isCurrent}>{slides[index].title}</span>
 	{/snippet}
 </Carousel.Pagination>
 
@@ -661,7 +674,7 @@ Use `Carousel.RootEvents['onsnap']` for the callback argument and `Carousel.Root
 	const draggable: Carousel.DragOptions = { maxOverdrag: 0 };
 
 	function handleSnap(event: Carousel.RootEvents['onsnap']) {
-		console.log(event.activeSlideId, event.deviceType);
+		console.log(event.currentSlideId, event.deviceType);
 	}
 
 	const options: Carousel.RootProps = {
@@ -694,7 +707,7 @@ The components include the layout and motion styles needed to slide. Import the 
 </script>
 ```
 
-When writing your own theme, give the dots a visible shape and distinguish the active page. The navigation wrapper in the [starter example](#use-it) belongs to the example, so you can place the buttons and pagination anywhere inside the root.
+When writing your own theme, give the dots a visible shape and distinguish the current page. The navigation wrapper in the [starter example](#use-it) belongs to the example, so you can place the buttons and pagination anywhere inside the root.
 
 ### Selectors
 
@@ -716,7 +729,7 @@ When writing your own theme, give the dots a visible shape and distinguish the a
 | `.ssc-slide`                                   | Individual slide.                                                                           |
 | `.ssc-slide[data-slide-id="salta"]`            | Slide with the ID `salta`.                                                                  |
 | `.ssc-slide[data-slide-index="0"]`             | First slide.                                                                                |
-| `.ssc-slide[data-is-active="true"]`            | Active slide. Other visible slides can be inactive.                                         |
+| `.ssc-slide[data-is-current="true"]`           | Current slide. Also carries `aria-current="true"`.                                          |
 | `.ssc-slide[inert]`                            | Offscreen slide.                                                                            |
 | `.ssc-button-first`                            | First button.                                                                               |
 | `.ssc-button-prev`                             | Previous button.                                                                            |
@@ -730,7 +743,7 @@ When writing your own theme, give the dots a visible shape and distinguish the a
 | `.ssc-pagination__dot[data-edge-depth="1"]`    | Dot next to a hidden page. The depth increases with distance from the closest hidden page.  |
 | `.ssc-pagination[data-mode="thumbnails"]`      | Scrollable thumbnail list.                                                                  |
 | `.ssc-pagination__thumbnail`                   | Individual thumbnail button.                                                                |
-| `.ssc-pagination [data-is-active="true"]`      | Active dot or thumbnail. Also carries `aria-current="true"`.                                |
+| `.ssc-pagination [data-is-current="true"]`     | Current dot or thumbnail. Also carries `aria-current="true"`.                               |
 | `.ssc-pagination[data-mode="progress"]`        | Progress bar.                                                                               |
 | `.ssc-pagination__fill`                        | Filled part of the progress bar. Uses `currentColor`.                                       |
 | `.ssc-pagination[data-mode="counter"]`         | Slide counter.                                                                              |
@@ -738,10 +751,10 @@ When writing your own theme, give the dots a visible shape and distinguish the a
 | `.ssc-announcement`                            | Visually hidden live region for screen reader announcements.                                |
 
 > [!TIP]
-> Combine selectors to target a specific interaction. For example, highlight the active title while dragging with `updateActiveIndex: 'drag'`. Put this rule in a global stylesheet.
+> Combine selectors to target a specific interaction. For example, highlight the current title while dragging with `updateCurrentSlideIndex: 'drag'`. Put this rule in a global stylesheet.
 >
 > ```css
-> .ssc-root[data-motion-state='dragging'] .ssc-slide[data-is-active='true'] h2 {
+> .ssc-root[data-motion-state='dragging'] .ssc-slide[data-is-current='true'] h2 {
 > 	text-decoration: underline;
 > }
 > ```

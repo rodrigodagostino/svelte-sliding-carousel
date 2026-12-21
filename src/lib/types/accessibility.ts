@@ -2,9 +2,9 @@ type ChangedAnnouncementContext = {
 	/** The input that triggered navigation. */
 	deviceType: 'pointer' | 'keyboard' | 'programmatic';
 	/** The slide where navigation settled. */
-	activeSlide: HTMLLIElement;
-	/** The zero-based index of the active slide. */
-	activeSlideIndex: number;
+	currentSlide: HTMLLIElement;
+	/** The zero-based index of the current slide. */
+	currentSlideIndex: number;
 	/** The total number of slides. */
 	slideCount: number;
 };

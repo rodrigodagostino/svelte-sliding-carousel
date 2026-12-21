@@ -36,7 +36,7 @@ Serves as a button that moves the track to the last navigable position within `<
 	const classes = $derived(['ssc-button-last', restProps.class]);
 
 	const isDisabled = $derived(
-		rootState.activeIndex === rootState.lastNavigableIndex || !!restProps.disabled
+		rootState.currentSlideIndex === rootState.lastNavigableIndex || !!restProps.disabled
 	);
 
 	function handleClick(e: MouseEvent & { currentTarget: HTMLButtonElement }) {

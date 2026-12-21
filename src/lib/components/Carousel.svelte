@@ -11,7 +11,7 @@ Serves as the primary container. Coordinates the track, slides, navigation butto
 - `draggable`: enables dragging with a mouse, touch or pen. Pass an object to customize the following options. Default: `true`.
   - `startThreshold`: horizontal distance needed to start dragging (in pixels). Default: `4`.
   - `snapThreshold`: fraction of the distance to the next snap point needed to advance, before accounting for release velocity (0–1). Default: `0.5`.
-  - `updateActiveIndex`: updates the active slide and pagination during the drag (`drag`) or on release (`release`). Default: `release`.
+  - `updateCurrentSlideIndex`: updates the current slide and pagination during the drag (`drag`) or on release (`release`). Default: `release`.
   - `maxOverdrag`: maximum distance the track can stretch past either end (in pixels). Set to `0` for a hard stop. Default: `120`.
   - `velocitySensitivity`: multiplier for release velocity. Set to `0` to snap based on distance alone. Default: `1`.
 - `autoplay`: advances slides automatically. Use `bind:api` to provide pause and resume controls. Starts paused when the user prefers reduced motion. Pass an object to customize the following options. Default: `false`.
@@ -21,7 +21,7 @@ Serves as the primary container. Coordinates the track, slides, navigation butto
   - `pauseOnVisibilityChange`: pauses while the page is hidden. Default: `true`.
   - `stopOnLastSlide`: stops autoplay when it reaches the last slide. Default: `false`.
 - `slidesPerView`: number of visible slides (positive integer). Use `auto` to let each slide define its own width. Default: `1`.
-- `align`: where the active slide snaps within the viewport (`start`, `center` or `end`). Default: `start`.
+- `align`: where the current slide snaps within the viewport (`start`, `center` or `end`). Default: `start`.
 - `gap`: separation between slides (in pixels). Default: `undefined` (no gap).
 - `transition`: controls the animation when the track moves to a new position. Each omitted field uses its own default.
   - `duration`: time the track takes to reach its destination (in milliseconds). Set to `0` to disable the animation. Default: `520`.
@@ -38,7 +38,7 @@ Serves as the primary container. Coordinates the track, slides, navigation butto
 - `ondragstart`: a pointer presses the draggable track, before reaching the drag threshold.
 - `ondrag`: the pointer moves the track after reaching the drag threshold.
 - `onrelease`: the pointer releases the track or the interaction is canceled.
-- `onchange`: the active index changes, including previews and reversals during a drag.
+- `onchange`: the current slide index changes, including previews and reversals during a drag.
 - `onsnap`: the track settles, even when it snaps back to the same slide.
 - `onautoplaystart`: autoplay starts.
 - `onautoplaypause`: autoplay pauses.
@@ -138,8 +138,8 @@ Serves as the primary container. Coordinates the track, slides, navigation butto
 	let pointerSession: AbortController | null = null;
 	let pointerMoveRafId: number | null = null;
 	let cancelDrag: (() => void) | undefined;
-	let activeSlide: HTMLLIElement | undefined;
-	let activeSlideIndex = 0;
+	let currentSlide: HTMLLIElement | null = null;
+	let currentSlideIndex = 0;
 	let settledSlideIndex = 0;
 	let previousSlideId: string | null = null;
 	let autoplayDeviceType: ChangeEvent['deviceType'] = 'programmatic';
@@ -205,17 +205,18 @@ Serves as the primary container. Coordinates the track, slides, navigation butto
 		};
 	});
 
-	// Slide registration and removal can also change the active index.
+	// Slide registration and removal can also change the current slide index.
 	$effect(() => {
-		const { activeIndex, slides } = rootState;
-		const slide = slides[activeIndex];
-		if (slide !== activeSlide || activeIndex !== activeSlideIndex)
+		if (
+			rootState.currentSlide !== currentSlide ||
+			rootState.currentSlideIndex !== currentSlideIndex
+		)
 			untrack(() => handleSnapStart('programmatic'));
 	});
 
-	// The total can change without moving the active slide.
+	// The total can change without moving the current slide.
 	$effect(() => {
-		void rootState.slides.length;
+		void rootState.slideCount;
 		announcement = '';
 	});
 
@@ -226,7 +227,7 @@ Serves as the primary container. Coordinates the track, slides, navigation butto
 
 	$effect(() => {
 		if (!isAutoplayEnabled) {
-			rootState.isPausedByUser = false;
+			rootState.isAutoplayPausedUntilResume = false;
 			return;
 		}
 
@@ -241,7 +242,7 @@ Serves as the primary container. Coordinates the track, slides, navigation butto
 	});
 
 	$effect(() => {
-		if (!rootState.isLooping && rootState.committedIndex > rootState.lastIndex) {
+		if (!rootState.isLoopEnabled && rootState.committedIndex > rootState.lastIndex) {
 			untrack(() => {
 				rootState.goTo(rootState.lastIndex);
 				handleSnapStart('programmatic');
@@ -256,18 +257,18 @@ Serves as the primary container. Coordinates the track, slides, navigation butto
 
 		const wasPaused = autoplayState === 'paused';
 		autoplayState = next;
-		if (!rootState.track || !activeSlide) return;
+		if (!rootState.track || !currentSlide) return;
 
 		const event = {
 			deviceType: autoplayDeviceType,
 			root: ref!,
 			track: rootState.track,
-			activeSlide,
-			activeSlideId: activeSlide.id,
-			activeSlideIndex,
+			currentSlide,
+			currentSlideId: currentSlide.id,
+			currentSlideIndex,
 			previousSlide: rootState.previousSlide,
 			previousSlideId,
-			previousSlideIndex: rootState.previousIndex,
+			previousSlideIndex: rootState.previousSlideIndex,
 		};
 		untrack(() => {
 			if (next === 'stopped') onautoplaystop?.(event);
@@ -278,15 +279,15 @@ Serves as the primary container. Coordinates the track, slides, navigation butto
 	});
 
 	$effect(() => {
-		const position = rootState.activeAbsoluteIndex;
+		const position = rootState.currentAbsoluteIndex;
 		const { autoplay } = rootState.props;
 		if (!rootState.isPlaying || typeof autoplay !== 'object') return;
 
 		const timeout = setTimeout(() => {
-			if (rootState.activeAbsoluteIndex !== position) return;
+			if (rootState.currentAbsoluteIndex !== position) return;
 			rootState.goToNext();
 			handleSnapStart('autoplay');
-			if (autoplay.stopOnLastSlide && rootState.activeIndex === rootState.lastIndex)
+			if (autoplay.stopOnLastSlide && rootState.currentSlideIndex === rootState.lastIndex)
 				rootState.isStopped = true;
 		}, autoplay.delay);
 
@@ -331,7 +332,7 @@ Serves as the primary container. Coordinates the track, slides, navigation butto
 			!rootState.isDraggable ||
 			!track ||
 			!trackInner ||
-			!activeSlide ||
+			!currentSlide ||
 			cancelDrag ||
 			!e.isPrimary ||
 			e.button !== 0 ||
@@ -360,14 +361,14 @@ Serves as the primary container. Coordinates the track, slides, navigation butto
 		rootState.transitionOverride = undefined;
 		autoplayDeviceType = 'pointer';
 		target.setPointerCapture(pointerId);
-		const { cycleOffset, snapOffsets, isLooping, totalWidth, directionStep } = rootState;
+		const { trackOffset, pageOffsets, isLoopEnabled, trackWidth, directionStep } = rootState;
 		const options = resolveDragOptions(rootState.props.draggable);
 		const position = readPosition(trackInner, directionStep);
-		const min = snapOffsets[0];
-		const max = snapOffsets.at(-1)!;
-		const origin = isLooping
-			? position - cycleOffset
-			: removeResistance(position - cycleOffset, min, max, options.maxOverdrag);
+		const min = pageOffsets[0];
+		const max = pageOffsets.at(-1)!;
+		const origin = isLoopEnabled
+			? position - trackOffset
+			: removeResistance(position - trackOffset, min, max, options.maxOverdrag);
 		const velocity = createVelocityTracker(e);
 		rootState.trackPosition = position;
 		rootState.motionState = 'drag-starting';
@@ -386,21 +387,21 @@ Serves as the primary container. Coordinates the track, slides, navigation butto
 			deviceType: 'pointer',
 			root: ref!,
 			track,
-			activeSlide,
-			activeSlideId: activeSlide.id,
-			activeSlideIndex,
+			currentSlide,
+			currentSlideId: currentSlide.id,
+			currentSlideIndex,
 			previousSlide: rootState.previousSlide,
 			previousSlideId,
-			previousSlideIndex: rootState.previousIndex,
+			previousSlideIndex: rootState.previousSlideIndex,
 		});
 
 		function dragIndex(position: number, speed: number) {
 			return getDragIndex(
 				position,
 				speed,
-				snapOffsets,
-				isLooping ? totalWidth : 0,
-				rootState.isRewinding ? rootState.committedIndex : undefined,
+				pageOffsets,
+				isLoopEnabled ? trackWidth : 0,
+				rootState.isRewindEnabled ? rootState.committedIndex : undefined,
 				options,
 				origin
 			);
@@ -425,12 +426,12 @@ Serves as the primary container. Coordinates the track, slides, navigation butto
 
 		function updateDrag() {
 			pointerMoveRafId = null;
-			if (rootState.motionState !== 'dragging' || !activeSlide) return;
+			if (rootState.motionState !== 'dragging' || !currentSlide) return;
 
 			const raw = origin + distance;
 			rootState.trackPosition =
-				cycleOffset + (isLooping ? raw : applyResistance(raw, min, max, options.maxOverdrag));
-			if (options.updateActiveIndex === 'drag') {
+				trackOffset + (isLoopEnabled ? raw : applyResistance(raw, min, max, options.maxOverdrag));
+			if (options.updateCurrentSlideIndex === 'drag') {
 				rootState.previewDrag(dragIndex(raw, 0));
 				handleChange('pointer');
 			}
@@ -439,12 +440,12 @@ Serves as the primary container. Coordinates the track, slides, navigation butto
 				deviceType: 'pointer',
 				root: ref!,
 				track: track!,
-				activeSlide,
-				activeSlideId: activeSlide.id,
-				activeSlideIndex,
+				currentSlide,
+				currentSlideId: currentSlide.id,
+				currentSlideIndex,
 				previousSlide: rootState.previousSlide,
 				previousSlideId,
-				previousSlideIndex: rootState.previousIndex,
+				previousSlideIndex: rootState.previousSlideIndex,
 			});
 		}
 
@@ -470,17 +471,17 @@ Serves as the primary container. Coordinates the track, slides, navigation butto
 				handleSnapStart('pointer');
 			}
 
-			if (!activeSlide) return;
+			if (!currentSlide) return;
 			onrelease?.({
 				deviceType: 'pointer',
 				root: ref!,
 				track: track!,
-				activeSlide,
-				activeSlideId: activeSlide.id,
-				activeSlideIndex,
+				currentSlide,
+				currentSlideId: currentSlide.id,
+				currentSlideIndex,
 				previousSlide: rootState.previousSlide,
 				previousSlideId,
-				previousSlideIndex: rootState.previousIndex,
+				previousSlideIndex: rootState.previousSlideIndex,
 				isCanceled,
 			});
 
@@ -490,36 +491,35 @@ Serves as the primary container. Coordinates the track, slides, navigation butto
 	}
 
 	function handleChange(deviceType: ChangeEvent['deviceType']) {
-		const { slides, activeIndex, track } = rootState;
-		const slide = slides[activeIndex];
+		const { currentSlide: slide, currentSlideIndex: index, track } = rootState;
 		if (!slide) {
 			rootState.previousSlide = null;
 			previousSlideId = null;
-			rootState.previousIndex = null;
+			rootState.previousSlideIndex = null;
 		}
-		if (!slide || !activeSlide || activeSlideIndex === activeIndex) {
-			activeSlide = slide;
-			activeSlideIndex = activeIndex;
+		if (!slide || !currentSlide || currentSlideIndex === index) {
+			currentSlide = slide;
+			currentSlideIndex = index;
 			return;
 		}
 
-		rootState.previousSlide = activeSlide;
-		previousSlideId = activeSlide.id;
-		rootState.previousIndex = activeSlideIndex;
-		activeSlide = slide;
-		activeSlideIndex = activeIndex;
+		rootState.previousSlide = currentSlide;
+		previousSlideId = currentSlide.id;
+		rootState.previousSlideIndex = currentSlideIndex;
+		currentSlide = slide;
+		currentSlideIndex = index;
 		if (!track) return;
 
 		onchange?.({
 			deviceType,
 			root: ref!,
 			track,
-			activeSlide,
-			activeSlideId: activeSlide.id,
-			activeSlideIndex,
+			currentSlide,
+			currentSlideId: currentSlide.id,
+			currentSlideIndex,
 			previousSlide: rootState.previousSlide,
 			previousSlideId,
-			previousSlideIndex: rootState.previousIndex,
+			previousSlideIndex: rootState.previousSlideIndex,
 		});
 	}
 
@@ -555,34 +555,34 @@ Serves as the primary container. Coordinates the track, slides, navigation butto
 		rootState.transitionOverride = undefined;
 		finalizeSnap = null;
 		rootState.motionState = 'idle';
-		if (!rootState.track || !activeSlide) return;
+		if (!rootState.track || !currentSlide) return;
 		updateAnnouncement(deviceType, shouldAnnounce);
 		onsnap?.({
 			deviceType,
 			root: ref!,
 			track: rootState.track,
-			activeSlide,
-			activeSlideId: activeSlide.id,
-			activeSlideIndex,
+			currentSlide,
+			currentSlideId: currentSlide.id,
+			currentSlideIndex,
 			previousSlide: rootState.previousSlide,
 			previousSlideId,
-			previousSlideIndex: rootState.previousIndex,
+			previousSlideIndex: rootState.previousSlideIndex,
 		});
 	}
 
 	function updateAnnouncement(deviceType: SnapEvent['deviceType'], shouldAnnounce = false) {
 		// Drag previews and interrupted transitions can pass through several slides.
-		const { activeIndex, slides } = rootState;
-		const hasChanged = activeIndex !== settledSlideIndex;
-		settledSlideIndex = activeIndex;
+		const { currentSlideIndex, slides } = rootState;
+		const hasChanged = currentSlideIndex !== settledSlideIndex;
+		settledSlideIndex = currentSlideIndex;
 
 		if (deviceType === 'autoplay' || (deviceType === 'programmatic' && !shouldAnnounce))
 			announcement = '';
 		else if (hasChanged) {
 			announcement = announcements.changed({
 				deviceType,
-				activeSlide: slides[activeIndex],
-				activeSlideIndex: activeIndex,
+				currentSlide: slides[currentSlideIndex],
+				currentSlideIndex,
 				slideCount: slides.length,
 			});
 		}
@@ -595,12 +595,12 @@ Serves as the primary container. Coordinates the track, slides, navigation butto
 
 	function pauseAutoplay(e?: MouseEvent) {
 		autoplayDeviceType = e ? getClickDeviceType(e) : 'programmatic';
-		rootState.isPausedByUser = true;
+		rootState.isAutoplayPausedUntilResume = true;
 	}
 
 	function resumeAutoplay(e?: MouseEvent) {
 		autoplayDeviceType = e ? getClickDeviceType(e) : 'programmatic';
-		rootState.isPausedByUser = false;
+		rootState.isAutoplayPausedUntilResume = false;
 		rootState.isStopped = false;
 		// Explicitly resuming takes precedence until the next hover or focus.
 		rootState.isHovered = false;
@@ -632,10 +632,10 @@ Serves as the primary container. Coordinates the track, slides, navigation butto
 		// Pointer focus precedes a click and must not reverse the control's action.
 		const { autoplay } = rootState.props;
 		if (isKeyboardFocus && typeof autoplay === 'object' && autoplay.pauseOnFocus)
-			rootState.isPausedByUser = true;
+			rootState.isAutoplayPausedUntilResume = true;
 
 		// A partially visible slide can still have a control entirely outside the track.
-		const { track, activeIndex, slides } = rootState;
+		const { track, currentSlideIndex, slides } = rootState;
 		if (!track || rootState.isDragging) return;
 		if (target.closest('.ssc-track') !== track) return;
 
@@ -644,14 +644,14 @@ Serves as the primary container. Coordinates the track, slides, navigation butto
 		if (control.right > bounds.left && control.left < bounds.right) return;
 
 		const index = slides.findIndex((slide) => slide.contains(target));
-		if (index < 0 || index === activeIndex) return;
+		if (index < 0 || index === currentSlideIndex) return;
 		let destination = Math.min(index, rootState.lastNavigableIndex);
-		if (rootState.isLooping) {
+		if (rootState.isLoopEnabled) {
 			const isBefore = rootState.isRTL
 				? control.left >= bounds.right
 				: control.right <= bounds.left;
-			if (isBefore && index > activeIndex) destination -= slides.length;
-			if (!isBefore && index < activeIndex) destination += slides.length;
+			if (isBefore && index > currentSlideIndex) destination -= slides.length;
+			if (!isBefore && index < currentSlideIndex) destination += slides.length;
 		}
 		rootState.goTo(destination);
 		handleSnapStart('keyboard');

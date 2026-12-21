@@ -35,7 +35,7 @@ Serves as a button that moves the track to the first slide within `<Carousel.Roo
 
 	const classes = $derived(['ssc-button-first', restProps.class]);
 
-	const isDisabled = $derived(rootState.activeIndex === 0 || !!restProps.disabled);
+	const isDisabled = $derived(rootState.currentSlideIndex === 0 || !!restProps.disabled);
 
 	function handleClick(e: MouseEvent & { currentTarget: HTMLButtonElement }) {
 		if (isDisabled) return;

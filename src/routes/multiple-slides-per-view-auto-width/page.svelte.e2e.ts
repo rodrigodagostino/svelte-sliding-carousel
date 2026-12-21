@@ -6,7 +6,7 @@ test.describe('Carousel - Auto width', () => {
 		openCarouselPage(page, '/multiple-slides-per-view-auto-width')
 	);
 
-	test('should remeasure uneven slides and gaps without losing the active slide', async ({
+	test('should remeasure uneven slides and gaps without losing the current slide', async ({
 		page,
 	}) => {
 		await dot(page, 2).click();

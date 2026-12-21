@@ -20,7 +20,7 @@
 				startThreshold: 1,
 				snapThreshold: 0.25,
 				velocitySensitivity: 3,
-				updateActiveIndex: 'drag',
+				updateCurrentSlideIndex: 'drag',
 			}),
 			tip: 'Flick gently to advance. Drag slowly and watch the dots change before you let go.',
 		},
@@ -29,7 +29,7 @@
 			options: resolveDragOptions({
 				velocitySensitivity: 0,
 				snapThreshold: 0.65,
-				updateActiveIndex: 'drag',
+				updateCurrentSlideIndex: 'drag',
 			}),
 			tip: 'Try a fast flick, then drag 65% of the way across. Only distance counts.',
 		},
@@ -58,7 +58,7 @@
 	const preset = $derived(
 		presets.find(
 			({ options: values }) =>
-				values.updateActiveIndex === options.updateActiveIndex &&
+				values.updateCurrentSlideIndex === options.updateCurrentSlideIndex &&
 				sliders.every(({ key }) => values[key] === options[key])
 		)
 	);
@@ -140,13 +140,13 @@
 				</label>
 			{/each}
 			<label>
-				Active slide
+				Current slide
 				<select
-					value={options.updateActiveIndex}
+					value={options.updateCurrentSlideIndex}
 					onchange={(event) =>
 						layout.setProp('draggable', {
 							...options,
-							updateActiveIndex: event.currentTarget.value === 'drag' ? 'drag' : 'release',
+							updateCurrentSlideIndex: event.currentTarget.value === 'drag' ? 'drag' : 'release',
 						})}
 				>
 					<option value="release">On release</option>

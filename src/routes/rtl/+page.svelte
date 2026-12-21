@@ -95,7 +95,7 @@
 			font-weight: 600;
 		}
 
-		:global(.ssc-slide[data-is-active='true']) .number {
+		:global(.ssc-slide[data-is-current='true']) .number {
 			background-color: var(--ssc-indigo-600);
 			color: var(--ssc-white-rich);
 		}

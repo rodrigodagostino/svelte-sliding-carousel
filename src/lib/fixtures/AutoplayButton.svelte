@@ -5,7 +5,7 @@
 </script>
 
 {#if api?.isAutoplayEnabled && api.pageCount > 1}
-	{@const paused = api.isAutoplayPersistentlyPaused || api.autoplayState === 'stopped'}
+	{@const paused = api.isAutoplayPausedUntilResume || api.autoplayState === 'stopped'}
 	<button type="button" class="button" onclick={paused ? api.resumeAutoplay : api.pauseAutoplay}>
 		{paused ? 'Resume autoplay' : 'Pause autoplay'}
 	</button>

@@ -8,44 +8,49 @@ vi.mock('svelte', () => ({ setContext: (_key: symbol, state: unknown) => state }
 function createState(props: CarouselRootProps = {}) {
 	const state = setCarouselRootState();
 	state.props = props;
-	state.viewportWidth = 100;
+	state.visibleTrackWidth = 100;
 	state.slideOffsets = [0, 100, 200, 300];
 	state.slideWidths = [100, 100, 100, 100];
 	state.slideOffsets.forEach((_, index) =>
 		state.slideIndices.set(document.createElement('li'), index)
 	);
-	state.totalWidth = 400;
+	state.trackWidth = 400;
 	return state;
 }
 
-describe('snap offsets', () => {
+describe('page offsets', () => {
 	it('limits start-aligned navigation to the remaining scroll distance', () => {
 		const state = createState({ draggable: true });
-		state.viewportWidth = 250;
-		expect(state.snapOffsets).toEqual([0, 100, 150]);
+		state.visibleTrackWidth = 250;
+		expect(state.pageOffsets).toEqual([0, 100, 150]);
+		expect(state.slideCount).toBe(4);
+		expect(state.pageCount).toBe(3);
+		expect(state.progress).toBeCloseTo(1 / 3);
 		expect(state.lastNavigableIndex).toBe(2);
 		expect(state.isDraggable).toBe(true);
 
-		state.viewportWidth = 400;
-		expect(state.snapOffsets).toEqual([0]);
+		state.visibleTrackWidth = 400;
+		expect(state.pageOffsets).toEqual([0]);
+		expect(state.pageCount).toBe(1);
+		expect(state.progress).toBe(1);
 		expect(state.isDraggable).toBe(false);
 		expect(state.canGoToNext).toBe(false);
 	});
 
 	it('avoids an extra snap point for a one-pixel rounding difference', () => {
 		const state = createState();
-		state.viewportWidth = 199;
-		expect(state.snapOffsets).toEqual([0, 100, 200]);
+		state.visibleTrackWidth = 199;
+		expect(state.pageOffsets).toEqual([0, 100, 200]);
 	});
 
 	it('aligns each slide using its own measured width', () => {
 		const state = createState({ align: 'center' });
-		state.viewportWidth = 200;
+		state.visibleTrackWidth = 200;
 		state.slideWidths = [80, 120, 150, 50];
 		state.slideOffsets = [0, 80, 200, 350];
-		expect(state.snapOffsets).toEqual([-60, 40, 175, 275]);
+		expect(state.pageOffsets).toEqual([-60, 40, 175, 275]);
 		state.props.align = 'end';
-		expect(state.snapOffsets).toEqual([-120, 0, 150, 200]);
+		expect(state.pageOffsets).toEqual([-120, 0, 150, 200]);
 	});
 });
 
@@ -53,21 +58,23 @@ describe('navigation', () => {
 	it('ignores navigation beyond either end by default', () => {
 		const state = createState();
 		state.goToPrev();
-		expect(state.activeIndex).toBe(0);
+		expect(state.currentSlideIndex).toBe(0);
 		expect(state.motionState).toBe('idle');
 		state.goTo(3);
 		state.goToNext();
-		expect(state.activeIndex).toBe(3);
+		expect(state.currentSlideIndex).toBe(3);
 		expect(state.motionState).toBe('snapping');
 	});
 
-	it('rewinds between the first and last reachable positions without changing cycles', () => {
+	it('rewinds between the first and last reachable positions without changing the track offset', () => {
 		const state = createState({ loop: 'rewind' });
-		state.viewportWidth = 200;
+		state.visibleTrackWidth = 200;
 		state.goToPrev();
-		expect(state.activeIndex).toBe(2);
+		expect(state.currentSlideIndex).toBe(2);
+		expect(state.trackOffset).toBe(0);
 		expect(state.targetOffset).toBe(200);
 		state.goToNext();
+		expect(state.trackOffset).toBe(0);
 		expect(state.targetOffset).toBe(0);
 	});
 
@@ -75,22 +82,24 @@ describe('navigation', () => {
 		const state = createState({ loop: true });
 		state.slideWidths = [150, 50, 100, 100];
 		state.slideOffsets = [0, 150, 200, 300];
-		expect(state.isLooping).toBe(true);
-		state.viewportWidth = 150;
-		expect(state.isLooping).toBe(false);
+		expect(state.isLoopEnabled).toBe(true);
+		state.visibleTrackWidth = 150;
+		expect(state.isLoopEnabled).toBe(false);
 		expect(state.canGoToPrev).toBe(false);
 	});
 
 	it('keeps the snap target and direction local when crossing the loop seam', () => {
 		const state = createState({ loop: true });
 		state.goToPrev();
-		expect(state.activeIndex).toBe(3);
+		expect(state.currentSlideIndex).toBe(3);
+		expect(state.trackOffset).toBe(-state.trackWidth);
 		expect(state.targetOffset).toBe(-100);
-		expect(state.navigationDirection).toBe('backward');
+		expect(state.direction).toBe('backward');
 		state.goToNext();
-		expect(state.activeIndex).toBe(0);
+		expect(state.currentSlideIndex).toBe(0);
+		expect(state.trackOffset).toBe(0);
 		expect(state.targetOffset).toBe(0);
-		expect(state.navigationDirection).toBe('forward');
+		expect(state.direction).toBe('forward');
 	});
 
 	it('previews a wrapped drag without moving the committed target', () => {
@@ -98,13 +107,16 @@ describe('navigation', () => {
 		state.motionState = 'dragging';
 		state.trackPosition = -80;
 		state.previewDrag(-1);
-		expect(state.activeIndex).toBe(3);
+		expect(state.currentSlideIndex).toBe(3);
+		expect(state.currentSlide).toBe(state.slides[3]);
+		expect(state.progress).toBe(1);
 		expect(state.committedIndex).toBe(0);
+		expect(state.trackOffset).toBe(0);
 		expect(state.targetOffset).toBe(0);
 
 		state.goTo(0);
-		expect(state.activeIndex).toBe(0);
-		expect(state.navigationDirection).toBe('forward');
+		expect(state.currentSlideIndex).toBe(0);
+		expect(state.direction).toBe('forward');
 		expect(state.motionState).toBe('snapping');
 	});
 
@@ -113,7 +125,7 @@ describe('navigation', () => {
 		state.motionState = 'dragging';
 		state.trackPosition = 100;
 		state.goTo(1);
-		expect(state.activeIndex).toBe(1);
+		expect(state.currentSlideIndex).toBe(1);
 		expect(state.motionState).toBe('idle');
 	});
 });
@@ -142,10 +154,10 @@ describe('autoplay', () => {
 		state.isVisible = false;
 		state.isHovered = false;
 		expect(state.autoplayState).toBe('paused');
-		state.isPausedByUser = true;
+		state.isAutoplayPausedUntilResume = true;
 		state.isVisible = true;
 		expect(state.autoplayState).toBe('paused');
-		state.isPausedByUser = false;
+		state.isAutoplayPausedUntilResume = false;
 		expect(state.isPlaying).toBe(true);
 	});
 
@@ -153,7 +165,7 @@ describe('autoplay', () => {
 		const state = createState({ autoplay: true, loop: 'rewind' });
 		state.goTo(3);
 		expect(state.isPlaying).toBe(true);
-		state.viewportWidth = 400;
+		state.visibleTrackWidth = 400;
 		expect(state.autoplayState).toBe('stopped');
 	});
 });
