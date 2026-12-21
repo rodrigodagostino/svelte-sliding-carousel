@@ -7,6 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.10.0] (2026-12-21)
+
+### Added
+
+- [BREAKING] Expose programmatic carousel controls and reactive state.
+
+### Changed
+
+- [BREAKING] Replace autoplayControl with carousel API.
+
+### Fixed
+
+- Preserve slide order when keyed slides change.
+
+### Docs
+
+- Add programmatic controls playground.
+- Document carousel API.
+
 ## [0.9.0] (2026-12-20)
 
 ### Docs
@@ -206,7 +225,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Add **“Basic”** demo page.
 - Add base project info to README.
 
-[unreleased]: https://github.com/rodrigodagostino/svelte-draggable-drawer/compare/v0.9.0...HEAD
+[unreleased]: https://github.com/rodrigodagostino/svelte-draggable-drawer/compare/v0.10.0...HEAD
+[0.10.0]: https://github.com/rodrigodagostino/svelte-sortable-list/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/rodrigodagostino/svelte-sortable-list/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/rodrigodagostino/svelte-sortable-list/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/rodrigodagostino/svelte-sortable-list/compare/v0.6.0...v0.7.0
