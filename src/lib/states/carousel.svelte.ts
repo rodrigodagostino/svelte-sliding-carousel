@@ -1,3 +1,4 @@
+import { SvelteMap } from 'svelte/reactivity';
 import { getContext, setContext } from 'svelte';
 import type { CarouselRootProps as RootProps } from '$lib/types/index.js';
 
@@ -8,7 +9,10 @@ class CarouselRootState {
 	track: HTMLDivElement | null = $state(null);
 	trackInner: HTMLUListElement | null = $state(null);
 	trackPosition: number = $state(0);
-	slides: HTMLLIElement[] = $state([]);
+	slideIndices = new SvelteMap<HTMLLIElement, number>();
+	slides = $derived(
+		Object.freeze([...this.slideIndices].sort((a, b) => a[1] - b[1]).map(([slide]) => slide))
+	);
 	slideWidths: number[] = $state([]);
 	slideOffsets: number[] = $state([]);
 	pointerId: number | undefined;

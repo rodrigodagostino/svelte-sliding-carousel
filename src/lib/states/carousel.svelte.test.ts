@@ -11,7 +11,9 @@ function createState(props: CarouselRootProps = {}) {
 	state.viewportWidth = 100;
 	state.slideOffsets = [0, 100, 200, 300];
 	state.slideWidths = [100, 100, 100, 100];
-	state.slides = state.slideOffsets.map(() => document.createElement('li'));
+	state.slideOffsets.forEach((_, index) =>
+		state.slideIndices.set(document.createElement('li'), index)
+	);
 	state.totalWidth = 400;
 	return state;
 }

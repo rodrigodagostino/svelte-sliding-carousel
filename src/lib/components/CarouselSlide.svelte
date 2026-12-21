@@ -21,7 +21,6 @@ Serves as an individual slide within `<Carousel.Track>`.
 -->
 
 <script lang="ts">
-	import { onMount } from 'svelte';
 	import { getCarouselRootState } from '$lib/states/carousel.svelte.js';
 	import type { CarouselSlideProps } from '$lib/types/props.js';
 
@@ -38,11 +37,13 @@ Serves as an individual slide within `<Carousel.Track>`.
 
 	const rootState = getCarouselRootState();
 
-	onMount(() => {
-		if (ref) rootState.slides.push(ref);
-
+	// Keyed slides can move without remounting. Keep registration in index order.
+	$effect(() => {
+		const slide = ref;
+		if (!slide) return;
+		rootState.slideIndices.set(slide, index);
 		return () => {
-			rootState.slides = rootState.slides?.filter((slide) => slide !== ref);
+			rootState.slideIndices.delete(slide);
 		};
 	});
 
