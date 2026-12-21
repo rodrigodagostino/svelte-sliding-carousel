@@ -27,6 +27,7 @@ test.describe('Carousel - Autoplay', () => {
 		page,
 	}) => {
 		await page.locator('.ssc-track').hover();
+		await expect(page.getByRole('button', { name: 'Pause autoplay' })).toBeVisible();
 		await page.clock.fastForward(4000);
 		await expectSettled(page, 1);
 		await page.mouse.move(0, 0);
@@ -41,6 +42,16 @@ test.describe('Carousel - Autoplay', () => {
 		await expectSettled(page, 2);
 	});
 
+	test('shows the playback control only while autoplay is enabled', async ({ page }) => {
+		const enabled = page.getByRole('checkbox', { name: 'Enabled', exact: true });
+		const button = page.getByRole('button', { name: /^(Pause|Resume) autoplay$/ });
+		await expect(button).toBeVisible();
+		await enabled.uncheck();
+		await expect(button).toHaveCount(0);
+		await enabled.check();
+		await expect(button).toHaveAccessibleName('Pause autoplay');
+	});
+
 	test('should stop on the last slide when configured to do so', async ({ page }) => {
 		await page.getByRole('checkbox', { name: 'Stop on last slide' }).check();
 		await dot(page, 11).click();
@@ -50,6 +61,7 @@ test.describe('Carousel - Autoplay', () => {
 		await page.clock.fastForward(4000);
 		await expectSettled(page, 12);
 		await expect(page.getByText('Stopped at the last slide.')).toBeVisible();
+		await expect(page.getByRole('button', { name: 'Resume autoplay' })).toBeVisible();
 		await page.clock.fastForward(4000);
 		await expectSettled(page, 12);
 	});

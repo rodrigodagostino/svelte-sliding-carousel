@@ -55,10 +55,6 @@ export interface CarouselRootProps {
 				/** Stops autoplay when it reaches the last slide. Default: `false`. */
 				stopOnLastSlide?: boolean;
 		  };
-	/** Control to be rendered before the slides to pause and resume autoplay. Temporary pauses such as hover do not change `isPaused`. Default: no control. */
-	autoplayControl?: Snippet<
-		[isPaused: boolean, pause: (e?: MouseEvent) => void, resume: (e?: MouseEvent) => void]
-	>;
 	/** Number of slides visible at once (positive integer). `'auto'` lets each slide define its own width. Default: `1`. */
 	slidesPerView?: number | 'auto';
 	/** Where the active slide snaps within the viewport. Default: `'start'`. */

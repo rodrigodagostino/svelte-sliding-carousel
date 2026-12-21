@@ -14,13 +14,12 @@ Serves as the primary container. Coordinates the track, slides, navigation butto
   - `updateActiveIndex`: updates the active slide and pagination during the drag (`drag`) or on release (`release`). Default: `release`.
   - `maxOverdrag`: maximum distance the track can stretch past either end (in pixels). Set to `0` for a hard stop. Default: `120`.
   - `velocitySensitivity`: multiplier for release velocity. Set to `0` to snap based on distance alone. Default: `1`.
-- `autoplay`: advances slides automatically. Starts paused when the user prefers reduced motion. Pass an object to customize the following options. Default: `false`.
+- `autoplay`: advances slides automatically. Use `bind:api` to provide pause and resume controls. Starts paused when the user prefers reduced motion. Pass an object to customize the following options. Default: `false`.
   - `delay`: time between advances (in milliseconds). Default: `4000`.
   - `pauseOnHover`: pauses while the pointer is over the carousel. Default: `true`.
   - `pauseOnFocus`: pauses on keyboard focus until the user resumes autoplay. Default: `true`.
   - `pauseOnVisibilityChange`: pauses while the page is hidden. Default: `true`.
   - `stopOnLastSlide`: stops autoplay when it reaches the last slide. Default: `false`.
-- `autoplayControl`: snippet rendered before the slides when autoplay is enabled and there are multiple snap points. Receives `isPaused`, `pause` and `resume`. Temporary pauses such as hover leave `isPaused` unchanged. Default: no control.
 - `slidesPerView`: number of visible slides (positive integer). Use `auto` to let each slide define its own width. Default: `1`.
 - `align`: where the active slide snaps within the viewport (`start`, `center` or `end`). Default: `start`.
 - `gap`: separation between slides (in pixels). Default: `undefined` (no gap).
@@ -97,7 +96,6 @@ Serves as the primary container. Coordinates the track, slides, navigation butto
 		loop = false,
 		draggable = true,
 		autoplay = false,
-		autoplayControl,
 		slidesPerView = 1,
 		align = 'start',
 		gap,
@@ -696,13 +694,6 @@ Serves as the primary container. Coordinates the track, slides, navigation butto
 	onfocusin={handleFocusIn}
 	onfocusout={handleFocusOut}
 >
-	{#if autoplay && rootState.snapOffsets.length > 1}
-		{@render autoplayControl?.(
-			rootState.isPausedByUser || rootState.autoplayState === 'stopped',
-			pauseAutoplay,
-			resumeAutoplay
-		)}
-	{/if}
 	{@render children?.()}
 	<div class="ssc-announcement" role="status" aria-live="polite" aria-atomic="true">
 		{announcement}

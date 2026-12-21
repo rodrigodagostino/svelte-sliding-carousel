@@ -1,22 +1,20 @@
-<script>
+<script lang="ts">
 	import { Carousel } from '$lib/index.js';
+	import AutoplayButton from '$lib/fixtures/AutoplayButton.svelte';
 	import { defaultSlides as slides } from '../fixtures.js';
 	import { getLayoutState } from '../states.svelte.js';
 	import '$lib/styles.css';
 
 	const layoutState = getLayoutState();
+	let api = $state.raw<Carousel.API | null>(null);
 </script>
 
 <svelte:head>
 	<title>With thumbnails — Svelte Sliding Carousel</title>
 </svelte:head>
 
-<Carousel.Root {...layoutState.props}>
-	{#snippet autoplayControl(isPaused, pause, resume)}
-		<button type="button" class="button" onclick={isPaused ? resume : pause}>
-			{isPaused ? 'Resume autoplay' : 'Pause autoplay'}
-		</button>
-	{/snippet}
+<Carousel.Root {...layoutState.props} bind:api>
+	<AutoplayButton {api} />
 	<Carousel.Track>
 		{#each slides as { id, imgSrc, alt }, index (id)}
 			<Carousel.Slide {id} {index}>
@@ -39,10 +37,6 @@
 
 <style>
 	:global([data-page-pathname='with-thumbnails']) {
-		.button {
-			margin-block-end: 1rem;
-		}
-
 		:global(.ssc-root) {
 			width: 100%;
 			max-width: 50rem;

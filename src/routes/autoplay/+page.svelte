@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { Carousel } from '$lib/index.js';
+	import AutoplayButton from '$lib/fixtures/AutoplayButton.svelte';
 	import { getCarouselRootState } from '$lib/states/carousel.svelte.js';
 	import { defaultAutoplay, defaultSlides } from '../fixtures.js';
 	import { getLayoutState } from '../states.svelte.js';
@@ -7,6 +8,7 @@
 	import '../playground.css';
 
 	const layout = getLayoutState();
+	let api = $state.raw<Carousel.API | null>(null);
 	const flags = [
 		{ key: 'pauseOnHover', label: 'Pause on hover' },
 		{ key: 'pauseOnFocus', label: 'Pause on focus' },
@@ -56,12 +58,8 @@
 
 <div class="playground">
 	<div class="preview">
-		<Carousel.Root {...layout.props}>
-			{#snippet autoplayControl(isPaused, pause, resume)}
-				<button type="button" class="button" onclick={isPaused ? resume : pause}>
-					{isPaused ? 'Resume autoplay' : 'Pause autoplay'}
-				</button>
-			{/snippet}
+		<Carousel.Root {...layout.props} bind:api>
+			<AutoplayButton {api} />
 			<div class="gallery">
 				<Carousel.Track>
 					{#each defaultSlides as { id, imgSrc, alt }, index (id)}
@@ -127,10 +125,6 @@
 
 <style>
 	:global([data-page-pathname='autoplay']) {
-		.button {
-			margin-block-end: 1rem;
-		}
-
 		img {
 			width: 100%;
 			aspect-ratio: 16 / 9;
