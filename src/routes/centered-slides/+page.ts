@@ -6,5 +6,8 @@ export const load: PageLoad = () => ({
 		align: 'center',
 		gap: 20,
 		transition: { duration: 800, easing: 'cubic-bezier(0.2, 1, 0.1, 1)' },
+		draggable: {
+			updateCurrentSlideIndex: 'drag',
+		},
 	},
 });
