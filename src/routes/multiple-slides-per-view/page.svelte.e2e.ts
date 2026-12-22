@@ -21,6 +21,19 @@ test.describe('Carousel - Multiple slides per view', () => {
 		await expect(dot(page, 1)).toHaveAttribute('data-is-current', 'false');
 	});
 
+	test('marks all visible slides as the track moves', async ({ page }) => {
+		const visible = page.locator('.ssc-slide[data-is-visible="true"]');
+		await expect(visible).toHaveCount(3);
+		await expect(slide(page, 1)).toHaveAttribute('data-is-visible', 'true');
+		await expect(slide(page, 4)).toHaveAttribute('data-is-visible', 'false');
+
+		await dot(page, 1).press('ArrowRight');
+		await expectSettled(page, 2);
+		await expect(slide(page, 1)).toHaveAttribute('data-is-visible', 'false');
+		await expect(slide(page, 4)).toHaveAttribute('data-is-visible', 'true');
+		await expect(visible).toHaveCount(3);
+	});
+
 	test('should clamp the last page when more slides fit and keep the track aligned on resize', async ({
 		page,
 	}) => {

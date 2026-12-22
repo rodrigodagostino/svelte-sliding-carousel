@@ -730,6 +730,7 @@ When writing your own theme, give the dots a visible shape and distinguish the c
 | `.ssc-slide[data-slide-id="salta"]`            | Slide with the ID `salta`.                                                                  |
 | `.ssc-slide[data-slide-index="0"]`             | First slide.                                                                                |
 | `.ssc-slide[data-is-current="true"]`           | Current slide. Also carries `aria-current="true"`.                                          |
+| `.ssc-slide[data-is-visible="true"]`           | Slide at least 1% visible in the track. Updates asynchronously with `visibleSlideIndices`.  |
 | `.ssc-slide[inert]`                            | Offscreen slide.                                                                            |
 | `.ssc-button-first`                            | First button.                                                                               |
 | `.ssc-button-prev`                             | Previous button.                                                                            |

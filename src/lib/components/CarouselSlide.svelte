@@ -49,6 +49,7 @@ Serves as an individual slide within `<Carousel.Track>`.
 
 	const classes = $derived(['ssc-slide', restProps.class]);
 	const isCurrent = $derived(rootState.currentSlideIndex === index);
+	const isVisible = $derived(rootState.visibleSlideIndexes.includes(index));
 
 	// The total is only known once the slides have mounted.
 	const slideCount = $derived(rootState.slideCount);
@@ -78,6 +79,7 @@ Serves as an individual slide within `<Carousel.Track>`.
 	data-slide-id={id}
 	data-slide-index={index}
 	data-is-current={isCurrent}
+	data-is-visible={isVisible}
 >
 	{@render children?.()}
 </li>
