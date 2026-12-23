@@ -165,6 +165,7 @@ class CarouselRootState {
 	progress = $derived(this.pageCount ? this.currentPage / this.pageCount : 0);
 
 	/* Autoplay */
+	autoplayTimer = $state.raw<{ position: number; start: number; delay: number } | null>(null);
 	isStopped: boolean = $state(false);
 	isAutoplayPausedUntilResume: boolean = $state(false);
 	isPaused: boolean = $derived.by(() => {

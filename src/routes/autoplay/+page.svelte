@@ -17,6 +17,7 @@
 	] as const;
 
 	const autoplay = $derived(layout.props.autoplay);
+	const progress = $derived(api?.autoplayProgress ?? 0);
 	let previous = $state(defaultAutoplay);
 	const options = $derived(
 		autoplay === true ? defaultAutoplay : autoplay ? { ...defaultAutoplay, ...autoplay } : previous
@@ -70,6 +71,20 @@
 				</Carousel.Track>
 				<Carousel.ButtonPrev />
 				<Carousel.ButtonNext />
+			</div>
+			<div
+				class="ssc-autoplay-progress"
+				role="progressbar"
+				aria-label="Time elapsed before the next page"
+				aria-valuemin="0"
+				aria-valuenow={Math.round(progress * 100)}
+				aria-valuemax="100"
+			>
+				<div
+					class="ssc-autoplay-progress__fill"
+					style:scale={api?.isRTL ? '-1 1' : undefined}
+					style:transform="translate3d({(progress - 1) * 100}%, 0, 0)"
+				></div>
 			</div>
 			<Carousel.Pagination />
 			{@render autoplayStatus()}
@@ -131,7 +146,31 @@
 			object-fit: cover;
 		}
 
-		:global(.ssc-pagination) {
+		.ssc-autoplay-progress {
+			width: 100%;
+			min-width: 0;
+			height: 0.5rem;
+			margin-block-start: 1rem;
+			color: var(--ssc-indigo-500);
+			background-color: var(--ssc-gray-100);
+			border-radius: 0.25rem;
+			box-shadow: inset 0 0 0 1px var(--ssc-gray-300);
+			overflow: hidden;
+		}
+
+		.ssc-autoplay-progress__fill {
+			width: 100%;
+			height: 100%;
+			background-color: currentColor;
+		}
+
+		@media (forced-colors: active) {
+			& .ssc-autoplay-progress__fill {
+				background-color: CanvasText;
+			}
+		}
+
+		:global(.ssc-pagination[data-mode='dots']) {
 			margin-block-start: 1.25rem;
 		}
 

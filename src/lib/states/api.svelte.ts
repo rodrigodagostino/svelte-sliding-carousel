@@ -1,4 +1,5 @@
 import { untrack } from 'svelte';
+import { fromStore, readable } from 'svelte/store';
 import type { CarouselAPI, NavigationOptions } from '../types/index.js';
 import type { setCarouselRootState } from './carousel.svelte.js';
 
@@ -13,6 +14,19 @@ interface Controller {
 }
 
 const empty = Object.freeze([]);
+
+// Share one animation frame loop, and only run it while progress has reactive readers.
+const clock = fromStore(
+	readable(0, (set) => {
+		function tick() {
+			set(performance.now());
+			frame = requestAnimationFrame(tick);
+		}
+		let frame: number;
+		tick();
+		return () => cancelAnimationFrame(frame);
+	})
+);
 
 export function createCarouselAPI(controller: Controller) {
 	let current = $state.raw<Controller | null>(controller);
@@ -149,6 +163,18 @@ export function createCarouselAPI(controller: Controller) {
 		/* Autoplay */
 		get autoplayState() {
 			return current?.state.autoplayState ?? 'stopped';
+		},
+		get autoplayProgress() {
+			const state = current?.state;
+			const timer = state?.autoplayTimer;
+			if (
+				!state?.isPlaying ||
+				!timer ||
+				timer.position !== state.currentAbsoluteIndex ||
+				!(timer.delay > 0)
+			)
+				return 0;
+			return Math.max(0, Math.min(1, (clock.current - timer.start) / timer.delay));
 		},
 		pauseAutoplay: (event?: MouseEvent) => playback('pause', event),
 		resumeAutoplay: (event?: MouseEvent) => playback('resume', event),

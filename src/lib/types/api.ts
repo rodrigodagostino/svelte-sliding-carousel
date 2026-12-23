@@ -94,6 +94,8 @@ export interface CarouselAPI {
 	readonly isAutoplayPausedUntilResume: boolean;
 	/** Effective playback state, including temporary pauses from hover, dragging or a hidden page. */
 	readonly autoplayState: 'stopped' | 'playing' | 'paused';
+	/** Elapsed fraction of the delay before the next page (0–1). Zero while paused or stopped. */
+	readonly autoplayProgress: number;
 	/** Pause until explicitly resumed. Pass the click event to preserve the input source. */
 	pauseAutoplay(event?: MouseEvent): void;
 	/** Resume playback, restarting at the first slide if needed. Pass the click event to preserve the input source. */

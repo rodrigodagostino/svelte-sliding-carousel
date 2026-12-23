@@ -283,15 +283,20 @@ Serves as the primary container. Coordinates the track, slides, navigation butto
 		const { autoplay } = rootState.props;
 		if (!rootState.isPlaying || typeof autoplay !== 'object') return;
 
+		const delay = autoplay.delay ?? 0;
+		rootState.autoplayTimer = { position, start: performance.now(), delay };
 		const timeout = setTimeout(() => {
 			if (rootState.currentAbsoluteIndex !== position) return;
 			rootState.goToNext();
 			handleSnapStart('autoplay');
 			if (autoplay.stopOnLastSlide && rootState.currentSlideIndex === rootState.lastIndex)
 				rootState.isStopped = true;
-		}, autoplay.delay);
+		}, delay);
 
-		return () => clearTimeout(timeout);
+		return () => {
+			clearTimeout(timeout);
+			rootState.autoplayTimer = null;
+		};
 	});
 
 	// Restart the fallback when a new destination interrupts a transition.

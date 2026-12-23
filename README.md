@@ -456,6 +456,7 @@ Read these properties in markup or `$derived` expressions to follow changes. Des
 | `currentPage`                 | One-based page number, or zero until the carousel is ready.                                                      |
 | `progress`                    | `currentPage` divided by `pageCount`, matching the progress bar. Zero until ready.                               |
 | `autoplayState`               | `'playing'`, `'paused'` or `'stopped'`, including temporary pauses.                                              |
+| `autoplayProgress`            | Elapsed fraction of the current autoplay delay (0–1). Zero while paused, stopped or disabled.                    |
 | `isAutoplayEnabled`           | Whether the `autoplay` prop is enabled, including while paused or stopped.                                       |
 | `isAutoplayPausedUntilResume` | Whether playback needs an explicit resume after a pause action, keyboard focus or a reduced-motion preference.   |
 
@@ -597,6 +598,8 @@ Set `autoplay` to advance every four seconds or pass an object to change the def
 		<button type="button" onclick={paused ? api.resumeAutoplay : api.pauseAutoplay}>
 			{paused ? 'Resume autoplay' : 'Pause autoplay'}
 		</button>
+		<progress aria-label="Time elapsed before the next page" value={api.autoplayProgress}
+		></progress>
 	{/if}
 
 	<Carousel.Track>
@@ -610,6 +613,8 @@ Set `autoplay` to advance every four seconds or pass an object to change the def
 	<Carousel.ButtonNext />
 </Carousel.Root>
 ```
+
+`api.autoplayProgress` updates each animation frame while playing. With the six-second delay above, it reads `0.5` after three seconds. Changing pages, changing the delay or resuming playback starts a fresh interval. Use `api.progress` for the current page’s position in the carousel.
 
 Use `isAutoplayPausedUntilResume` to keep the button labeled **Pause** during temporary pauses from hovering, dragging or hiding the page. Show **Resume** when playback stops at the last position. Resuming at the end of a non-looping track starts again at the first slide.
 

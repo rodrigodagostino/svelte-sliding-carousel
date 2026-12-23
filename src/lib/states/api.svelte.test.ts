@@ -207,6 +207,25 @@ it('uses overrides once and preserves defaults for invalid overrides', async () 
 	expect(value('easing')).toBe('linear');
 });
 
+it('resets autoplay progress on navigation, pause, stop and teardown', async () => {
+	const { api, ready, fixture } = render({ autoplay: { delay: 60000 } });
+	expect(api.autoplayProgress).toBe(0);
+	await ready();
+	await expect.poll(() => api.autoplayProgress).toBeGreaterThan(0);
+	api.goToNext();
+	expect(api.autoplayProgress).toBe(0);
+	await expect.poll(() => api.autoplayProgress).toBeGreaterThan(0);
+	api.pauseAutoplay();
+	expect(api.autoplayProgress).toBe(0);
+	flushSync();
+	api.resumeAutoplay();
+	await expect.poll(() => api.autoplayProgress).toBeGreaterThan(0);
+	api.goToLast();
+	expect(api.autoplayProgress).toBe(0);
+	flushSync(() => fixture.hide());
+	expect(api.autoplayProgress).toBe(0);
+});
+
 it('controls enabled playback and leaves a disabled carousel at the last position', async () => {
 	const playing = render({ autoplay: { delay: 60000 } });
 	const disabled = render();
