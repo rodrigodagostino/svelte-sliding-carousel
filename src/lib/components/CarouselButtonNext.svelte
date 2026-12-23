@@ -6,6 +6,9 @@ Serves as a button that moves the track to the next slide within `<Carousel.Root
 ### Props
 - `ref`: reference to the button element (HTMLButtonElement). `[$bindable]` Default: `null`.
 - `aria-label`: accessible name of the button. Default: `Go to next slide` when using the built-in icon.
+- `aria-labelledby`: IDs of elements providing the name. Takes precedence over `aria-label`.
+- `aria-description`: supplementary plain-text description.
+- `aria-describedby`: IDs of elements providing the description. Takes precedence over `aria-description`.
 - `children`: content that replaces the default icon. For custom icon-only buttons, provide `aria-label` or `aria-labelledby`. Default: a single chevron that follows the reading direction.
 
 ### Events
@@ -21,15 +24,9 @@ Serves as a button that moves the track to the next slide within `<Carousel.Root
 	import CarouselIcon from '$lib/components/CarouselIcon.svelte';
 	import { getCarouselRootState } from '$lib/states/carousel.svelte.js';
 	import type { CarouselButtonProps } from '$lib/types/props.js';
-	import { dispatch, getClickDeviceType } from '$lib/utils/index.js';
+	import { getAccessibleTextAttributes, dispatch, getClickDeviceType } from '$lib/utils/index.js';
 
-	let {
-		ref = $bindable(null),
-		children,
-		'aria-label': label,
-		onclick,
-		...restProps
-	}: CarouselButtonProps = $props();
+	let { ref = $bindable(null), children, onclick, ...restProps }: CarouselButtonProps = $props();
 
 	const rootState = getCarouselRootState();
 
@@ -51,7 +48,7 @@ Serves as a button that moves the track to the next slide within `<Carousel.Root
 	bind:this={ref}
 	type="button"
 	class={classes}
-	aria-label={label?.trim() || (children ? undefined : 'Go to next slide')}
+	{...getAccessibleTextAttributes(restProps, children ? undefined : 'Go to next slide')}
 	aria-disabled={isDisabled}
 	onclick={handleClick}
 >

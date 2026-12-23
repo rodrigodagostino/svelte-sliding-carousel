@@ -28,6 +28,7 @@ A comprehensive package for creating accessible, sliding carousels in Svelte app
   - [Import it](#import-it)
   - [Use it](#use-it)
 - [Accessibility](#accessibility)
+  - [Accessible names and descriptions](#accessible-names-and-descriptions)
   - [Keyboard navigation](#keyboard-navigation)
   - [Screen reader announcements customization](#screen-reader-announcements-customization)
 - [Components](#components)
@@ -39,6 +40,9 @@ A comprehensive package for creating accessible, sliding carousels in Svelte app
   - [`<Carousel.Pagination>` props](#carouselpagination-props)
   - [`<Carousel.Icon>` props](#carouselicon-props)
 - [Programmatic controls](#programmatic-controls)
+  - [Methods](#methods)
+  - [Navigation options](#navigation-options)
+  - [Reactive data](#reactive-data)
 - [Multiple slides per view](#multiple-slides-per-view)
 - [Loop and rewind](#loop-and-rewind)
 - [Dragging](#dragging)
@@ -50,8 +54,6 @@ A comprehensive package for creating accessible, sliding carousels in Svelte app
   - [Selectors](#selectors)
   - [Custom properties](#custom-properties)
   - [CSS frameworks](#css-frameworks)
-- [Migrating from earlier versions](#migrating-from-earlier-versions)
-- [Motivation](#motivation)
 
 ---
 
@@ -167,6 +169,40 @@ Give the carousel a name that describes its content. Use `aria-label` or point `
 
 Only the current slide carries `aria-current="true"`, even when several slides are visible. Pagination marks the current dot with `aria-current="true"`.
 
+### Accessible names and descriptions
+
+`Root`, `Slide`, the four navigation buttons and `Pagination` accept the same four text attributes. On `Pagination` these apply to the whole group of controls. Each dot keeps its default “Go to slide N” label.
+
+| Prop               | Purpose                                                                             |
+| ------------------ | ----------------------------------------------------------------------------------- |
+| `aria-label`       | Give the component a name when there is no visible label.                           |
+| `aria-labelledby`  | Reference the elements that name the component. Takes precedence over `aria-label`. |
+| `aria-description` | Add a short plain-text description.                                                 |
+| `aria-describedby` | Reference existing descriptive text. Takes precedence over `aria-description`.      |
+
+Use space-separated element IDs for references. For longer, structured information, `Root` and `Slide` also accept `aria-details`. Blank values are ignored. These attributes leave [slide change announcements](#screen-reader-announcements-customization) unchanged.
+
+```svelte
+<h2 id="gallery-title">Destinations in Argentina</h2>
+<p id="gallery-help">Use the arrow keys to browse destinations.</p>
+
+<Carousel.Root aria-labelledby="gallery-title">
+	<Carousel.Track>
+		{#each slides as { id, title }, index (id)}
+			<Carousel.Slide
+				{id}
+				{index}
+				aria-labelledby="{id}-title"
+				aria-description="{index + 1} of {slides.length}"
+			>
+				<h3 id="{id}-title">{title}</h3>
+			</Carousel.Slide>
+		{/each}
+	</Carousel.Track>
+	<Carousel.Pagination aria-label="Choose a destination" aria-describedby="gallery-help" />
+</Carousel.Root>
+```
+
 ### Keyboard navigation
 
 1. Press `Tab` or `Shift + Tab` to move between navigation buttons, pagination and interactive content in visible slides.
@@ -255,7 +291,10 @@ The package follows the [Compound Component Pattern](https://www.smashingmagazin
 | `transition`           | `object \| undefined`                          | `{ duration: 520, easing: 'cubic-bezier(0.32, 0.72, 0, 1)' }` | `duration` ≥ `0`, `easing` as a CSS timing function | Duration in milliseconds and easing of the slide animation. Set `duration` to `0` to move instantly. |
 | `role`                 | `string \| undefined`                          | `'group'`                                                     | `'group'` \| `'region'`                             | Accessible role of the carousel.                                                                     |
 | `aria-label`           | `string \| undefined`                          | `'Slides'`                                                    | Text                                                | Accessible name of the carousel.                                                                     |
-| `aria-labelledby`      | `string \| undefined`                          | `undefined`                                                   | Heading ID                                          | Names the carousel using a visible heading. Takes precedence over `aria-label`.                      |
+| `aria-labelledby`      | `string \| undefined`                          | `undefined`                                                   | Element IDs                                         | References the accessible name. Takes precedence over `aria-label`.                                  |
+| `aria-description`     | `string \| undefined`                          | `undefined`                                                   | Text                                                | Supplementary plain-text description.                                                                |
+| `aria-describedby`     | `string \| undefined`                          | `undefined`                                                   | Element IDs                                         | References descriptive text. Takes precedence over `aria-description`.                               |
+| `aria-details`         | `string \| undefined`                          | `undefined`                                                   | Element IDs                                         | References extended or structured information.                                                       |
 | `aria-roledescription` | `string \| undefined`                          | `'carousel'`                                                  | Text                                                | Localized role description.                                                                          |
 | `announcements`        | `object \| undefined`                          | Built-in message                                              | Object with a `changed` function                    | [Customizes screen reader announcements](#screen-reader-announcements-customization).                |
 | `children`             | `Snippet \| undefined`                         | `undefined`                                                   | Snippet                                             | Track, controls and other carousel content.                                                          |
@@ -312,7 +351,10 @@ The previous slide fields start at `null`. With `updateCurrentSlideIndex: 'drag'
 | `id`                   | `string`                             | Required       | Unique string     | HTML ID of the slide. Use a different ID for each slide, including those in other carousels on the page. |
 | `index`                | `number`                             | Required       | Integer ≥ `0`     | Zero-based position in the track.                                                                        |
 | `aria-label`           | `string \| undefined`                | Slide position | Text              | Accessible name, e.g. `'3 of 5'`.                                                                        |
-| `aria-labelledby`      | `string \| undefined`                | `undefined`    | Heading ID        | Names the slide using a visible heading. Takes precedence over `aria-label`.                             |
+| `aria-labelledby`      | `string \| undefined`                | `undefined`    | Element IDs       | References the accessible name. Takes precedence over `aria-label`.                                      |
+| `aria-description`     | `string \| undefined`                | `undefined`    | Text              | Supplementary plain-text description.                                                                    |
+| `aria-describedby`     | `string \| undefined`                | `undefined`    | Element IDs       | References descriptive text. Takes precedence over `aria-description`.                                   |
+| `aria-details`         | `string \| undefined`                | `undefined`    | Element IDs       | References extended or structured information.                                                           |
 | `aria-roledescription` | `string \| undefined`                | `'slide'`      | Text              | Localized role description.                                                                              |
 | `children`             | `Snippet \| undefined`               | `undefined`    | Snippet           | Content of the slide.                                                                                    |
 
@@ -325,6 +367,9 @@ The previous slide fields start at `null`. With `updateCurrentSlideIndex: 'drag'
 | `ref` `[$bindable]` | `HTMLButtonElement \| null \| undefined` | `null`                | Element or `null` | Reference to the button.                                                                                       |
 | `children`          | `Snippet \| undefined`                   | Chevron icon          | Snippet           | Replaces the icon. The default icons follow the reading direction.                                             |
 | `aria-label`        | `string \| undefined`                    | Depends on the button | Text              | The built-in icons come with labels such as `'Go to next slide'`. Supply a label for custom icon-only buttons. |
+| `aria-labelledby`   | `string \| undefined`                    | `undefined`           | Element IDs       | References the accessible name. Takes precedence over `aria-label`.                                            |
+| `aria-description`  | `string \| undefined`                    | `undefined`           | Text              | Supplementary plain-text description.                                                                          |
+| `aria-describedby`  | `string \| undefined`                    | `undefined`           | Element IDs       | References descriptive text. Takes precedence over `aria-description`.                                         |
 | `disabled`          | `boolean \| undefined`                   | `undefined`           | `true` \| `false` | Disables the native button and removes it from the tab order.                                                  |
 | `onclick`           | `MouseEventHandler`                      | `undefined`           | Function          | Runs before navigation. Call `event.preventDefault()` to cancel the move.                                      |
 
@@ -337,10 +382,14 @@ The previous slide fields start at `null`. With `updateCurrentSlideIndex: 'drag'
 
 ### `<Carousel.Pagination>` props
 
-| Prop                | Type                                    | Default   | Possible values   | Description                                                 |
-| ------------------- | --------------------------------------- | --------- | ----------------- | ----------------------------------------------------------- |
-| `ref` `[$bindable]` | `HTMLUListElement \| null \| undefined` | `null`    | Element or `null` | Reference to the dot list.                                  |
-| `maxDots`           | `number \| undefined`                   | All pages | Positive integer  | Limits visible dots while keeping the current page in view. |
+| Prop                | Type                                    | Default            | Possible values   | Description                                                            |
+| ------------------- | --------------------------------------- | ------------------ | ----------------- | ---------------------------------------------------------------------- |
+| `ref` `[$bindable]` | `HTMLUListElement \| null \| undefined` | `null`             | Element or `null` | Reference to the dot list.                                             |
+| `maxDots`           | `number \| undefined`                   | All pages          | Positive integer  | Limits visible dots while keeping the current page in view.            |
+| `aria-label`        | `string \| undefined`                   | `'Choose a slide'` | Text              | Accessible name of the pagination controls.                            |
+| `aria-labelledby`   | `string \| undefined`                   | `undefined`        | Element IDs       | References the accessible name. Takes precedence over `aria-label`.    |
+| `aria-description`  | `string \| undefined`                   | `undefined`        | Text              | Supplementary plain-text description.                                  |
+| `aria-describedby`  | `string \| undefined`                   | `undefined`        | Element IDs       | References descriptive text. Takes precedence over `aria-description`. |
 
 ### `<Carousel.Icon>` props
 

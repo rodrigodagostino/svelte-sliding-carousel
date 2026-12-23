@@ -6,6 +6,10 @@ Shows a dot for each navigable page within `<Carousel.Root>`. Select a page with
 ### Props
 - `ref`: reference to the pagination list (HTMLUListElement). `[$bindable]` Default: `null`.
 - `maxDots`: maximum number of visible dots (positive integer). The current page stays visible.
+- `aria-label`: accessible name of the pagination controls. Default: `Choose a slide`.
+- `aria-labelledby`: IDs of elements providing the name. Takes precedence over `aria-label`.
+- `aria-description`: supplementary plain-text description.
+- `aria-describedby`: IDs of elements providing the description. Takes precedence over `aria-description`.
 
 ### Usage
 ```svelte
@@ -19,7 +23,13 @@ Shows a dot for each navigable page within `<Carousel.Root>`. Select a page with
 	import { scale } from 'svelte/transition';
 	import { getCarouselRootState } from '$lib/states/carousel.svelte.js';
 	import type { CarouselPaginationProps } from '$lib/types/props.js';
-	import { dispatch, getClickDeviceType, getDotEdgeDepth, getDotRange } from '$lib/utils/index.js';
+	import {
+		getAccessibleTextAttributes,
+		dispatch,
+		getClickDeviceType,
+		getDotEdgeDepth,
+		getDotRange,
+	} from '$lib/utils/index.js';
 
 	let {
 		ref = $bindable(null),
@@ -101,7 +111,7 @@ Shows a dot for each navigable page within `<Carousel.Root>`. Select a page with
 	class:ssc-pagination--capped={isCapped}
 	role={items.length > 2 ? 'toolbar' : 'group'}
 	tabindex="-1"
-	aria-label="Choose a slide"
+	{...getAccessibleTextAttributes(restProps, 'Choose a slide')}
 >
 	{#each items as { id }, offset (id)}
 		{@const index = start + offset}

@@ -29,7 +29,18 @@ export interface DragOptions {
 	velocitySensitivity?: number;
 }
 
-export interface CarouselRootProps {
+export interface AccessibleTextProps {
+	/** Accessible name when no label is referenced. */
+	'aria-label'?: string;
+	/** Space-separated IDs of elements that name the component. Takes precedence over `aria-label`. */
+	'aria-labelledby'?: string;
+	/** Supplementary plain-text description. */
+	'aria-description'?: string;
+	/** Space-separated IDs of elements that describe the component. Takes precedence over `aria-description`. */
+	'aria-describedby'?: string;
+}
+
+export interface CarouselRootProps extends AccessibleTextProps {
 	/** Reference to the carousel element. `[$bindable]` */
 	ref?: HTMLDivElement | null;
 	/** Reactive controls and measurements. Bind with `bind:api`. */
@@ -80,10 +91,8 @@ export interface CarouselRootProps {
 	announcements?: CarouselAnnouncements;
 	/** Use `'region'` to make the carousel a landmark. Default: `'group'`. */
 	role?: 'group' | 'region';
-	/** Names the carousel by its content, e.g. `'Featured products'`. Default: `'Slides'`. */
-	'aria-label'?: string;
-	/** ID of the visible heading that names the carousel. Takes precedence over `aria-label`. */
-	'aria-labelledby'?: string;
+	/** IDs of elements containing extended or structured information. */
+	'aria-details'?: string;
 	/** Localized role description. Default: `'carousel'`. */
 	'aria-roledescription'?: string;
 	/** Content to be rendered inside the carousel. */
@@ -119,17 +128,15 @@ export interface CarouselTrackProps {
 	children?: Snippet;
 }
 
-export interface CarouselSlideProps {
+export interface CarouselSlideProps extends AccessibleTextProps {
 	/** Reference to the slide element. `[$bindable]` Default: `null`. */
 	ref?: HTMLLIElement | null;
 	/** Unique identifier for each slide. */
 	id: string;
 	/** Zero-based position of the slide in the carousel. */
 	index: number;
-	/** Names the slide. Default: its position, e.g. `'3 of 12'`. */
-	'aria-label'?: string;
-	/** ID of the visible heading that names the slide. Takes precedence over `aria-label`. */
-	'aria-labelledby'?: string;
+	/** IDs of elements containing extended or structured information. */
+	'aria-details'?: string;
 	/** Localized role description. Default: `'slide'`. */
 	'aria-roledescription'?: string;
 	/** Content to be rendered inside the slide. Default: no content. */
@@ -139,11 +146,13 @@ export interface CarouselSlideProps {
 export interface CarouselButtonProps extends Omit<HTMLButtonAttributes, 'type' | 'aria-disabled'> {
 	/** Reference to the button element. `[$bindable]` Default: `null`. */
 	ref?: HTMLButtonElement | null;
+	/** Supplementary plain-text description. */
+	'aria-description'?: string | null;
 	/** Content to be rendered inside the navigation button. Default: the corresponding chevron icon. For custom icon-only content, supply `aria-label` or `aria-labelledby`. */
 	children?: Snippet;
 }
 
-export interface CarouselPaginationProps {
+export interface CarouselPaginationProps extends AccessibleTextProps {
 	/** Reference to the pagination list. `[$bindable]` Default: `null`. */
 	ref?: HTMLUListElement | null;
 	/** Maximum number of visible dots (positive integer). The current page stays visible. Default: all pages. */

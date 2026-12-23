@@ -29,7 +29,10 @@ Serves as the primary container. Coordinates the track, slides, navigation butto
 - `announcements`: provides a `changed` function that returns the screen reader announcement when manual or explicit API navigation settles on a different slide. Default: the built-in slide announcement.
 - `role`: use `region` to make the carousel a landmark. Default: `group`.
 - `aria-label`: accessible name of the carousel. Default: `Slides`.
-- `aria-labelledby`: ID of the heading that names the carousel. Takes precedence over `aria-label`.
+- `aria-labelledby`: IDs of elements providing the name. Takes precedence over `aria-label`.
+- `aria-description`: supplementary plain-text description.
+- `aria-describedby`: IDs of elements providing the description. Takes precedence over `aria-description`.
+- `aria-details`: IDs of elements with extended or structured information.
 - `aria-roledescription`: localized description of the carousel’s role. Default: `carousel`.
 - `children`: content to be rendered inside the carousel. Default: no content.
 
@@ -76,6 +79,7 @@ Serves as the primary container. Coordinates the track, slides, navigation butto
 		NavigationOptions,
 	} from '$lib/types/index.js';
 	import {
+		getAccessibleTextAttributes,
 		announce,
 		applyResistance,
 		createVelocityTracker,
@@ -102,8 +106,6 @@ Serves as the primary container. Coordinates the track, slides, navigation butto
 		transition = undefined,
 		announcements = announce,
 		role = 'group',
-		'aria-label': label,
-		'aria-labelledby': labelledBy,
 		'aria-roledescription': roleDescription,
 		children,
 		onmounted,
@@ -679,8 +681,8 @@ Serves as the primary container. Coordinates the track, slides, navigation butto
 	{dir}
 	{role}
 	aria-roledescription={roleDescription?.trim() || 'carousel'}
-	aria-labelledby={labelledBy?.trim() || undefined}
-	aria-label={label?.trim() || 'Slides'}
+	aria-details={restProps['aria-details']?.trim() || undefined}
+	{...getAccessibleTextAttributes(restProps, 'Slides')}
 	style:--ssc-slides-per-view={_slidesPerView === 'auto' ? undefined : _slidesPerView}
 	style:--ssc-gap={typeof gap === 'number' ? `${gap}px` : gap}
 	style:--ssc-transition-duration="{duration}ms"

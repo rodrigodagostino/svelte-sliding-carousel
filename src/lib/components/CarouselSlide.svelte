@@ -8,7 +8,10 @@ Serves as an individual slide within `<Carousel.Track>`.
 - `id`: unique identifier for the slide.
 - `index`: zero-based position of the slide in the carousel.
 - `aria-label`: accessible name of the slide. Default: its position, e.g. `3 of 12`.
-- `aria-labelledby`: ID of the heading that names the slide. Takes precedence over `aria-label`.
+- `aria-labelledby`: IDs of elements providing the name. Takes precedence over `aria-label`.
+- `aria-description`: supplementary plain-text description.
+- `aria-describedby`: IDs of elements providing the description. Takes precedence over `aria-description`.
+- `aria-details`: IDs of elements with extended or structured information.
 - `aria-roledescription`: localized description of the slide’s role. Default: `slide`.
 - `children`: content to be rendered inside the slide. Default: no content.
 
@@ -22,14 +25,13 @@ Serves as an individual slide within `<Carousel.Track>`.
 
 <script lang="ts">
 	import { getCarouselRootState } from '$lib/states/carousel.svelte.js';
+	import { getAccessibleTextAttributes } from '$lib/utils/index.js';
 	import type { CarouselSlideProps } from '$lib/types/props.js';
 
 	let {
 		ref = $bindable(null),
 		id,
 		index,
-		'aria-label': label,
-		'aria-labelledby': labelledBy,
 		'aria-roledescription': roleDescription,
 		children,
 		...restProps
@@ -72,8 +74,8 @@ Serves as an individual slide within `<Carousel.Track>`.
 	{id}
 	class={classes}
 	aria-roledescription={roleDescription?.trim() || 'slide'}
-	aria-labelledby={labelledBy?.trim() || undefined}
-	aria-label={label?.trim() || position}
+	aria-details={restProps['aria-details']?.trim() || undefined}
+	{...getAccessibleTextAttributes(restProps, position)}
 	aria-current={isCurrent ? 'true' : undefined}
 	style:translate={styleTranslate}
 	data-slide-id={id}
