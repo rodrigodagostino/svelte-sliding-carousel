@@ -143,42 +143,12 @@ export interface CarouselButtonProps extends Omit<HTMLButtonAttributes, 'type' |
 	children?: Snippet;
 }
 
-export type CarouselPaginationProps = {
-	/** Reference to the pagination element. `[$bindable]` Default: `null`. */
-	ref?: HTMLUListElement | HTMLDivElement | null;
-} & (
-	| {
-			/** Displays a dot for each navigable position. Default: `'dots'`. */
-			mode?: 'dots';
-			/** Maximum number of visible dots (positive integer). The current page stays visible. Default: all pages. */
-			maxDots?: number;
-			thumbnail?: never;
-			separator?: never;
-	  }
-	| {
-			/** Displays a clickable thumbnail for each slide. */
-			mode: 'thumbnails';
-			maxDots?: never;
-			/** Content to be rendered inside each thumbnail button. Receives the zero-based slide index and whether it is the current slide. Default: the slide number. */
-			thumbnail?: Snippet<[index: number, isCurrent: boolean]>;
-			separator?: never;
-	  }
-	| {
-			/** Displays a page progress bar. */
-			mode: 'progress';
-			maxDots?: never;
-			thumbnail?: never;
-			separator?: never;
-	  }
-	| {
-			/** Displays a slide counter. */
-			mode: 'counter';
-			maxDots?: never;
-			thumbnail?: never;
-			/** Text between the current slide number and the total. Default: `/` with a space on either side. */
-			separator?: string;
-	  }
-);
+export interface CarouselPaginationProps {
+	/** Reference to the pagination list. `[$bindable]` Default: `null`. */
+	ref?: HTMLUListElement | null;
+	/** Maximum number of visible dots (positive integer). The current page stays visible. Default: all pages. */
+	maxDots?: number;
+}
 
 export interface CarouselIconProps {
 	/** Name of the icon to display. */

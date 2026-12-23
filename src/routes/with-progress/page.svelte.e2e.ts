@@ -6,7 +6,7 @@ test.describe('Carousel - Progress', () => {
 
 	test('should update both the progress value and the visible fill', async ({ page }) => {
 		const bar = page.getByRole('progressbar', { name: 'Carousel progress' });
-		const fill = bar.locator('.ssc-pagination__fill');
+		const fill = bar.locator('.ssc-pagination-progress__fill');
 		await expect(bar).toHaveAttribute('aria-valuemax', '12');
 		await expect(bar).toHaveAttribute('aria-valuenow', '1');
 		const fraction = () =>

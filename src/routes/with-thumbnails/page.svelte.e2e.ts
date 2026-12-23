@@ -7,6 +7,24 @@ test.describe('Carousel - Thumbnails', () => {
 		await openCarouselPage(page, '/with-thumbnails');
 	});
 
+	test('should move focus and the single tab stop with keyboard navigation', async ({ page }) => {
+		const strip = page.getByRole('toolbar');
+		await dot(page, 1).focus();
+		for (const [key, number] of [
+			['ArrowRight', 2],
+			['ArrowLeft', 1],
+			['End', 12],
+			['Home', 1],
+		] as const) {
+			await page.keyboard.press(key);
+			await expectSettled(page, number);
+			await expect(dot(page, number)).toBeFocused();
+			await expect(dot(page, number)).toHaveAttribute('aria-disabled', 'true');
+			await expect(strip.locator('button[tabindex="0"]')).toHaveCount(1);
+			await expect(dot(page, number)).toHaveAttribute('tabindex', '0');
+		}
+	});
+
 	test('should scroll the thumbnail strip to reveal the selected slide', async ({ page }) => {
 		const strip = page.getByRole('toolbar');
 		await expect(strip.getByRole('button')).toHaveCount(12);

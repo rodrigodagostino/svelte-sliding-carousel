@@ -62,7 +62,7 @@ A comprehensive package for creating accessible, sliding carousels in Svelte app
 - **Flexible layouts** with one or more slides per view, variable widths, adjustable gaps and start, center or end alignment.
 - **Continuous looping** without cloning slides, or rewind between the two ends of the track.
 - **Dragging** with configurable thresholds, edge resistance and velocity-based snapping.
-- **Pagination** with dots, thumbnails, a progress bar or a counter.
+- **Pagination** with keyboard-accessible dots and an optional limit on visible dots.
 - **Autoplay** with a customizable pause and resume control.
 - **Accessibility** with keyboard navigation, customizable screen reader announcements and support for reduced motion.
 - **Interactive content** such as links, buttons and form controls inside slides.
@@ -75,7 +75,7 @@ A comprehensive package for creating accessible, sliding carousels in Svelte app
 
 - The track slides horizontally. Vertical carousels, mouse wheel navigation and custom transition functions are unsupported.
 - Continuous looping needs enough extra slides to cover the viewport while slides move from one end to the other. For a short list, use [rewind](#loop-and-rewind).
-- The built-in pagination labels and progress descriptions are in English. The `announcements` prop customizes the message spoken after navigation.
+- The built-in pagination labels are in English. The `announcements` prop customizes the message spoken after navigation.
 
 ---
 
@@ -165,13 +165,13 @@ The stylesheet gives the buttons and dots their default appearance. You control 
 
 Give the carousel a name that describes its content. Use `aria-label` or point `aria-labelledby` to a visible heading. The default role is `group`. Use `role="region"` when the carousel warrants its own landmark.
 
-Only the current slide carries `aria-current="true"`, even when several slides are visible. Dots and thumbnails mark the corresponding button with `aria-current="true"` in their own list.
+Only the current slide carries `aria-current="true"`, even when several slides are visible. Pagination marks the current dot with `aria-current="true"`.
 
 ### Keyboard navigation
 
 1. Press `Tab` or `Shift + Tab` to move between navigation buttons, pagination and interactive content in visible slides.
 2. Press `Enter` or `Space` to activate a button.
-3. With focus on a dot or thumbnail, use the following keys to change the slide and move focus.
+3. With focus on a dot, use the following keys to change the slide and move focus.
 
    | Key           | Left-to-right  | Right-to-left  |
    | ------------- | -------------- | -------------- |
@@ -180,7 +180,7 @@ Only the current slide carries `aria-current="true"`, even when several slides a
    | `Home`        | First position | First position |
    | `End`         | Last position  | Last position  |
 
-Dots and thumbnails share a single tab stop. At the ends of the track, unavailable navigation buttons stay focusable and expose `aria-disabled="true"`. Offscreen slides become inert so their controls drop out of the tab order.
+Pagination dots share a single tab stop. At the ends of the track, unavailable navigation buttons stay focusable and expose `aria-disabled="true"`. Offscreen slides become inert so their controls drop out of the tab order.
 
 > [!TIP]
 > Include navigation buttons or interactive pagination even when dragging is enabled. A counter or progress bar alone gives keyboard users no way to change slides.
@@ -236,7 +236,7 @@ The package follows the [Compound Component Pattern](https://www.smashingmagazin
 | `<Carousel.ButtonPrev>`  | Moves one position backward.                                   |
 | `<Carousel.ButtonNext>`  | Moves one position forward.                                    |
 | `<Carousel.ButtonLast>`  | Moves to the last navigable position.                          |
-| `<Carousel.Pagination>`  | Displays dots, thumbnails, a progress bar or a counter.        |
+| `<Carousel.Pagination>`  | Displays one dot per navigable page.                           |
 | `<Carousel.Icon>`        | Renders one of the decorative SVG icons used by the buttons.   |
 
 ### `<Carousel.Root>` props
@@ -337,13 +337,10 @@ The previous slide fields start at `null`. With `updateCurrentSlideIndex: 'drag'
 
 ### `<Carousel.Pagination>` props
 
-| Prop                | Type                                                      | Default      | Possible values                                           | Description                                                                     |
-| ------------------- | --------------------------------------------------------- | ------------ | --------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| `ref` `[$bindable]` | `HTMLUListElement \| HTMLDivElement \| null \| undefined` | `null`       | Element or `null`                                         | A list for dots and thumbnails, a `<div>` for progress and counter.             |
-| `mode`              | `string \| undefined`                                     | `'dots'`     | `'dots'` \| `'thumbnails'` \| `'progress'` \| `'counter'` | Selects the [pagination mode](#pagination).                                     |
-| `maxDots`           | `number \| undefined`                                     | All pages    | Positive integer                                          | Limits visible dots while keeping the current page in view. Dots only.          |
-| `thumbnail`         | `Snippet<[number, boolean]> \| undefined`                 | Slide number | Snippet                                                   | Receives the zero-based slide index and whether it is current. Thumbnails only. |
-| `separator`         | `string \| undefined`                                     | `' / '`      | Text                                                      | Separates the current slide number and the total. Counter only.                 |
+| Prop                | Type                                    | Default   | Possible values   | Description                                                 |
+| ------------------- | --------------------------------------- | --------- | ----------------- | ----------------------------------------------------------- |
+| `ref` `[$bindable]` | `HTMLUListElement \| null \| undefined` | `null`    | Element or `null` | Reference to the dot list.                                  |
+| `maxDots`           | `number \| undefined`                   | All pages | Positive integer  | Limits visible dots while keeping the current page in view. |
 
 ### `<Carousel.Icon>` props
 
@@ -454,7 +451,7 @@ Read these properties in markup or `$derived` expressions to follow changes. Des
 | `isRewindEnabled`             | Whether rewind is configured and at least two pages are reachable.                                               |
 | `pageCount`                   | Number of reachable pages. This can be less than `slideCount` when multiple slides fit.                          |
 | `currentPage`                 | One-based page number, or zero until the carousel is ready.                                                      |
-| `progress`                    | `currentPage` divided by `pageCount`, matching the progress bar. Zero until ready.                               |
+| `progress`                    | `currentPage` divided by `pageCount`, or zero until ready.                                                       |
 | `autoplayState`               | `'playing'`, `'paused'` or `'stopped'`, including temporary pauses.                                              |
 | `autoplayProgress`            | Elapsed fraction of the current autoplay delay (0–1). Zero while paused, stopped or disabled.                    |
 | `isAutoplayEnabled`           | Whether the `autoplay` prop is enabled, including while paused or stopped.                                       |
@@ -491,7 +488,7 @@ A **page** is a position where the track can stop. With five slides, three per v
 | 2    | Córdoba, Mendoza, Ushuaia   | Córdoba       |
 | 3    | Mendoza, Ushuaia, Bariloche | Mendoza       |
 
-On the last page, `<Carousel.ButtonLast>` has reached its destination. The progress bar is full and the counter reads `3 / 5`. Use `align="center"` or `align="end"` to let every slide reach the chosen alignment, leaving space at the edges when needed.
+On the last page, `<Carousel.ButtonLast>` has reached its destination. The API reports `progress` of `1` and a `currentSlideIndex` of `2` (slide 3 of 5). Use `align="center"` or `align="end"` to let every slide reach the chosen alignment, leaving space at the edges when needed.
 
 For variable widths, set `slidesPerView="auto"` and give each slide or its content a width. The track measures the slides again when their sizes change.
 
@@ -624,30 +621,19 @@ Passing the methods directly to `onclick` forwards the `MouseEvent` and preserve
 
 ## Pagination
 
-Choose a mode based on what you want to show. Dots and progress count **pages**. Thumbnails and the counter count **slides**. These totals can differ with [multiple slides per view](#multiple-slides-per-view).
-
-| Mode         | Interaction                                                                                                                                  | Live demo                                                                 |
-| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
-| `dots`       | Select a page. Limit the visible dots with `maxDots`. The default styles shrink dots near hidden pages.                                      | [Maximum dots](https://svelte-sliding-carousel.netlify.app/maximum-dots)  |
-| `thumbnails` | Select a slide. The strip scrolls to keep the current thumbnail visible. Slides beyond the last navigable index share the final destination. | [Thumbnails](https://svelte-sliding-carousel.netlify.app/with-thumbnails) |
-| `progress`   | Show how far the carousel has advanced through its pages.                                                                                    | [Progress](https://svelte-sliding-carousel.netlify.app/with-progress)     |
-| `counter`    | Show the current slide number and total slide count.                                                                                         | [Counter](https://svelte-sliding-carousel.netlify.app/with-counter)       |
-
-Use any of these inside `<Carousel.Root>`, alongside the track. The `thumbnail` snippet below uses a destination name. For a photo gallery, replace the span with an image.
+Place `<Carousel.Pagination />` inside `<Carousel.Root>` to show one dot per [page](#multiple-slides-per-view). Set `maxDots` to limit the row. The current page stays visible and the default theme shrinks dots near hidden pages. [Try the maximum dots demo](https://svelte-sliding-carousel.netlify.app/maximum-dots).
 
 ```svelte
 <Carousel.Pagination maxDots={3} />
-
-<Carousel.Pagination mode="thumbnails">
-	{#snippet thumbnail(index, isCurrent)}
-		<span class:current={isCurrent}>{slides[index].title}</span>
-	{/snippet}
-</Carousel.Pagination>
-
-<Carousel.Pagination mode="progress" />
-
-<Carousel.Pagination mode="counter" separator=" of " />
 ```
+
+For custom pagination, use [`bind:api`](#programmatic-controls) on the root. These demos use the public API directly.
+
+| Demo                                                                      | How it works                                                                                                           | Source                                                       |
+| ------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| [Thumbnails](https://svelte-sliding-carousel.netlify.app/with-thumbnails) | Call `api.goTo(index)` and highlight `api.currentSlideIndex`. The strip scrolls to keep the current thumbnail visible. | [Thumbnail buttons](src/routes/with-thumbnails/+page.svelte) |
+| [Progress](https://svelte-sliding-carousel.netlify.app/with-progress)     | Size the fill with `api.progress` and describe the position with `api.currentPage` and `api.pageCount`.                | [Progress bar](src/routes/with-progress/+page.svelte)        |
+| [Counter](https://svelte-sliding-carousel.netlify.app/with-counter)       | Display `api.currentSlideIndex + 1` and `api.slideCount` with a custom separator.                                      | [Slide counter](src/routes/with-counter/+page.svelte)        |
 
 ---
 
@@ -664,7 +650,7 @@ Import `Carousel` to access the components and their TypeScript definitions.
 | `Carousel.TrackProps`        | [Track props](#carouseltrack-props).                                                                   |
 | `Carousel.SlideProps`        | [Slide props](#carouselslide-props).                                                                   |
 | `Carousel.ButtonProps`       | [Props shared by the four navigation buttons](#navigation-button-props).                               |
-| `Carousel.PaginationProps`   | [Pagination props](#carouselpagination-props) for the selected mode.                                   |
+| `Carousel.PaginationProps`   | [Pagination props](#carouselpagination-props).                                                         |
 | `Carousel.IconProps`         | [Icon props](#carouselicon-props).                                                                     |
 | `Carousel.DragOptions`       | [Options](#dragging) accepted by `draggable`.                                                          |
 
@@ -742,17 +728,11 @@ When writing your own theme, give the dots a visible shape and distinguish the c
 | `.ssc-button-next`                             | Next button.                                                                                |
 | `.ssc-button-last`                             | Last button.                                                                                |
 | `.ssc-button-next[aria-disabled="true"]`       | Unavailable Next button. The same attribute applies to all navigation buttons.              |
-| `.ssc-pagination`                              | Pagination container.                                                                       |
-| `.ssc-pagination[data-mode="dots"]`            | Dot list.                                                                                   |
+| `.ssc-pagination`                              | Dot list.                                                                                   |
 | `.ssc-pagination--capped`                      | Dot list with some pages hidden by `maxDots`.                                               |
 | `.ssc-pagination__dot`                         | Individual dot button. The default theme draws its dot with `::before`.                     |
 | `.ssc-pagination__dot[data-edge-depth="1"]`    | Dot next to a hidden page. The depth increases with distance from the closest hidden page.  |
-| `.ssc-pagination[data-mode="thumbnails"]`      | Scrollable thumbnail list.                                                                  |
-| `.ssc-pagination__thumbnail`                   | Individual thumbnail button.                                                                |
-| `.ssc-pagination [data-is-current="true"]`     | Current dot or thumbnail. Also carries `aria-current="true"`.                               |
-| `.ssc-pagination[data-mode="progress"]`        | Progress bar.                                                                               |
-| `.ssc-pagination__fill`                        | Filled part of the progress bar. Uses `currentColor`.                                       |
-| `.ssc-pagination[data-mode="counter"]`         | Slide counter.                                                                              |
+| `.ssc-pagination [data-is-current="true"]`     | Current dot. Also carries `aria-current="true"`.                                            |
 | `.ssc-icon-chevron-left`                       | Left chevron. The class follows the pattern `.ssc-icon-{name}` for all four icons.          |
 | `.ssc-announcement`                            | Visually hidden live region for screen reader announcements.                                |
 
@@ -785,7 +765,7 @@ The optional theme also defines color and shadow variables in [styles.css](src/l
 		--ssc-indigo-300: #c4b5fd;
 	}
 
-	:global(.ssc-root.destinations .ssc-pagination[data-mode='dots']) {
+	:global(.ssc-root.destinations .ssc-pagination) {
 		--dot-size: 2rem;
 	}
 </style>
@@ -812,7 +792,9 @@ Pass a `class` to the root, track, slides, pagination or navigation buttons. The
 		<Carousel.ButtonPrev class="rounded border px-3 py-2 aria-disabled:opacity-50">
 			Previous
 		</Carousel.ButtonPrev>
-		<Carousel.Pagination mode="counter" class="tabular-nums" />
+		<Carousel.Pagination
+			class="flex gap-2 [&_button]:rounded-full [&_button]:bg-indigo-200 [&_button[aria-current]]:bg-indigo-600"
+		/>
 		<Carousel.ButtonNext class="rounded border px-3 py-2 aria-disabled:opacity-50">
 			Next
 		</Carousel.ButtonNext>

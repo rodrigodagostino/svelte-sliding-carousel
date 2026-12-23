@@ -6,6 +6,7 @@
 	import '../playground.css';
 
 	const layoutState = getLayoutState();
+	let api = $state.raw<Carousel.API | null>(null);
 
 	let separator = $state('/');
 </script>
@@ -16,7 +17,7 @@
 
 <div class="playground">
 	<div class="preview">
-		<Carousel.Root {...layoutState.props}>
+		<Carousel.Root {...layoutState.props} bind:api>
 			<Carousel.Track>
 				{#each defaultSlides as { id, imgSrc, alt }, index (id)}
 					<Carousel.Slide id="slide-{id}" {index}>
@@ -25,7 +26,13 @@
 				{/each}
 			</Carousel.Track>
 			<div class="ssc-navigation">
-				<Carousel.Pagination mode="counter" {separator} />
+				{#if api?.slideCount}
+					<div class="ssl-pagination-counter" role="group" aria-label="Slide counter">
+						{api.currentSlideIndex + 1}
+						{separator}
+						{api.slideCount}
+					</div>
+				{/if}
 				<Carousel.ButtonFirst />
 				<Carousel.ButtonPrev />
 				<Carousel.ButtonNext />
@@ -68,7 +75,9 @@
 			cursor: text;
 		}
 
-		:global(.ssc-pagination) {
+		.ssl-pagination-counter {
+			font-variant-numeric: tabular-nums;
+			white-space: nowrap;
 			min-width: 0;
 			overflow-wrap: anywhere;
 		}

@@ -170,7 +170,7 @@
 			}
 		}
 
-		:global(.ssc-pagination[data-mode='dots']) {
+		:global(.ssc-pagination) {
 			margin-block-start: 1.25rem;
 		}
 
