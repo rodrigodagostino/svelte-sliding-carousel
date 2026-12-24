@@ -32,16 +32,17 @@
 		{ text: 'Basic', path: '/' },
 		{ text: 'Loop', path: '/loop' },
 		{ text: 'Loop and rewind', path: '/loop-and-rewind' },
-		{ text: 'Maximum dots', path: '/maximum-dots' },
-		{ text: 'With progress', path: '/with-progress' },
-		{ text: 'With counter', path: '/with-counter' },
-		{ text: 'With thumbnails', path: '/with-thumbnails' },
 		{ text: 'Autoplay', path: '/autoplay' },
-		{ text: 'Draggable', path: '/draggable' },
 		{ text: 'Multiple slides per view', path: '/multiple-slides-per-view' },
 		{ text: 'Multiple slides per view (auto width)', path: '/multiple-slides-per-view-auto-width' },
 		{ text: 'Centered slides', path: '/centered-slides' },
 		{ text: 'Interactive content', path: '/interactive-content' },
+		{ text: 'Maximum dots', path: '/maximum-dots' },
+		{ text: 'With progress', path: '/with-progress' },
+		{ text: 'With counter', path: '/with-counter' },
+		{ text: 'With thumbnails', path: '/with-thumbnails' },
+		{ text: 'Draggable', path: '/draggable' },
+		{ text: 'Wheel gestures', path: '/wheel-gestures' },
 		{ text: 'Programmatic controls', path: '/programmatic-controls' },
 		{ text: 'Right-to-left (RTL)', path: '/rtl' },
 	];
@@ -52,7 +53,7 @@
 			type:
 				key === 'slidesPerView' || key === 'gap'
 					? 'text'
-					: key === 'draggable' || key === 'autoplay' || key === 'transition'
+					: key === 'draggable' || key === 'wheel' || key === 'autoplay' || key === 'transition'
 						? 'textarea'
 						: key === 'loop' || key === 'align' || key === 'dir'
 							? 'select'

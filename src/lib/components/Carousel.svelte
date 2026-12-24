@@ -1,7 +1,7 @@
 <!--
 @component
 ## <Carousel.Root>
-Serves as the primary container. Coordinates the track, slides, navigation buttons and pagination, and handles dragging and autoplay.
+Serves as the primary container. Coordinates the track, slides, navigation buttons and pagination, and handles dragging, wheel gestures and autoplay.
 
 ### Props
 - `ref`: reference to the carousel element (HTMLDivElement). `[$bindable]` Default: `null`.
@@ -14,6 +14,11 @@ Serves as the primary container. Coordinates the track, slides, navigation butto
   - `updateCurrentSlideIndex`: updates the current slide and pagination during the drag (`drag`) or on release (`release`). Default: `release`.
   - `maxOverdrag`: maximum distance the track can stretch past either end (in pixels). Set to `0` for a hard stop. Default: `120`.
   - `velocitySensitivity`: multiplier for release velocity. Set to `0` to snap based on distance alone. Default: `1`.
+- `wheel`: enables wheel and trackpad navigation over the track. Pass an object to customize the following options. Default: `false`.
+  - `axis`: dominant axis to accept (`x`, `y` or `both`). Default: `x`.
+  - `threshold`: accumulated movement in normalized pixels needed to navigate. Default: `40`.
+  - `releaseOnEdges`: allows native scrolling past either end of the track. Default: `true`.
+  - `invert`: reverses the navigation direction. Default: `false`.
 - `autoplay`: advances slides automatically. Use `bind:api` to provide pause and resume controls. Starts paused when the user prefers reduced motion. Pass an object to customize the following options. Default: `false`.
   - `delay`: time between advances (in milliseconds). Default: `4000`.
   - `pauseOnHover`: pauses while the pointer is over the carousel. Default: `true`.
@@ -83,13 +88,17 @@ Serves as the primary container. Coordinates the track, slides, navigation butto
 		announce,
 		applyResistance,
 		createVelocityTracker,
+		createWheelTracker,
 		endPointerSession,
 		getClickDeviceType,
 		getDragIndex,
+		getWheelDelta,
+		hasNativeWheelTarget,
 		isActivePointer,
 		readPosition,
 		removeResistance,
 		resolveDragOptions,
+		resolveWheelOptions,
 		startPointerSession,
 	} from '$lib/utils/index.js';
 
@@ -99,6 +108,7 @@ Serves as the primary container. Coordinates the track, slides, navigation butto
 		dir,
 		loop = false,
 		draggable = true,
+		wheel = false,
 		autoplay = false,
 		slidesPerView = 1,
 		align = 'start',
@@ -181,6 +191,7 @@ Serves as the primary container. Coordinates the track, slides, navigation butto
 			ref,
 			loop,
 			draggable,
+			wheel,
 			autoplay: autoplay && {
 				delay: 4000,
 				pauseOnHover: true,
@@ -333,6 +344,43 @@ Serves as the primary container. Coordinates the track, slides, navigation butto
 			cancelDrag?.();
 			finalizeSnap?.();
 		});
+	});
+
+	$effect(() => {
+		const { track } = rootState;
+		if (!wheel || !track || !rootState.isReady || rootState.pageCount < 2 || rootState.isDragging)
+			return;
+
+		const options = resolveWheelOptions(wheel);
+		const { directionStep } = rootState;
+		const shouldNavigate = createWheelTracker(options.threshold);
+
+		const handleWheel = (e: WheelEvent) => {
+			if (e.defaultPrevented || e.ctrlKey || e.metaKey || !(e.target instanceof Element)) return;
+
+			const movement = getWheelDelta(e, options.axis, track);
+			if (
+				!movement ||
+				e.target.closest('.ssc-root') !== ref ||
+				hasNativeWheelTarget(e.target, track, movement.axis)
+			)
+				return;
+
+			const { axis, delta } = movement;
+			const distance = delta * (axis === 'x' ? directionStep : 1) * (options.invert ? -1 : 1);
+			const forward = distance > 0;
+			const canMove = forward ? rootState.canGoToNext : rootState.canGoToPrev;
+			if (canMove || !options.releaseOnEdges) e.preventDefault();
+
+			// A reversal resets the accumulated distance even when the page takes over at an edge.
+			if (!shouldNavigate(distance, axis, e.timeStamp) || !canMove) return;
+			if (forward) rootState.goToNext();
+			else rootState.goToPrev();
+			handleSnapStart('wheel');
+		};
+
+		track.addEventListener('wheel', handleWheel, { passive: false });
+		return () => track.removeEventListener('wheel', handleWheel);
 	});
 
 	function handlePointerDown(e: PointerEvent) {

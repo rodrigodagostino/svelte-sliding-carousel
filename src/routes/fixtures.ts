@@ -12,6 +12,7 @@ export const defaultAutoplay = {
 export const defaultRootProps: RootProps = {
 	loop: false,
 	draggable: resolveDragOptions(),
+	wheel: false,
 	autoplay: false,
 	slidesPerView: 1,
 	align: 'start',

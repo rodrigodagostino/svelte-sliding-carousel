@@ -1,6 +1,6 @@
 type ChangedAnnouncementContext = {
 	/** The input that triggered navigation. */
-	deviceType: 'pointer' | 'keyboard' | 'programmatic';
+	deviceType: 'pointer' | 'keyboard' | 'wheel' | 'programmatic';
 	/** The slide where navigation settled. */
 	currentSlide: HTMLLIElement;
 	/** The zero-based index of the current slide. */

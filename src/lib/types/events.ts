@@ -1,6 +1,6 @@
 type Event = {
 	/** The input or action that triggered the event. */
-	deviceType: 'pointer' | 'keyboard' | 'autoplay' | 'programmatic';
+	deviceType: 'pointer' | 'keyboard' | 'wheel' | 'autoplay' | 'programmatic';
 	/** The carousel root element. */
 	root: HTMLDivElement;
 	/** The track element. */

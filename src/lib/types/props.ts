@@ -29,6 +29,17 @@ export interface DragOptions {
 	velocitySensitivity?: number;
 }
 
+export interface WheelOptions {
+	/** Dominant wheel axis to accept. Default: `'x'`. */
+	axis?: 'x' | 'y' | 'both';
+	/** Accumulated movement in normalized pixels needed to navigate. Default: `40`. */
+	threshold?: number;
+	/** Allows native scrolling past either end of the track. Default: `true`. */
+	releaseOnEdges?: boolean;
+	/** Reverses the navigation direction. Default: `false`. */
+	invert?: boolean;
+}
+
 export interface AccessibleTextProps {
 	/** Accessible name when no label is referenced. */
 	'aria-label'?: string;
@@ -51,6 +62,8 @@ export interface CarouselRootProps extends AccessibleTextProps {
 	loop?: boolean | 'rewind';
 	/** Enables dragging with a mouse, touch or pen. Omitted options fall back to their defaults. Default: `true`. */
 	draggable?: boolean | DragOptions;
+	/** Enables wheel and trackpad navigation. Omitted options fall back to their defaults. Default: `false`. */
+	wheel?: boolean | WheelOptions;
 	/** Advances slides automatically. Omitted options fall back to their defaults. Starts paused when the user prefers reduced motion. Default: `false`. */
 	autoplay?:
 		| boolean

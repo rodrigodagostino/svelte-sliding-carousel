@@ -22,4 +22,5 @@ export type {
 	CarouselButtonProps as ButtonProps,
 	CarouselIconProps as IconProps,
 	DragOptions,
+	WheelOptions,
 } from '$lib/types/index.js';
