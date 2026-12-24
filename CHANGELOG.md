@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.11.0] (2026-12-24)
+
+### Features
+
+- Support opt-in wheel and trackpad navigation through `wheel` prop.
+
 ## [0.10.2] (2026-12-23)
 
 ### Features
@@ -248,7 +254,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Add **“Basic”** demo page.
 - Add base project info to README.
 
-[unreleased]: https://github.com/rodrigodagostino/svelte-draggable-drawer/compare/v0.10.2...HEAD
+[unreleased]: https://github.com/rodrigodagostino/svelte-draggable-drawer/compare/v0.11.0...HEAD
+[0.11.0]: https://github.com/rodrigodagostino/svelte-sortable-list/compare/v0.10.2...v0.11.0
 [0.10.2]: https://github.com/rodrigodagostino/svelte-sortable-list/compare/v0.10.1...v0.10.2
 [0.10.1]: https://github.com/rodrigodagostino/svelte-sortable-list/compare/v0.10.0...v0.10.1
 [0.10.0]: https://github.com/rodrigodagostino/svelte-sortable-list/compare/v0.9.0...v0.10.0
