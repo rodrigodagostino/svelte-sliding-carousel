@@ -7,17 +7,36 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.10.2] (2026-12-23)
+
+### Features
+
+- Expose slide visibility state.
+- Expose reactive autoplay progress through carousel API.
+- Support customizable ARIA labels and descriptions across components.
+- [BREAKING] Extract `PaginationDot` and support customizable dots through snippet.
+
+### Refactored
+
+- [BREAKING] Remove pagination modes and recreate them through carousel API.
+
+### Docs
+
+- Update current index during drag in **“Centered slides”** demo page.
+
 ## [0.10.1] (2026-12-22)
+
+### Refactored
 
 - [BREAKING] Rename carousel root state and API fields for clarity.
 
 ## [0.10.0] (2026-12-21)
 
-### Added
+### Features
 
 - [BREAKING] Expose programmatic carousel controls and reactive state.
 
-### Changed
+### Refactored
 
 - [BREAKING] Replace autoplayControl with carousel API.
 
@@ -40,7 +59,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.8.0] (2026-12-20)
 
-### Test
+### Tests
 
 - Add unit tests.
 - Add E2E tests.
@@ -51,7 +70,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.7.0] (2026-12-17)
 
-### Added
+### Features
 
 - Add RTL support.
 - Allow customization of screen reader announcements.
@@ -77,18 +96,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.6.0] (2026-12-16)
 
-### Added
+### Features
 
 - Add event callbacks to `Root` and expose `Carousel.RootEvents`.
 
 ## [0.5.3] (2026-12-16)
 
-### Added
+### Features
 
 - Limit amount of dots in `Pagination` through `maxDots` prop.
 - Support custom `Pagination` counter separator.
 
-### Changed
+### Refactored
 
 - [BREAKING] Rename `.ssc-pagination__page` CSS class to `.ssc-pagination__dot`.
 
@@ -102,7 +121,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.5.2] (2026-12-15)
 
-### Added
+### Features
 
 - Add animated progress bar mode to `Pagination`.
 - Add counter mode to `Pagination`.
@@ -115,7 +134,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.5.1] (2026-12-15)
 
-### Added
+### Features
 
 - Add `ButtonFirst` and `ButtonLast` navigation components.
 - Extract icons into `Icon` component and expose it.
@@ -126,13 +145,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.5.0] (2026-12-15)
 
-### Added
+### Features
 
 - Add pointer dragging with velocity-based snapping and elastic edge resistance.
 - Expose configurable drag thresholds, edge resistance, and velocity sensitivity.
 - Allow active slide and pagination updates during drag.
 
-### Changed
+### Refactored
 
 - Add proper transition defaults.
 - [BREAKING] Remove `gap` CSS styles from `Carousel.Pagination`.
@@ -153,7 +172,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.4.1] (2026-11-24)
 
-### Added
+### Features
 
 - Add `align` to control where active slide snaps.
 
@@ -168,7 +187,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.4.0] (2026-11-24)
 
-### Added
+### Features
 
 - Add `slidesPerView`.
 - Add `'auto'` as option to `slidesPerView`.
@@ -179,20 +198,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.3.0] (2026-11-23)
 
-### Added
+### Features
 
 - Add `autoplay`.
 
 ## [0.2.2] (2026-11-23)
 
-### Added
+### Features
 
 - Add `gap` between slides.
 - Allow slide `transition` customization.
 
 ## [0.2.1] (2026-11-23)
 
-### Added
+### Features
 
 - Add `rewind` to loop.
 
@@ -207,7 +226,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.2.0] (2026-11-23)
 
-### Added
+### Features
 
 - Add opt-in infinite loop.
 
@@ -218,7 +237,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.1.0] (2026-08-29)
 
-### Added
+### Features
 
 - Add carousel base structure and functionality.
 - Add base styles.
@@ -229,7 +248,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Add **“Basic”** demo page.
 - Add base project info to README.
 
-[unreleased]: https://github.com/rodrigodagostino/svelte-draggable-drawer/compare/v0.10.1...HEAD
+[unreleased]: https://github.com/rodrigodagostino/svelte-draggable-drawer/compare/v0.10.2...HEAD
+[0.10.2]: https://github.com/rodrigodagostino/svelte-sortable-list/compare/v0.10.1...v0.10.2
 [0.10.1]: https://github.com/rodrigodagostino/svelte-sortable-list/compare/v0.10.0...v0.10.1
 [0.10.0]: https://github.com/rodrigodagostino/svelte-sortable-list/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/rodrigodagostino/svelte-sortable-list/compare/v0.8.0...v0.9.0
