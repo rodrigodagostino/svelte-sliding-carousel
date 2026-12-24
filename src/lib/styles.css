@@ -88,7 +88,7 @@
 	gap: 0.25rem;
 
 	@media (prefers-reduced-motion: no-preference) {
-		&:not(:has(button[inert])) .ssc-pagination__dot::before {
+		&:not(:has(button[inert])) .ssc-pagination-dot:where(:empty)::before {
 			transition:
 				width var(--ssc-transition-duration),
 				height var(--ssc-transition-duration);
@@ -96,7 +96,7 @@
 	}
 }
 
-.ssc-pagination__dot {
+.ssc-pagination-dot:where(:empty) {
 	display: flex;
 	align-items: center;
 	justify-content: center;

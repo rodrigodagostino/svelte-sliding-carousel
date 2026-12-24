@@ -26,7 +26,7 @@ it('uses referenced text before inline names and descriptions and restores defau
 	const slide = screen.container.querySelector<HTMLElement>('#a')!;
 	const pagination = screen.container.querySelector<HTMLElement>('.ssc-pagination')!;
 	const buttons = screen.container.querySelectorAll<HTMLButtonElement>(
-		'button:not(.ssc-pagination__dot)'
+		'button:not(.ssc-pagination-dot)'
 	);
 	expect(buttons).toHaveLength(4);
 	const elements = [root, slide, pagination, ...buttons];

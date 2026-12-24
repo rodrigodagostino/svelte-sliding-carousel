@@ -157,6 +157,29 @@ export interface CarouselPaginationProps extends AccessibleTextProps {
 	ref?: HTMLUListElement | null;
 	/** Maximum number of visible dots (positive integer). The current page stays visible. Default: all pages. */
 	maxDots?: number;
+	/** Render one `Carousel.PaginationDot` per visible page. */
+	dot?: Snippet<[CarouselPaginationDotContext]>;
+}
+
+export interface CarouselPaginationDotContext {
+	/** HTML ID of the slide at this page. */
+	id: string;
+	/** Zero-based page index, independent of the visible dot range. */
+	index: number;
+	/** Whether this page is current. */
+	isCurrent: boolean;
+	/** Total number of navigable pages. */
+	pageCount: number;
+	/** Total number of slides. */
+	slideCount: number;
+}
+
+export interface CarouselPaginationDotProps extends Omit<
+	CarouselButtonProps,
+	'aria-current' | 'disabled' | 'tabindex' | 'children'
+> {
+	/** Custom content in place of the default dot. */
+	children?: Snippet;
 }
 
 export interface CarouselIconProps {

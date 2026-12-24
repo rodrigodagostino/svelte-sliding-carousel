@@ -6,6 +6,7 @@ export { default as ButtonPrev } from '$lib/components/CarouselButtonPrev.svelte
 export { default as ButtonNext } from '$lib/components/CarouselButtonNext.svelte';
 export { default as ButtonLast } from '$lib/components/CarouselButtonLast.svelte';
 export { default as Pagination } from '$lib/components/CarouselPagination.svelte';
+export { default as PaginationDot } from '$lib/components/CarouselPaginationDot.svelte';
 export { default as Icon } from '$lib/components/CarouselIcon.svelte';
 
 export type {
@@ -16,6 +17,8 @@ export type {
 	CarouselTrackProps as TrackProps,
 	CarouselSlideProps as SlideProps,
 	CarouselPaginationProps as PaginationProps,
+	CarouselPaginationDotProps as PaginationDotProps,
+	CarouselPaginationDotContext as PaginationDotContext,
 	CarouselButtonProps as ButtonProps,
 	CarouselIconProps as IconProps,
 	DragOptions,

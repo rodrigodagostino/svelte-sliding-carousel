@@ -38,6 +38,7 @@ A comprehensive package for creating accessible, sliding carousels in Svelte app
   - [`<Carousel.Slide>` props](#carouselslide-props)
   - [Navigation button props](#navigation-button-props)
   - [`<Carousel.Pagination>` props](#carouselpagination-props)
+  - [`<Carousel.PaginationDot>` props](#carouselpaginationdot-props)
   - [`<Carousel.Icon>` props](#carouselicon-props)
 - [Programmatic controls](#programmatic-controls)
   - [Methods](#methods)
@@ -77,7 +78,6 @@ A comprehensive package for creating accessible, sliding carousels in Svelte app
 
 - The track slides horizontally. Vertical carousels, mouse wheel navigation and custom transition functions are unsupported.
 - Continuous looping needs enough extra slides to cover the viewport while slides move from one end to the other. For a short list, use [rewind](#loop-and-rewind).
-- The built-in pagination labels are in English. The `announcements` prop customizes the message spoken after navigation.
 
 ---
 
@@ -171,7 +171,7 @@ Only the current slide carries `aria-current="true"`, even when several slides a
 
 ### Accessible names and descriptions
 
-`Root`, `Slide`, the four navigation buttons and `Pagination` accept the same four text attributes. On `Pagination` these apply to the whole group of controls. Each dot keeps its default “Go to slide N” label.
+`Root`, `Slide`, the four navigation buttons, `Pagination` and `PaginationDot` accept the same four text attributes. Use `Pagination` to label the whole group and [`PaginationDot`](#pagination) to name or describe each button.
 
 | Prop               | Purpose                                                                             |
 | ------------------ | ----------------------------------------------------------------------------------- |
@@ -253,6 +253,11 @@ Use `announcements.changed` to return a custom message. It receives `deviceType`
 		{/each}
 	</Carousel.Track>
 	<Carousel.ButtonPrev aria-label="Anterior" />
+	<Carousel.Pagination aria-label="Elegí un destino">
+		{#snippet dot({ index })}
+			<Carousel.PaginationDot aria-label="Ir a {slides[index].title}" />
+		{/snippet}
+	</Carousel.Pagination>
 	<Carousel.ButtonNext aria-label="Siguiente" />
 </Carousel.Root>
 ```
@@ -263,17 +268,18 @@ Use `announcements.changed` to return a custom message. It receives `deviceType`
 
 The package follows the [Compound Component Pattern](https://www.smashingmagazine.com/2021/08/compound-components-react/). Import `Carousel` once and compose the parts you need. Each root manages its own slides and controls.
 
-| Component                | Description                                                    |
-| ------------------------ | -------------------------------------------------------------- |
-| `<Carousel.Root>`        | Coordinates layout, navigation, dragging, autoplay and events. |
-| `<Carousel.Track>`       | Provides the viewport and moves the list of slides inside it.  |
-| `<Carousel.Slide>`       | Renders an individual slide as a list item.                    |
-| `<Carousel.ButtonFirst>` | Moves to the first position.                                   |
-| `<Carousel.ButtonPrev>`  | Moves one position backward.                                   |
-| `<Carousel.ButtonNext>`  | Moves one position forward.                                    |
-| `<Carousel.ButtonLast>`  | Moves to the last navigable position.                          |
-| `<Carousel.Pagination>`  | Displays one dot per navigable page.                           |
-| `<Carousel.Icon>`        | Renders one of the decorative SVG icons used by the buttons.   |
+| Component                  | Description                                                    |
+| -------------------------- | -------------------------------------------------------------- |
+| `<Carousel.Root>`          | Coordinates layout, navigation, dragging, autoplay and events. |
+| `<Carousel.Track>`         | Provides the viewport and moves the list of slides inside it.  |
+| `<Carousel.Slide>`         | Renders an individual slide as a list item.                    |
+| `<Carousel.ButtonFirst>`   | Moves to the first position.                                   |
+| `<Carousel.ButtonPrev>`    | Moves one position backward.                                   |
+| `<Carousel.ButtonNext>`    | Moves one position forward.                                    |
+| `<Carousel.ButtonLast>`    | Moves to the last navigable position.                          |
+| `<Carousel.Pagination>`    | Displays one dot per navigable page.                           |
+| `<Carousel.PaginationDot>` | Renders a page button inside the `dot` snippet.                |
+| `<Carousel.Icon>`          | Renders one of the decorative SVG icons used by the buttons.   |
 
 ### `<Carousel.Root>` props
 
@@ -382,14 +388,29 @@ The previous slide fields start at `null`. With `updateCurrentSlideIndex: 'drag'
 
 ### `<Carousel.Pagination>` props
 
-| Prop                | Type                                    | Default            | Possible values   | Description                                                            |
-| ------------------- | --------------------------------------- | ------------------ | ----------------- | ---------------------------------------------------------------------- |
-| `ref` `[$bindable]` | `HTMLUListElement \| null \| undefined` | `null`             | Element or `null` | Reference to the dot list.                                             |
-| `maxDots`           | `number \| undefined`                   | All pages          | Positive integer  | Limits visible dots while keeping the current page in view.            |
-| `aria-label`        | `string \| undefined`                   | `'Choose a slide'` | Text              | Accessible name of the pagination controls.                            |
-| `aria-labelledby`   | `string \| undefined`                   | `undefined`        | Element IDs       | References the accessible name. Takes precedence over `aria-label`.    |
-| `aria-description`  | `string \| undefined`                   | `undefined`        | Text              | Supplementary plain-text description.                                  |
-| `aria-describedby`  | `string \| undefined`                   | `undefined`        | Element IDs       | References descriptive text. Takes precedence over `aria-description`. |
+| Prop                | Type                                                    | Default            | Possible values   | Description                                                            |
+| ------------------- | ------------------------------------------------------- | ------------------ | ----------------- | ---------------------------------------------------------------------- |
+| `ref` `[$bindable]` | `HTMLUListElement \| null \| undefined`                 | `null`             | Element or `null` | Reference to the dot list.                                             |
+| `maxDots`           | `number \| undefined`                                   | All pages          | Positive integer  | Limits visible dots while keeping the current page in view.            |
+| `dot`               | `Snippet<[Carousel.PaginationDotContext]> \| undefined` | Built-in dot       | Snippet           | [Customize each visible page button](#pagination).                     |
+| `aria-label`        | `string \| undefined`                                   | `'Choose a slide'` | Text              | Accessible name of the pagination controls.                            |
+| `aria-labelledby`   | `string \| undefined`                                   | `undefined`        | Element IDs       | References the accessible name. Takes precedence over `aria-label`.    |
+| `aria-description`  | `string \| undefined`                                   | `undefined`        | Text              | Supplementary plain-text description.                                  |
+| `aria-describedby`  | `string \| undefined`                                   | `undefined`        | Element IDs       | References descriptive text. Takes precedence over `aria-description`. |
+
+### `<Carousel.PaginationDot>` props
+
+Render one `<Carousel.PaginationDot>` inside the [`dot` snippet](#pagination). It gets its page automatically. Pagination manages the tab stop, `aria-current` and `aria-disabled`. The button stays focusable on the current page and ignores activation there.
+
+| Prop                | Type                                     | Default           | Description                                                               |
+| ------------------- | ---------------------------------------- | ----------------- | ------------------------------------------------------------------------- |
+| `ref` `[$bindable]` | `HTMLButtonElement \| null \| undefined` | `null`            | Reference to the dot button.                                              |
+| `aria-label`        | `string \| undefined`                    | `'Go to slide N'` | Accessible name. Include any visible button text in the name.             |
+| `aria-labelledby`   | `string \| undefined`                    | `undefined`       | References the accessible name. Takes precedence over `aria-label`.       |
+| `aria-description`  | `string \| undefined`                    | `undefined`       | Supplementary plain-text description.                                     |
+| `aria-describedby`  | `string \| undefined`                    | `undefined`       | References descriptive text. Takes precedence over `aria-description`.    |
+| `children`          | `Snippet \| undefined`                   | Empty             | Replaces the default dot with text or other non-interactive content.      |
+| `onclick`           | `MouseEventHandler`                      | `undefined`       | Runs before navigation. Call `event.preventDefault()` to cancel the move. |
 
 ### `<Carousel.Icon>` props
 
@@ -676,7 +697,34 @@ Place `<Carousel.Pagination />` inside `<Carousel.Root>` to show one dot per [pa
 <Carousel.Pagination maxDots={3} />
 ```
 
-For custom pagination, use [`bind:api`](#programmatic-controls) on the root. These demos use the public API directly.
+Use the `dot` snippet to customize each button while keeping keyboard navigation, focus management and animations. Pagination calls the snippet once per visible page. The zero-based `index` stays relative to the full set of pages even when `maxDots` shifts the visible range.
+
+```svelte
+<Carousel.Pagination maxDots={3} aria-label="Choose a destination">
+	{#snippet dot({ index, pageCount })}
+		<Carousel.PaginationDot
+			aria-label="Go to {slides[index].title}"
+			aria-description="Page {index + 1} of {pageCount}"
+		/>
+	{/snippet}
+</Carousel.Pagination>
+```
+
+The snippet also receives `id` (the corresponding slide’s HTML ID), `isCurrent` and `slideCount`. When several slides fit in view, `pageCount` can be smaller than `slideCount`.
+
+To show page numbers, put the number inside `PaginationDot`. Style the current button with `[aria-current]`.
+
+```svelte
+<Carousel.Pagination>
+	{#snippet dot({ index })}
+		<Carousel.PaginationDot aria-label="Go to page {index + 1}">
+			{index + 1}
+		</Carousel.PaginationDot>
+	{/snippet}
+</Carousel.Pagination>
+```
+
+For independent controls and indicators, use [`bind:api`](#programmatic-controls) on the root. These demos use the public API directly.
 
 | Demo                                                                      | How it works                                                                                                           | Source                                                       |
 | ------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
@@ -690,18 +738,20 @@ For custom pagination, use [`bind:api`](#programmatic-controls) on the root. The
 
 Import `Carousel` to access the components and their TypeScript definitions.
 
-| Type                         | Description                                                                                            |
-| ---------------------------- | ------------------------------------------------------------------------------------------------------ |
-| `Carousel.API`               | [Methods and live data](#programmatic-controls) exposed by `bind:api`.                                 |
-| `Carousel.NavigationOptions` | [Per-move options](#navigation-options) for navigation methods.                                        |
-| `Carousel.RootProps`         | [Root props and callbacks](#carouselroot-props).                                                       |
-| `Carousel.RootEvents`        | [Event payloads](#carouselroot-events) indexed by callback name, e.g. `Carousel.RootEvents['onsnap']`. |
-| `Carousel.TrackProps`        | [Track props](#carouseltrack-props).                                                                   |
-| `Carousel.SlideProps`        | [Slide props](#carouselslide-props).                                                                   |
-| `Carousel.ButtonProps`       | [Props shared by the four navigation buttons](#navigation-button-props).                               |
-| `Carousel.PaginationProps`   | [Pagination props](#carouselpagination-props).                                                         |
-| `Carousel.IconProps`         | [Icon props](#carouselicon-props).                                                                     |
-| `Carousel.DragOptions`       | [Options](#dragging) accepted by `draggable`.                                                          |
+| Type                            | Description                                                                                            |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `Carousel.API`                  | [Methods and live data](#programmatic-controls) exposed by `bind:api`.                                 |
+| `Carousel.NavigationOptions`    | [Per-move options](#navigation-options) for navigation methods.                                        |
+| `Carousel.RootProps`            | [Root props and callbacks](#carouselroot-props).                                                       |
+| `Carousel.RootEvents`           | [Event payloads](#carouselroot-events) indexed by callback name, e.g. `Carousel.RootEvents['onsnap']`. |
+| `Carousel.TrackProps`           | [Track props](#carouseltrack-props).                                                                   |
+| `Carousel.SlideProps`           | [Slide props](#carouselslide-props).                                                                   |
+| `Carousel.ButtonProps`          | [Props shared by the four navigation buttons](#navigation-button-props).                               |
+| `Carousel.PaginationProps`      | [Pagination props](#carouselpagination-props).                                                         |
+| `Carousel.PaginationDotProps`   | [Pagination dot props](#carouselpaginationdot-props).                                                  |
+| `Carousel.PaginationDotContext` | [Values passed to the `dot` snippet](#pagination).                                                     |
+| `Carousel.IconProps`            | [Icon props](#carouselicon-props).                                                                     |
+| `Carousel.DragOptions`          | [Options](#dragging) accepted by `draggable`.                                                          |
 
 **Example**
 
@@ -779,8 +829,8 @@ When writing your own theme, give the dots a visible shape and distinguish the c
 | `.ssc-button-next[aria-disabled="true"]`       | Unavailable Next button. The same attribute applies to all navigation buttons.              |
 | `.ssc-pagination`                              | Dot list.                                                                                   |
 | `.ssc-pagination--capped`                      | Dot list with some pages hidden by `maxDots`.                                               |
-| `.ssc-pagination__dot`                         | Individual dot button. The default theme draws its dot with `::before`.                     |
-| `.ssc-pagination__dot[data-edge-depth="1"]`    | Dot next to a hidden page. The depth increases with distance from the closest hidden page.  |
+| `.ssc-pagination-dot`                          | Individual dot button. The default theme draws a dot with `::before` for empty buttons.     |
+| `.ssc-pagination-dot[data-edge-depth="1"]`     | Dot next to a hidden page. The depth increases with distance from the closest hidden page.  |
 | `.ssc-pagination [data-is-current="true"]`     | Current dot. Also carries `aria-current="true"`.                                            |
 | `.ssc-icon-chevron-left`                       | Left chevron. The class follows the pattern `.ssc-icon-{name}` for all four icons.          |
 | `.ssc-announcement`                            | Visually hidden live region for screen reader announcements.                                |
@@ -824,7 +874,7 @@ Apply `class="destinations"` to `<Carousel.Root>` to scope these overrides.
 
 ### CSS frameworks
 
-Pass a `class` to the root, track, slides, pagination or navigation buttons. The following example uses Tailwind CSS classes and text buttons without the optional theme.
+Pass a `class` to the root, track, slides, pagination, dots or navigation buttons. The following example uses Tailwind CSS classes and text buttons without the optional theme.
 
 ```svelte
 <Carousel.Root class="mx-auto max-w-xl" aria-label="Destinations" gap={16}>

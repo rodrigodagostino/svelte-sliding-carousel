@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { defaultSlides } from '../fixtures.js';
 import { dot, expectAligned, expectSettled, openCarouselPage } from '../test-helpers.js';
 
 test.describe('Carousel - Maximum dots', () => {
@@ -9,7 +10,15 @@ test.describe('Carousel - Maximum dots', () => {
 	}) => {
 		const toolbar = page.getByRole('toolbar');
 		await expect(toolbar.getByRole('button')).toHaveCount(6);
+		await expect(dot(page, 1)).toHaveAccessibleDescription(defaultSlides[0].alt);
+		await dot(page, 1).evaluate((button) => {
+			button.addEventListener('outrostart', () => {
+				button.closest('ul')!.dataset.outro = 'true';
+			});
+		});
 		await dot(page, 1).press('End');
+		await expect(toolbar).toHaveAttribute('data-outro', 'true');
+		await expect(dot(page, 12)).toHaveAccessibleDescription(defaultSlides[11].alt);
 		await expect(dot(page, 12)).toBeFocused();
 		await expectSettled(page, 12);
 		await expect(dot(page, 7)).toHaveAttribute('data-edge-depth', '1');

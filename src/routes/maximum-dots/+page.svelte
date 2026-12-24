@@ -27,7 +27,11 @@
 				<Carousel.ButtonPrev />
 				<Carousel.ButtonNext />
 			</div>
-			<Carousel.Pagination {maxDots} />
+			<Carousel.Pagination {maxDots}>
+				{#snippet dot({ index })}
+					<Carousel.PaginationDot aria-description={defaultSlides[index].alt} />
+				{/snippet}
+			</Carousel.Pagination>
 		</Carousel.Root>
 		<p>
 			Smaller dots indicate more slides in that direction. Try a limit of four and reverse direction

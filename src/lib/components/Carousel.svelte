@@ -207,6 +207,8 @@ Serves as the primary container. Coordinates the track, slides, navigation butto
 		};
 	});
 
+	const classes = $derived(['ssc-root', restProps.class]);
+
 	// Slide registration and removal can also change the current slide index.
 	$effect(() => {
 		if (
@@ -669,8 +671,6 @@ Serves as the primary container. Coordinates the track, slides, navigation butto
 		autoplayDeviceType = 'keyboard';
 		rootState.isFocused = false;
 	}
-
-	const classes = $derived(['ssc-root', restProps.class]);
 </script>
 
 <svelte:document onvisibilitychange={handleVisibilityChange} />

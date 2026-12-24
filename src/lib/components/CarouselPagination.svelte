@@ -6,6 +6,7 @@ Shows a dot for each navigable page within `<Carousel.Root>`. Select a page with
 ### Props
 - `ref`: reference to the pagination list (HTMLUListElement). `[$bindable]` Default: `null`.
 - `maxDots`: maximum number of visible dots (positive integer). The current page stays visible.
+- `dot`: optional snippet that renders a `<Carousel.PaginationDot>` for each visible page.
 - `aria-label`: accessible name of the pagination controls. Default: `Choose a slide`.
 - `aria-labelledby`: IDs of elements providing the name. Takes precedence over `aria-label`.
 - `aria-description`: supplementary plain-text description.
@@ -20,8 +21,12 @@ Shows a dot for each navigable page within `<Carousel.Root>`. Select a page with
 <script lang="ts">
 	import { tick } from 'svelte';
 	import { flip } from 'svelte/animate';
-	import { scale } from 'svelte/transition';
-	import { getCarouselRootState } from '$lib/states/carousel.svelte.js';
+	import CarouselPaginationDot from './CarouselPaginationDot.svelte';
+	import {
+		createPaginationPages,
+		getCarouselRootState,
+		setCarouselPaginationState,
+	} from '$lib/states/index.js';
 	import type { CarouselPaginationProps } from '$lib/types/props.js';
 	import {
 		getAccessibleTextAttributes,
@@ -34,6 +39,7 @@ Shows a dot for each navigable page within `<Carousel.Root>`. Select a page with
 	let {
 		ref = $bindable(null),
 		maxDots,
+		dot,
 		...restProps
 	}: CarouselPaginationProps & { class?: string } = $props();
 
@@ -46,11 +52,25 @@ Shows a dot for each navigable page within `<Carousel.Root>`. Select a page with
 	);
 	const isCapped = $derived(end - start < pageCount);
 	const items = $derived(rootState.slides.slice(start, end));
+	const { registerPage, getPage } = createPaginationPages();
 	let focusedId = $state<string | null>(null);
 	const tabStopId = $derived(focusedId ?? rootState.currentSlide?.id);
 
+	setCarouselPaginationState({
+		getPage,
+		get tabStopId() {
+			return tabStopId;
+		},
+		setFocusedId(id) {
+			focusedId = id;
+		},
+		getEdgeDepth: (index) => getDotEdgeDepth(index, start, end, pageCount),
+		dotDuration,
+		handleClick,
+		handleKeyDown,
+	});
+
 	function handleClick(e: MouseEvent, target: number) {
-		if (target === rootState.currentSlideIndex) return;
 		rootState.goTo(target);
 		dispatch(ref!, 'snapstart', { deviceType: getClickDeviceType(e) });
 	}
@@ -116,28 +136,18 @@ Shows a dot for each navigable page within `<Carousel.Root>`. Select a page with
 	{#each items as { id }, offset (id)}
 		{@const index = start + offset}
 		{@const isCurrent = index === rootState.currentSlideIndex}
+		{@const page = { id, index, isCurrent, pageCount, slideCount: rootState.slideCount }}
 		<li
+			use:registerPage={() => page}
 			style:grid-column={isCapped ? offset + 1 : undefined}
 			role="presentation"
 			animate:flip={{ duration: dotDuration() }}
 		>
-			<button
-				type="button"
-				class="ssc-pagination__dot"
-				data-is-current={isCurrent}
-				data-edge-depth={getDotEdgeDepth(index, start, end, pageCount)}
-				tabindex={id === tabStopId ? 0 : -1}
-				aria-current={isCurrent ? 'true' : undefined}
-				aria-disabled={isCurrent}
-				aria-label="Go to slide {index + 1}"
-				onclick={(e) => handleClick(e, index)}
-				onkeydown={handleKeyDown}
-				onfocus={() => (focusedId = id)}
-				onblur={(e) => {
-					if (!e.currentTarget.inert) focusedId = null;
-				}}
-				transition:scale={{ duration: dotDuration() }}
-			></button>
+			{#if dot}
+				{@render dot(page)}
+			{:else}
+				<CarouselPaginationDot />
+			{/if}
 		</li>
 	{/each}
 </ul>
@@ -162,11 +172,5 @@ Shows a dot for each navigable page within `<Carousel.Root>`. Select a page with
 		&:has(> :global(button[inert])) {
 			pointer-events: none;
 		}
-	}
-
-	.ssc-pagination__dot {
-		min-width: 0.75rem;
-		min-height: 0.75rem;
-		padding: 0;
 	}
 </style>
