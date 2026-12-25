@@ -25,14 +25,15 @@ describe('page offsets', () => {
 		expect(state.pageOffsets).toEqual([0, 100, 150]);
 		expect(state.slideCount).toBe(4);
 		expect(state.pageCount).toBe(3);
-		expect(state.progress).toBeCloseTo(1 / 3);
+		expect(state.pageProgress).toBeCloseTo(1 / 3);
 		expect(state.lastNavigableIndex).toBe(2);
 		expect(state.isDraggable).toBe(true);
 
 		state.visibleTrackWidth = 400;
 		expect(state.pageOffsets).toEqual([0]);
 		expect(state.pageCount).toBe(1);
-		expect(state.progress).toBe(1);
+		expect(state.progress).toBe(0);
+		expect(state.pageProgress).toBe(1);
 		expect(state.isDraggable).toBe(false);
 		expect(state.canGoToNext).toBe(false);
 	});
@@ -51,6 +52,36 @@ describe('page offsets', () => {
 		expect(state.pageOffsets).toEqual([-60, 40, 175, 275]);
 		state.props.align = 'end';
 		expect(state.pageOffsets).toEqual([-120, 0, 150, 200]);
+	});
+});
+
+describe('track progress', () => {
+	it('uses the actual alignment points and clamps overdrag at both ends', () => {
+		const state = createState({ align: 'center' });
+		state.visibleTrackWidth = 200;
+		state.slideWidths = [80, 120, 150, 50];
+		state.slideOffsets = [0, 80, 200, 350];
+		expect(state.progress).toBe(0);
+		state.motionState = 'dragging';
+		state.trackPosition = -70;
+		expect(state.progress).toBe(0);
+		state.trackPosition = 40;
+		expect(state.progress).toBeCloseTo(100 / 335);
+		expect(state.pageProgress).toBe(0.25);
+		state.trackPosition = 300;
+		expect(state.progress).toBe(1);
+	});
+
+	it('wraps a full track width in either direction, including the trailing gap', () => {
+		const state = createState({ loop: true });
+		state.trackWidth = 420;
+		state.motionState = 'dragging';
+		for (const position of [315, -105, 1155]) {
+			state.trackPosition = position;
+			expect(state.progress).toBeCloseTo(0.75);
+		}
+		state.trackPosition = 420;
+		expect(state.progress).toBe(0);
 	});
 });
 
@@ -109,7 +140,8 @@ describe('navigation', () => {
 		state.previewDrag(-1);
 		expect(state.currentSlideIndex).toBe(3);
 		expect(state.currentSlide).toBe(state.slides[3]);
-		expect(state.progress).toBe(1);
+		expect(state.progress).toBeCloseTo(0.8);
+		expect(state.pageProgress).toBe(1);
 		expect(state.committedIndex).toBe(0);
 		expect(state.trackOffset).toBe(0);
 		expect(state.targetOffset).toBe(0);

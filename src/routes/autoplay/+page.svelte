@@ -17,7 +17,7 @@
 	] as const;
 
 	const autoplay = $derived(layout.props.autoplay);
-	const progress = $derived(api?.autoplayProgress ?? 0);
+	const progress = $derived(api?.autoplayDelayProgress ?? 0);
 	let previous = $state(defaultAutoplay);
 	const options = $derived(
 		autoplay === true ? defaultAutoplay : autoplay ? { ...defaultAutoplay, ...autoplay } : previous

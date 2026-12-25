@@ -85,6 +85,8 @@ export interface CarouselAPI {
 	/** One-based page number, or zero until the carousel is ready. */
 	readonly currentPage: number;
 	/** `currentPage` divided by `pageCount`, or zero until ready. */
+	readonly pageProgress: number;
+	/** Physical position between the first and last page (0–1). Wraps once per loop. Zero without travel. */
 	readonly progress: number;
 
 	/* Autoplay */
@@ -95,7 +97,7 @@ export interface CarouselAPI {
 	/** Effective playback state, including temporary pauses from hover, dragging or a hidden page. */
 	readonly autoplayState: 'stopped' | 'playing' | 'paused';
 	/** Elapsed fraction of the delay before the next page (0–1). Zero while paused or stopped. */
-	readonly autoplayProgress: number;
+	readonly autoplayDelayProgress: number;
 	/** Pause until explicitly resumed. Pass the click event to preserve the input source. */
 	pauseAutoplay(event?: MouseEvent): void;
 	/** Resume playback, restarting at the first slide if needed. Pass the click event to preserve the input source. */

@@ -28,9 +28,8 @@
 			role="progressbar"
 			aria-label="Carousel progress"
 			aria-valuemin="0"
-			aria-valuenow={api.currentPage}
-			aria-valuemax={api.pageCount}
-			aria-valuetext="Page {api.currentPage} of {api.pageCount}"
+			aria-valuenow={Math.round(api.progress * 100)}
+			aria-valuemax="100"
 		>
 			<div
 				class="ssc-pagination-progress__fill"
@@ -90,10 +89,6 @@
 
 			@media (forced-colors: active) {
 				background-color: CanvasText;
-			}
-
-			@media (prefers-reduced-motion: no-preference) {
-				transition: transform var(--ssc-transition-duration) var(--ssc-transition-easing);
 			}
 		}
 

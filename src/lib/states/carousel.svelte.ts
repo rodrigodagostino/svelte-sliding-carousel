@@ -162,7 +162,20 @@ class CarouselRootState {
 	/* Pagination */
 	pageCount = $derived.by(() => (this.slideCount ? this.lastNavigableIndex + 1 : 0));
 	currentPage = $derived(Math.min(this.currentSlideIndex + 1, this.pageCount));
-	progress = $derived(this.pageCount ? this.currentPage / this.pageCount : 0);
+	pageProgress = $derived(this.pageCount ? this.currentPage / this.pageCount : 0);
+	progress = $derived.by(() => {
+		const offsets = this.pageOffsets;
+		if (offsets.length < 2) return 0;
+		const position = this.motionState === 'idle' ? this.targetOffset : this.trackPosition;
+		const distance = position - this.trackOffset - offsets[0];
+		if (this.isLoopEnabled) {
+			// Wrap negative positions too when moving backward across the first page.
+			const cycle = distance / this.trackWidth;
+			return cycle - Math.floor(cycle);
+		}
+		const range = offsets.at(-1)! - offsets[0];
+		return range > 0 ? Math.max(0, Math.min(1, distance / range)) : 0;
+	});
 
 	/* Autoplay */
 	autoplayTimer = $state.raw<{ position: number; start: number; delay: number } | null>(null);

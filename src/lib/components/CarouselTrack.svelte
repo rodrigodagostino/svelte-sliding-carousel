@@ -130,7 +130,8 @@ Serves as the viewport inside `<Carousel.Root>`. Measures the slides and moves t
 		if (rootState.isDragging) return;
 
 		const target = rootState.targetOffset;
-		if (!rootState.isLoopEnabled || !innerRef) {
+		// During a CSS transition the rendered transform can be between page offsets.
+		if (rootState.motionState !== 'snapping' || !innerRef) {
 			rootState.trackPosition = target;
 			return;
 		}

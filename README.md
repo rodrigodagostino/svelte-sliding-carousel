@@ -524,11 +524,16 @@ Read these properties in markup or `$derived` expressions to follow changes. Des
 | `isRewindEnabled`             | Whether rewind is configured and at least two pages are reachable.                                               |
 | `pageCount`                   | Number of reachable pages. This can be less than `slideCount` when multiple slides fit.                          |
 | `currentPage`                 | One-based page number, or zero until the carousel is ready.                                                      |
-| `progress`                    | `currentPage` divided by `pageCount`, or zero until ready.                                                       |
+| `progress`                    | Physical track position (0–1). Updates during movement and wraps once per loop.                                  |
+| `pageProgress`                | `currentPage` divided by `pageCount`, or zero until ready.                                                       |
 | `autoplayState`               | `'playing'`, `'paused'` or `'stopped'`, including temporary pauses.                                              |
-| `autoplayProgress`            | Elapsed fraction of the current autoplay delay (0–1). Zero while paused, stopped or disabled.                    |
+| `autoplayDelayProgress`       | Elapsed fraction of the current autoplay delay (0–1). Zero while paused, stopped or disabled.                    |
 | `isAutoplayEnabled`           | Whether the `autoplay` prop is enabled, including while paused or stopped.                                       |
 | `isAutoplayPausedUntilResume` | Whether playback needs an explicit resume after a pause action, keyboard focus or a reduced-motion preference.   |
+
+Use `api.progress` to follow the track during a drag or slide transition. It measures pixels traveled from the first alignment point, accounting for slide widths, gaps and alignment. On a finite track it runs from `0` to `1` and stays within those bounds during overdrag. In a continuous loop, one full track width counts as a cycle and the value wraps at the first page. With no distance to travel, it returns `0`.
+
+For a page-based indicator, use `api.pageProgress`. On the first of five equally spaced pages it reads `0.2` while `api.progress` reads `0`. When upgrading, replace the previous page-based `api.progress` with `api.pageProgress` and rename `api.autoplayProgress` to `api.autoplayDelayProgress`.
 
 ---
 
@@ -704,7 +709,7 @@ Set `autoplay` to advance every four seconds or pass an object to change the def
 		<button type="button" onclick={paused ? api.resumeAutoplay : api.pauseAutoplay}>
 			{paused ? 'Resume autoplay' : 'Pause autoplay'}
 		</button>
-		<progress aria-label="Time elapsed before the next page" value={api.autoplayProgress}
+		<progress aria-label="Time elapsed before the next page" value={api.autoplayDelayProgress}
 		></progress>
 	{/if}
 
@@ -720,7 +725,7 @@ Set `autoplay` to advance every four seconds or pass an object to change the def
 </Carousel.Root>
 ```
 
-`api.autoplayProgress` updates each animation frame while playing. With the six-second delay above, it reads `0.5` after three seconds. Changing pages, changing the delay or resuming playback starts a fresh interval. Use `api.progress` for the current page’s position in the carousel.
+`api.autoplayDelayProgress` updates each animation frame while playing. With the six-second delay above, it reads `0.5` after three seconds. Changing pages, changing the delay or resuming playback starts a fresh interval. Use `api.pageProgress` for the current page’s position in the carousel.
 
 Use `isAutoplayPausedUntilResume` to keep the button labeled **Pause** during temporary pauses from hovering, dragging or hiding the page. Show **Resume** when playback stops at the last position. Resuming at the end of a non-looping track starts again at the first slide.
 
@@ -768,7 +773,7 @@ For independent controls and indicators, use [`bind:api`](#programmatic-controls
 | Demo                                                                      | How it works                                                                                                           | Source                                                       |
 | ------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
 | [Thumbnails](https://svelte-sliding-carousel.netlify.app/with-thumbnails) | Call `api.goTo(index)` and highlight `api.currentSlideIndex`. The strip scrolls to keep the current thumbnail visible. | [Thumbnail buttons](src/routes/with-thumbnails/+page.svelte) |
-| [Progress](https://svelte-sliding-carousel.netlify.app/with-progress)     | Size the fill with `api.progress` and describe the position with `api.currentPage` and `api.pageCount`.                | [Progress bar](src/routes/with-progress/+page.svelte)        |
+| [Progress](https://svelte-sliding-carousel.netlify.app/with-progress)     | Use `api.progress` for continuous movement or `api.pageProgress` for discrete page steps.                              | [Progress bar](src/routes/with-progress/+page.svelte)        |
 | [Counter](https://svelte-sliding-carousel.netlify.app/with-counter)       | Display `api.currentSlideIndex + 1` and `api.slideCount` with a custom separator.                                      | [Slide counter](src/routes/with-counter/+page.svelte)        |
 
 ---

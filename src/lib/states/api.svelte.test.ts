@@ -38,7 +38,8 @@ it('rejects early calls, validates indices and clamps to reachable positions', a
 	expect(api.slideCount).toBe(5);
 	expect(api.pageCount).toBe(3);
 	expect(api.currentPage).toBe(1);
-	expect(api.progress).toBeCloseTo(1 / 3);
+	expect(api.pageProgress).toBeCloseTo(1 / 3);
+	expect(api.progress).toBe(0);
 	expect(api.previousSlideIndex).toBeNull();
 	for (const index of [-1, 0, 1.5, NaN, Infinity, 2 ** 53, '1' as unknown as number]) {
 		expect(api.goTo(index)).toBe(false);
@@ -47,13 +48,32 @@ it('rejects early calls, validates indices and clamps to reachable positions', a
 	expect(api.currentSlideIndex).toBe(2);
 	expect(api.currentPage).toBe(3);
 	expect(api.previousSlideIndex).toBe(0);
-	expect(api.progress).toBe(1);
+	expect(api.pageProgress).toBe(1);
 	expect(api.goTo(4)).toBe(false);
 	expect(api.goToNext()).toBe(false);
 	expect(api.goToFirst()).toBe(true);
 	expect(api.goToLast()).toBe(true);
 	expect(api.goTo(-5)).toBe(true);
 	expect(api.currentSlideIndex).toBe(0);
+});
+
+it('follows the rendered position while the page already reports the destination', async () => {
+	const { api, ready, target } = render({ dir: 'rtl', slidesPerView: 'auto' });
+	await ready();
+	// The last page is clamped to 300px, so equal page steps cover different distances.
+	const track = target.querySelector('.ssc-track__inner')!;
+	api.goToLast({ duration: 10000, easing: 'linear' });
+	flushSync();
+	const [transition] = track.getAnimations();
+	transition.pause();
+	transition.currentTime = 2500;
+	expect(api.pageProgress).toBe(1);
+	await expect.poll(() => api.progress).toBeCloseTo(0.25);
+	transition.finish();
+	await expect.poll(() => api.progress).toBe(1);
+	api.goTo(2, { animate: false });
+	await expect.poll(() => api.progress).toBeCloseTo(240 / 300);
+	expect(api.pageProgress).toBe(3 / 4);
 });
 
 it('keeps current and previous slides in sync with change events across keyed reorders', async () => {
@@ -207,23 +227,23 @@ it('uses overrides once and preserves defaults for invalid overrides', async () 
 	expect(value('easing')).toBe('linear');
 });
 
-it('resets autoplay progress on navigation, pause, stop and teardown', async () => {
+it('resets autoplay delay progress on navigation, pause, stop and teardown', async () => {
 	const { api, ready, fixture } = render({ autoplay: { delay: 60000 } });
-	expect(api.autoplayProgress).toBe(0);
+	expect(api.autoplayDelayProgress).toBe(0);
 	await ready();
-	await expect.poll(() => api.autoplayProgress).toBeGreaterThan(0);
+	await expect.poll(() => api.autoplayDelayProgress).toBeGreaterThan(0);
 	api.goToNext();
-	expect(api.autoplayProgress).toBe(0);
-	await expect.poll(() => api.autoplayProgress).toBeGreaterThan(0);
+	expect(api.autoplayDelayProgress).toBe(0);
+	await expect.poll(() => api.autoplayDelayProgress).toBeGreaterThan(0);
 	api.pauseAutoplay();
-	expect(api.autoplayProgress).toBe(0);
+	expect(api.autoplayDelayProgress).toBe(0);
 	flushSync();
 	api.resumeAutoplay();
-	await expect.poll(() => api.autoplayProgress).toBeGreaterThan(0);
+	await expect.poll(() => api.autoplayDelayProgress).toBeGreaterThan(0);
 	api.goToLast();
-	expect(api.autoplayProgress).toBe(0);
+	expect(api.autoplayDelayProgress).toBe(0);
 	flushSync(() => fixture.hide());
-	expect(api.autoplayProgress).toBe(0);
+	expect(api.autoplayDelayProgress).toBe(0);
 });
 
 it('controls enabled playback and leaves a disabled carousel at the last position', async () => {

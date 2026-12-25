@@ -156,6 +156,9 @@ export function createCarouselAPI(controller: Controller) {
 		get currentPage() {
 			return measured()?.currentPage ?? 0;
 		},
+		get pageProgress() {
+			return measured()?.pageProgress ?? 0;
+		},
 		get progress() {
 			return measured()?.progress ?? 0;
 		},
@@ -164,7 +167,7 @@ export function createCarouselAPI(controller: Controller) {
 		get autoplayState() {
 			return current?.state.autoplayState ?? 'stopped';
 		},
-		get autoplayProgress() {
+		get autoplayDelayProgress() {
 			const state = current?.state;
 			const timer = state?.autoplayTimer;
 			if (
