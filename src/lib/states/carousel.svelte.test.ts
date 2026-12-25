@@ -201,3 +201,57 @@ describe('autoplay', () => {
 		expect(state.autoplayState).toBe('stopped');
 	});
 });
+
+describe('continuous autoplay', () => {
+	it('preserves fractional progress through resizing and takes over from the current position', () => {
+		const state = createState({ autoplay: { mode: 'continuous' } });
+		state.advanceScroll(45);
+		expect(state.displayPosition).toBe(45);
+		expect(state.progress).toBeCloseTo(45 / 300);
+		expect(state.currentSlideIndex).toBe(0);
+		state.isAutoplayPausedUntilResume = true;
+		expect(state.autoplayState).toBe('paused');
+		state.slideOffsets = [0, 200, 400, 600];
+		expect(state.displayPosition).toBe(90);
+		expect(state.progress).toBeCloseTo(90 / 600);
+		state.goToNext();
+		expect(state.motionState).toBe('snapping');
+		expect(state.trackPosition).toBe(90);
+		expect(state.displayPosition).toBe(200);
+	});
+
+	it('wraps both ways with uneven widths, center alignment and gaps', () => {
+		const state = createState({ autoplay: { mode: 'continuous' }, loop: true, align: 'center' });
+		state.slideWidths = [100, 80, 120, 60];
+		state.slideOffsets = [0, 110, 200, 330];
+		expect(state.pageOffsets).toEqual([0, 100, 210, 310]);
+		state.advanceScroll(-95);
+		expect(state.currentSlideIndex).toBe(3);
+		expect(state.direction).toBe('backward');
+		expect(state.displayPosition).toBeCloseTo(305);
+		expect(state.progress).toBeCloseTo(305 / 400);
+		state.advanceScroll(400000 + 105);
+		expect(state.currentSlideIndex).toBe(0);
+		expect(state.direction).toBe('forward');
+		expect(state.displayPosition).toBeCloseTo(10);
+		expect(state.progress).toBeCloseTo(10 / 400);
+		state.advanceScroll(220);
+		expect(state.currentPage).toBe(3);
+		expect(state.displayPosition).toBeCloseTo(230);
+	});
+
+	it('stops at the actual boundary in either direction with insufficient loop space', () => {
+		const state = createState({ autoplay: { mode: 'continuous' }, loop: true });
+		state.visibleTrackWidth = 250;
+		state.advanceScroll(149);
+		expect(state.isPlaying).toBe(true);
+		state.advanceScroll(5);
+		expect(state.displayPosition).toBe(150);
+		expect(state.autoplayState).toBe('stopped');
+		state.props.autoplay = { mode: 'continuous', direction: 'backward' };
+		expect(state.isPlaying).toBe(true);
+		state.advanceScroll(-151);
+		expect(state.displayPosition).toBe(0);
+		expect(state.autoplayState).toBe('stopped');
+	});
+});

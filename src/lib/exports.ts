@@ -21,6 +21,7 @@ export type {
 	CarouselPaginationDotContext as PaginationDotContext,
 	CarouselButtonProps as ButtonProps,
 	CarouselIconProps as IconProps,
+	AutoplayOptions,
 	DragOptions,
 	WheelOptions,
 } from '$lib/types/index.js';

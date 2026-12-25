@@ -127,7 +127,7 @@ Serves as the viewport inside `<Carousel.Root>`. Measures the slides and moves t
 	});
 
 	$effect(() => {
-		if (rootState.isDragging) return;
+		if (rootState.isDragging || rootState.usesScrollPosition) return;
 
 		const target = rootState.targetOffset;
 		// During a CSS transition the rendered transform can be between page offsets.
@@ -165,10 +165,9 @@ Serves as the viewport inside `<Carousel.Root>`. Measures the slides and moves t
 	}
 
 	const classes = $derived(['ssc-track', restProps.class]);
-	const position = $derived(
-		rootState.isDragging ? rootState.trackPosition : rootState.targetOffset
+	const styleTransform = $derived(
+		`translate3d(${-rootState.displayPosition * rootState.directionStep}px, 0, 0)`
 	);
-	const styleTransform = $derived(`translate3d(${-position * rootState.directionStep}px, 0, 0)`);
 </script>
 
 <div

@@ -20,7 +20,11 @@
 	const progress = $derived(api?.autoplayDelayProgress ?? 0);
 	let previous = $state(defaultAutoplay);
 	const options = $derived(
-		autoplay === true ? defaultAutoplay : autoplay ? { ...defaultAutoplay, ...autoplay } : previous
+		autoplay === true || (autoplay && autoplay.mode === 'continuous')
+			? defaultAutoplay
+			: autoplay
+				? { ...defaultAutoplay, ...autoplay }
+				: previous
 	);
 
 	function toggleAutoplay() {

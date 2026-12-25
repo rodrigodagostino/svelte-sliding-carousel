@@ -51,6 +51,30 @@ export interface AccessibleTextProps {
 	'aria-describedby'?: string;
 }
 
+export type AutoplayOptions = {
+	/** Pauses while the pointer is over the carousel. Default: `true`. */
+	pauseOnHover?: boolean;
+	/** Pauses on keyboard focus until autoplay is explicitly resumed. Default: `true`. */
+	pauseOnFocus?: boolean;
+	/** Pauses while the page is hidden. Default: `true`. */
+	pauseOnVisibilityChange?: boolean;
+} & (
+	| {
+			mode?: 'interval';
+			/** Time between slides (in milliseconds). Default: `4000`. */
+			delay?: number;
+			/** Stops autoplay when it reaches the last slide. Default: `false`. */
+			stopOnLastSlide?: boolean;
+	  }
+	| {
+			mode: 'continuous';
+			/** Positive speed in pixels per second. Default: `40`. */
+			speed?: number;
+			/** Direction relative to the reading direction. Default: `'forward'`. */
+			direction?: 'forward' | 'backward';
+	  }
+);
+
 export interface CarouselRootProps extends AccessibleTextProps {
 	/** Reference to the carousel element. `[$bindable]` */
 	ref?: HTMLDivElement | null;
@@ -65,20 +89,7 @@ export interface CarouselRootProps extends AccessibleTextProps {
 	/** Enables wheel and trackpad navigation. Omitted options fall back to their defaults. Default: `false`. */
 	wheel?: boolean | WheelOptions;
 	/** Advances slides automatically. Omitted options fall back to their defaults. Starts paused when the user prefers reduced motion. Default: `false`. */
-	autoplay?:
-		| boolean
-		| {
-				/** Time between slides (in milliseconds). Default: `4000`. */
-				delay?: number;
-				/** Pauses while the pointer is over the carousel. Default: `true`. */
-				pauseOnHover?: boolean;
-				/** Pauses on keyboard focus until autoplay is explicitly resumed. Default: `true`. */
-				pauseOnFocus?: boolean;
-				/** Pauses while the page is hidden. Default: `true`. */
-				pauseOnVisibilityChange?: boolean;
-				/** Stops autoplay when it reaches the last slide. Default: `false`. */
-				stopOnLastSlide?: boolean;
-		  };
+	autoplay?: boolean | AutoplayOptions;
 	/** Number of slides visible at once (positive integer). `'auto'` lets each slide define its own width. Default: `1`. */
 	slidesPerView?: number | 'auto';
 	/** Where the current slide snaps within the viewport. Default: `'start'`. */

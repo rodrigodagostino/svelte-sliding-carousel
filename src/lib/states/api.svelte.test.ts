@@ -307,3 +307,25 @@ it('preserves pointer, keyboard and programmatic sources for playback actions', 
 	flushSync(api.resumeAutoplay);
 	expect(sources).toEqual(['pointer', 'keyboard', 'programmatic', 'programmatic']);
 });
+
+it('scrolls backward from the last finite page and resumes after a manual snap', async () => {
+	const changes: string[] = [];
+	const { api, ready, fixture } = render({
+		dir: 'rtl',
+		autoplay: { mode: 'continuous', direction: 'backward', speed: 2400, pauseOnHover: false },
+		onchange: ({ deviceType, currentSlideIndex }) => changes.push(deviceType + currentSlideIndex),
+	});
+	await ready();
+	await expect.poll(() => api.autoplayState).toBe('stopped');
+	expect(api.currentSlideIndex).toBe(0);
+	expect(api.autoplayDelayProgress).toBe(0);
+	expect(changes).toEqual(['autoplay4', 'autoplay3', 'autoplay2', 'autoplay1', 'autoplay0']);
+	api.resumeAutoplay();
+	expect(api.currentSlideIndex).toBe(4);
+	await expect.poll(() => api.motionState).toBe('scrolling');
+	expect(api.goToPrev()).toBe(true);
+	expect(api.motionState).toBe('snapping');
+	await expect.poll(() => api.motionState).toBe('scrolling');
+	flushSync(() => fixture.hide());
+	expect(api.autoplayState).toBe('stopped');
+});

@@ -33,6 +33,7 @@
 		{ text: 'Loop', path: '/loop' },
 		{ text: 'Loop and rewind', path: '/loop-and-rewind' },
 		{ text: 'Autoplay', path: '/autoplay' },
+		{ text: 'Auto scroll', path: '/auto-scroll' },
 		{ text: 'Multiple slides per view', path: '/multiple-slides-per-view' },
 		{ text: 'Multiple slides per view (auto width)', path: '/multiple-slides-per-view-auto-width' },
 		{ text: 'Centered slides', path: '/centered-slides' },

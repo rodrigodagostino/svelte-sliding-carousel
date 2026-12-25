@@ -49,6 +49,7 @@ A comprehensive package for creating accessible, sliding carousels in Svelte app
 - [Dragging](#dragging)
 - [Wheel gestures](#wheel-gestures)
 - [Autoplay](#autoplay)
+  - [Auto scroll](#auto-scroll)
 - [Pagination](#pagination)
 - [Types](#types)
 - [Styles](#styles)
@@ -68,7 +69,7 @@ A comprehensive package for creating accessible, sliding carousels in Svelte app
 - **Dragging** with configurable thresholds, edge resistance and velocity-based snapping.
 - **Wheel gestures** for trackpads and mouse wheels, with configurable axes and momentum filtering.
 - **Pagination** with keyboard-accessible dots and an optional limit on visible dots.
-- **Autoplay** with a customizable pause and resume control.
+- **Autoplay** with timed advances or continuous marquee scrolling and customizable playback controls.
 - **Accessibility** with keyboard navigation, customizable screen reader announcements and support for reduced motion.
 - **Interactive content** such as links, buttons and form controls inside slides.
 - **Right-to-left support** for slide order, gestures, navigation icons and keyboard controls.
@@ -285,28 +286,28 @@ The package follows the [Compound Component Pattern](https://www.smashingmagazin
 
 ### `<Carousel.Root>` props
 
-| Prop                   | Type                                            | Default                                                       | Possible values                                     | Description                                                                                          |
-| ---------------------- | ----------------------------------------------- | ------------------------------------------------------------- | --------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| `api` `[$bindable]`    | `Carousel.API \| null \| undefined`             | `null`                                                        | Bind to a variable initialized to `null`            | [Programmatic controls and live data](#programmatic-controls).                                       |
-| `ref` `[$bindable]`    | `HTMLDivElement \| null \| undefined`           | `null`                                                        | Element or `null`                                   | Reference to the root element.                                                                       |
-| `dir`                  | `string \| undefined`                           | Inherited                                                     | `'ltr'` \| `'rtl'` \| `'auto'`                      | Reading direction. Set it explicitly for RTL during server rendering.                                |
-| `slidesPerView`        | `number \| 'auto' \| undefined`                 | `1`                                                           | Positive integer or `'auto'`                        | Number of visible slides or [automatic sizing](#multiple-slides-per-view).                           |
-| `align`                | `string \| undefined`                           | `'start'`                                                     | `'start'` \| `'center'` \| `'end'`                  | Where the current slide snaps within the viewport.                                                   |
-| `gap`                  | `number \| undefined`                           | `undefined`                                                   | Number ≥ `0`                                        | Space between slides in pixels. Defaults to no gap.                                                  |
-| `loop`                 | `boolean \| 'rewind' \| undefined`              | `false`                                                       | `true` \| `false` \| `'rewind'`                     | Controls [navigation past either end](#loop-and-rewind).                                             |
-| `draggable`            | `boolean \| Carousel.DragOptions \| undefined`  | `true`                                                        | Boolean or [options](#dragging)                     | Enables or configures pointer dragging.                                                              |
-| `wheel`                | `boolean \| Carousel.WheelOptions \| undefined` | `false`                                                       | Boolean or [options](#wheel-gestures)               | Enables or configures wheel and trackpad navigation.                                                 |
-| `autoplay`             | `boolean \| object \| undefined`                | `false`                                                       | Boolean or [options](#autoplay)                     | Advances the carousel automatically.                                                                 |
-| `transition`           | `object \| undefined`                           | `{ duration: 520, easing: 'cubic-bezier(0.32, 0.72, 0, 1)' }` | `duration` ≥ `0`, `easing` as a CSS timing function | Duration in milliseconds and easing of the slide animation. Set `duration` to `0` to move instantly. |
-| `role`                 | `string \| undefined`                           | `'group'`                                                     | `'group'` \| `'region'`                             | Accessible role of the carousel.                                                                     |
-| `aria-label`           | `string \| undefined`                           | `'Slides'`                                                    | Text                                                | Accessible name of the carousel.                                                                     |
-| `aria-labelledby`      | `string \| undefined`                           | `undefined`                                                   | Element IDs                                         | References the accessible name. Takes precedence over `aria-label`.                                  |
-| `aria-description`     | `string \| undefined`                           | `undefined`                                                   | Text                                                | Supplementary plain-text description.                                                                |
-| `aria-describedby`     | `string \| undefined`                           | `undefined`                                                   | Element IDs                                         | References descriptive text. Takes precedence over `aria-description`.                               |
-| `aria-details`         | `string \| undefined`                           | `undefined`                                                   | Element IDs                                         | References extended or structured information.                                                       |
-| `aria-roledescription` | `string \| undefined`                           | `'carousel'`                                                  | Text                                                | Localized role description.                                                                          |
-| `announcements`        | `object \| undefined`                           | Built-in message                                              | Object with a `changed` function                    | [Customizes screen reader announcements](#screen-reader-announcements-customization).                |
-| `children`             | `Snippet \| undefined`                          | `undefined`                                                   | Snippet                                             | Track, controls and other carousel content.                                                          |
+| Prop                   | Type                                               | Default                                                       | Possible values                                     | Description                                                                                          |
+| ---------------------- | -------------------------------------------------- | ------------------------------------------------------------- | --------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `api` `[$bindable]`    | `Carousel.API \| null \| undefined`                | `null`                                                        | Bind to a variable initialized to `null`            | [Programmatic controls and live data](#programmatic-controls).                                       |
+| `ref` `[$bindable]`    | `HTMLDivElement \| null \| undefined`              | `null`                                                        | Element or `null`                                   | Reference to the root element.                                                                       |
+| `dir`                  | `string \| undefined`                              | Inherited                                                     | `'ltr'` \| `'rtl'` \| `'auto'`                      | Reading direction. Set it explicitly for RTL during server rendering.                                |
+| `slidesPerView`        | `number \| 'auto' \| undefined`                    | `1`                                                           | Positive integer or `'auto'`                        | Number of visible slides or [automatic sizing](#multiple-slides-per-view).                           |
+| `align`                | `string \| undefined`                              | `'start'`                                                     | `'start'` \| `'center'` \| `'end'`                  | Where the current slide snaps within the viewport.                                                   |
+| `gap`                  | `number \| undefined`                              | `undefined`                                                   | Number ≥ `0`                                        | Space between slides in pixels. Defaults to no gap.                                                  |
+| `loop`                 | `boolean \| 'rewind' \| undefined`                 | `false`                                                       | `true` \| `false` \| `'rewind'`                     | Controls [navigation past either end](#loop-and-rewind).                                             |
+| `draggable`            | `boolean \| Carousel.DragOptions \| undefined`     | `true`                                                        | Boolean or [options](#dragging)                     | Enables or configures pointer dragging.                                                              |
+| `wheel`                | `boolean \| Carousel.WheelOptions \| undefined`    | `false`                                                       | Boolean or [options](#wheel-gestures)               | Enables or configures wheel and trackpad navigation.                                                 |
+| `autoplay`             | `boolean \| Carousel.AutoplayOptions \| undefined` | `false`                                                       | Boolean or [options](#autoplay)                     | Advances the carousel automatically.                                                                 |
+| `transition`           | `object \| undefined`                              | `{ duration: 520, easing: 'cubic-bezier(0.32, 0.72, 0, 1)' }` | `duration` ≥ `0`, `easing` as a CSS timing function | Duration in milliseconds and easing of the slide animation. Set `duration` to `0` to move instantly. |
+| `role`                 | `string \| undefined`                              | `'group'`                                                     | `'group'` \| `'region'`                             | Accessible role of the carousel.                                                                     |
+| `aria-label`           | `string \| undefined`                              | `'Slides'`                                                    | Text                                                | Accessible name of the carousel.                                                                     |
+| `aria-labelledby`      | `string \| undefined`                              | `undefined`                                                   | Element IDs                                         | References the accessible name. Takes precedence over `aria-label`.                                  |
+| `aria-description`     | `string \| undefined`                              | `undefined`                                                   | Text                                                | Supplementary plain-text description.                                                                |
+| `aria-describedby`     | `string \| undefined`                              | `undefined`                                                   | Element IDs                                         | References descriptive text. Takes precedence over `aria-description`.                               |
+| `aria-details`         | `string \| undefined`                              | `undefined`                                                   | Element IDs                                         | References extended or structured information.                                                       |
+| `aria-roledescription` | `string \| undefined`                              | `'carousel'`                                                  | Text                                                | Localized role description.                                                                          |
+| `announcements`        | `object \| undefined`                              | Built-in message                                              | Object with a `changed` function                    | [Customizes screen reader announcements](#screen-reader-announcements-customization).                |
+| `children`             | `Snippet \| undefined`                             | `undefined`                                                   | Snippet                                             | Track, controls and other carousel content.                                                          |
 
 ### `<Carousel.Root>` events
 
@@ -504,7 +505,7 @@ Read these properties in markup or `$derived` expressions to follow changes. Des
 | `slides`                      | All registered slide elements in index order.                                                                    |
 | `slideCount`                  | Number of registered slides, including those outside the visible track.                                          |
 | `isRTL`                       | Whether the track’s reading direction is right-to-left.                                                          |
-| `motionState`                 | Current motion phase, either `'idle'`, `'drag-starting'`, `'dragging'` or `'snapping'`.                          |
+| `motionState`                 | Current motion phase, either `'idle'`, `'drag-starting'`, `'dragging'`, `'snapping'` or `'scrolling'`.           |
 | `direction`                   | Direction of the most recent slide index change, either `'forward'` (initial value) or `'backward'`.             |
 | `isDragging`                  | Whether a drag is in progress, including the initial press before the drag threshold.                            |
 | `trackWidth`                  | Width of the full slide sequence in CSS pixels, including the trailing gap.                                      |
@@ -527,11 +528,11 @@ Read these properties in markup or `$derived` expressions to follow changes. Des
 | `progress`                    | Physical track position (0–1). Updates during movement and wraps once per loop.                                  |
 | `pageProgress`                | `currentPage` divided by `pageCount`, or zero until ready.                                                       |
 | `autoplayState`               | `'playing'`, `'paused'` or `'stopped'`, including temporary pauses.                                              |
-| `autoplayDelayProgress`       | Elapsed fraction of the current autoplay delay (0–1). Zero while paused, stopped or disabled.                    |
+| `autoplayDelayProgress`       | Elapsed fraction of the interval delay (0–1). Zero unless interval autoplay is playing.                          |
 | `isAutoplayEnabled`           | Whether the `autoplay` prop is enabled, including while paused or stopped.                                       |
 | `isAutoplayPausedUntilResume` | Whether playback needs an explicit resume after a pause action, keyboard focus or a reduced-motion preference.   |
 
-Use `api.progress` to follow the track during a drag or slide transition. It measures pixels traveled from the first alignment point, accounting for slide widths, gaps and alignment. On a finite track it runs from `0` to `1` and stays within those bounds during overdrag. In a continuous loop, one full track width counts as a cycle and the value wraps at the first page. With no distance to travel, it returns `0`.
+Use `api.progress` to follow the track during dragging, slide transitions and continuous autoplay. It measures pixels traveled from the first alignment point, accounting for slide widths, gaps and alignment. On a finite track it runs from `0` to `1` and stays within those bounds during overdrag. In a continuous loop, one full track width counts as a cycle and the value wraps at the first page. With no distance to travel, it returns `0`.
 
 For a page-based indicator, use `api.pageProgress`. On the first of five equally spaced pages it reads `0.2` while `api.progress` reads `0`. When upgrading, replace the previous page-based `api.progress` with `api.pageProgress` and rename `api.autoplayProgress` to `api.autoplayDelayProgress`.
 
@@ -678,15 +679,18 @@ Each gesture moves one snap point. The carousel filters trailing momentum and re
 
 [Live demo](https://svelte-sliding-carousel.netlify.app/autoplay)
 
-Set `autoplay` to advance every four seconds or pass an object to change the defaults. Without looping or rewind, autoplay stops when there is nowhere left to advance.
+Set `autoplay` to advance every four seconds or pass an object to change the defaults. Choose `mode: 'continuous'` for [auto scroll](#auto-scroll). Without looping or rewind, autoplay stops when there is nowhere left to advance.
 
-| Option                    | Type      | Default | Possible values   | Description                                                          |
-| ------------------------- | --------- | ------- | ----------------- | -------------------------------------------------------------------- |
-| `delay`                   | `number`  | `4000`  | Milliseconds      | Time between advances.                                               |
-| `pauseOnHover`            | `boolean` | `true`  | `true` \| `false` | Pauses while the pointer is over the carousel.                       |
-| `pauseOnFocus`            | `boolean` | `true`  | `true` \| `false` | Keyboard focus pauses autoplay until the user explicitly resumes it. |
-| `pauseOnVisibilityChange` | `boolean` | `true`  | `true` \| `false` | Pauses while the page is hidden.                                     |
-| `stopOnLastSlide`         | `boolean` | `false` | `true` \| `false` | Stops autoplay at the last position even when it could wrap.         |
+| Option                    | Type      | Default      | Possible values                | Description                                                           |
+| ------------------------- | --------- | ------------ | ------------------------------ | --------------------------------------------------------------------- |
+| `mode`                    | `string`  | `'interval'` | `'interval'` \| `'continuous'` | Advance one page at a time or scroll continuously.                    |
+| `speed`                   | `number`  | `40`         | Positive pixels per second     | Continuous mode only. Invalid speeds use the default.                 |
+| `direction`               | `string`  | `'forward'`  | `'forward'` \| `'backward'`    | Continuous mode only. Forward follows the reading direction.          |
+| `delay`                   | `number`  | `4000`       | Milliseconds                   | Time between advances in interval mode.                               |
+| `pauseOnHover`            | `boolean` | `true`       | `true` \| `false`              | Pauses while the pointer is over the carousel.                        |
+| `pauseOnFocus`            | `boolean` | `true`       | `true` \| `false`              | Keyboard focus pauses autoplay until the user explicitly resumes it.  |
+| `pauseOnVisibilityChange` | `boolean` | `true`       | `true` \| `false`              | Pauses while the page is hidden.                                      |
+| `stopOnLastSlide`         | `boolean` | `false`      | `true` \| `false`              | Stops interval autoplay at the last position even when it could wrap. |
 
 > [!IMPORTANT]
 > Provide a pause and resume button before the track so keyboard users can reach it before the slides. When the user prefers reduced motion, autoplay starts paused and the track moves without a sliding animation.
@@ -725,11 +729,34 @@ Set `autoplay` to advance every four seconds or pass an object to change the def
 </Carousel.Root>
 ```
 
-`api.autoplayDelayProgress` updates each animation frame while playing. With the six-second delay above, it reads `0.5` after three seconds. Changing pages, changing the delay or resuming playback starts a fresh interval. Use `api.pageProgress` for the current page’s position in the carousel.
+In interval mode, `api.autoplayDelayProgress` updates each animation frame while playing. With the six-second delay above, it reads `0.5` after three seconds. Changing pages, changing the delay or resuming playback starts a fresh interval. Use `api.pageProgress` for the current page’s position in the carousel.
 
 Use `isAutoplayPausedUntilResume` to keep the button labeled **Pause** during temporary pauses from hovering, dragging or hiding the page. Show **Resume** when playback stops at the last position. Resuming at the end of a non-looping track starts again at the first slide.
 
 Passing the methods directly to `onclick` forwards the `MouseEvent` and preserves pointer or keyboard attribution in autoplay callbacks. Calling either method without an event uses `'programmatic'`.
+
+### Auto scroll
+
+[Live demo](https://svelte-sliding-carousel.netlify.app/auto-scroll)
+
+For a marquee, use the same pause and resume button as above, omit the delay progress bar and configure the root like this.
+
+```svelte
+<Carousel.Root
+	bind:api
+	aria-label="Destinations"
+	loop
+	autoplay={{ mode: 'continuous', speed: 40, direction: 'forward' }}
+>
+	<!-- Playback control and track -->
+</Carousel.Root>
+```
+
+The track moves at a constant speed across slides of different widths. Pausing holds the exact position between slides. Dragging, wheel gestures and navigation controls still snap to a page. Scrolling resumes after the snap when no pause is active.
+
+Use `loop={true}` with [enough slides](#loop-and-rewind) for seamless wrapping. With looping off, rewind, or too few slides to loop, scrolling stops at the boundary. Backward playback on a finite track starts at the last reachable page. Resuming at a boundary restarts at the opposite end.
+
+As each page reaches its alignment point, the current slide and pagination update. Automatic changes fire `onchange` with `deviceType: 'autoplay'` and stay silent for screen readers. Continuous scrolling does not fire `onsnap`. Use `api.progress` to follow the track between pages, including while paused. In this mode `api.autoplayDelayProgress` stays at zero.
 
 ---
 
@@ -796,6 +823,7 @@ Import `Carousel` to access the components and their TypeScript definitions.
 | `Carousel.PaginationDotContext` | [Values passed to the `dot` snippet](#pagination).                                                     |
 | `Carousel.IconProps`            | [Icon props](#carouselicon-props).                                                                     |
 | `Carousel.DragOptions`          | [Options](#dragging) accepted by `draggable`.                                                          |
+| `Carousel.AutoplayOptions`      | [Options](#autoplay) accepted by `autoplay`.                                                           |
 | `Carousel.WheelOptions`         | [Options](#wheel-gestures) accepted by `wheel`.                                                        |
 
 **Example**
@@ -855,6 +883,7 @@ When writing your own theme, give the dots a visible shape and distinguish the c
 | `.ssc-root[data-motion-state="idle"]`          | Track at rest.                                                                              |
 | `.ssc-root[data-motion-state="drag-starting"]` | Pointer down, waiting for the drag threshold.                                               |
 | `.ssc-root[data-motion-state="dragging"]`      | Pointer moving the track.                                                                   |
+| `.ssc-root[data-motion-state="scrolling"]`     | Continuous autoplay is moving the track.                                                    |
 | `.ssc-root[data-motion-state="snapping"]`      | Track settling into position.                                                               |
 | `.ssc-root[data-slides-per-view="auto"]`       | Carousel with variable-width slides. A numeric setting appears as the corresponding number. |
 | `.ssc-root[data-dir="rtl"]`                    | Carousel with a resolved right-to-left direction. The other value is `ltr`.                 |

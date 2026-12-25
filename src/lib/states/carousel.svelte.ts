@@ -1,5 +1,6 @@
 import { SvelteMap } from 'svelte/reactivity';
 import { getContext, setContext } from 'svelte';
+import { getScrollOffset, getScrollPosition } from '../utils/scroll.js';
 import type { CarouselAPI, CarouselRootProps as RootProps } from '$lib/types/index.js';
 
 class CarouselRootState {
@@ -115,14 +116,19 @@ class CarouselRootState {
 		this.slideCount ? Math.floor(this.currentAbsoluteIndex / this.slideCount) * this.trackWidth : 0
 	);
 	targetOffset: number = $derived(this.trackOffset + (this.pageOffsets[this.committedIndex] ?? 0));
+	displayPosition = $derived.by(() =>
+		this.isDragging ? this.trackPosition : this.targetOffset + this.scrollOffset
+	);
 	windowStart: number = $derived.by(() => {
 		const { slideOffsets: offsets, trackWidth } = this;
 		const count = this.slideCount;
 		if (!count || !trackWidth || !offsets.length) return 0;
 		const base = offsets[0];
 		if (!this.isLoopEnabled) return this.trackOffset + base;
-		const position = this.trackPosition;
-		if (this.targetOffset < position) return position + this.visibleTrackWidth - trackWidth;
+		const scrolling = this.usesScrollPosition;
+		const position = scrolling ? this.displayPosition : this.trackPosition;
+		if (!scrolling && this.targetOffset < position)
+			return position + this.visibleTrackWidth - trackWidth;
 		const windowOffset = Math.floor((position - base) / trackWidth) * trackWidth;
 		let start = base;
 		for (const offset of offsets) if (offset <= position - windowOffset + 0.01) start = offset;
@@ -141,7 +147,9 @@ class CarouselRootState {
 	}
 	goTo(index: number) {
 		this.updateDirection(index);
-		const from = this.isDragging ? this.trackPosition : this.targetOffset;
+		const from = this.displayPosition;
+		if (this.usesScrollPosition) this.trackPosition = from;
+		this.scrollFraction = 0;
 		this.dragIndex = null;
 		this.currentAbsoluteIndex += index - this.committedIndex;
 		if (Math.abs(this.targetOffset - from) >= 0.5) this.motionState = 'snapping';
@@ -166,7 +174,7 @@ class CarouselRootState {
 	progress = $derived.by(() => {
 		const offsets = this.pageOffsets;
 		if (offsets.length < 2) return 0;
-		const position = this.motionState === 'idle' ? this.targetOffset : this.trackPosition;
+		const position = this.motionState === 'snapping' ? this.trackPosition : this.displayPosition;
 		const distance = position - this.trackOffset - offsets[0];
 		if (this.isLoopEnabled) {
 			// Wrap negative positions too when moving backward across the first page.
@@ -178,6 +186,18 @@ class CarouselRootState {
 	});
 
 	/* Autoplay */
+	continuousAutoplay = $derived.by(() => {
+		const { autoplay } = this.props;
+		return typeof autoplay === 'object' && autoplay.mode === 'continuous' ? autoplay : null;
+	});
+	canAutoplay = $derived.by(() => {
+		if (!this.continuousAutoplay) return this.canGoToNext;
+		if (this.isLoopEnabled) return true;
+		const position = this.pageOffsets[this.committedIndex] + this.scrollOffset;
+		return this.continuousAutoplay.direction === 'backward'
+			? position > this.pageOffsets[0]
+			: position < this.pageOffsets.at(-1)!;
+	});
 	autoplayTimer = $state.raw<{ position: number; start: number; delay: number } | null>(null);
 	isStopped: boolean = $state(false);
 	isAutoplayPausedUntilResume: boolean = $state(false);
@@ -194,10 +214,27 @@ class CarouselRootState {
 	autoplayState: CarouselAPI['autoplayState'] = $derived.by(() => {
 		if (!this.props.autoplay || this.isStopped || this.pageOffsets.length < 2) return 'stopped';
 		// Previewing the last slide during a drag only pauses autoplay.
-		if (!this.isDragging && !this.canGoToNext) return 'stopped';
+		if (!this.isDragging && !this.canAutoplay) return 'stopped';
 		return this.isPaused ? 'paused' : 'playing';
 	});
 	isPlaying: boolean = $derived(this.autoplayState === 'playing');
+
+	/* Continuous scrolling */
+	usesScrollPosition = $derived(
+		!!this.continuousAutoplay && !this.isDragging && this.motionState !== 'snapping'
+	);
+	// Keep the signed fraction between pages so a resize preserves the paused position.
+	scrollFraction = $state(0);
+	private scrollOffset = $derived(
+		this.continuousAutoplay && this.scrollFraction ? getScrollOffset(this, this.scrollFraction) : 0
+	);
+
+	advanceScroll(delta: number) {
+		const { index, fraction } = getScrollPosition(this, this.scrollOffset + delta);
+		if (index !== this.committedIndex) this.direction = delta > 0 ? 'forward' : 'backward';
+		this.currentAbsoluteIndex = index;
+		this.scrollFraction = fraction;
+	}
 }
 
 const KEY = Symbol('Carousel.RootState');

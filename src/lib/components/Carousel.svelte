@@ -20,11 +20,14 @@ Serves as the primary container. Coordinates the track, slides, navigation butto
   - `releaseOnEdges`: allows native scrolling past either end of the track. Default: `true`.
   - `invert`: reverses the navigation direction. Default: `false`.
 - `autoplay`: advances slides automatically. Use `bind:api` to provide pause and resume controls. Starts paused when the user prefers reduced motion. Pass an object to customize the following options. Default: `false`.
-  - `delay`: time between advances (in milliseconds). Default: `4000`.
+  - `mode`: `interval` (default) or `continuous` for marquee scrolling.
+  - `speed`: continuous scrolling speed in pixels per second. Default: `40`.
+  - `direction`: continuous scrolling direction (`forward` or `backward`). Default: `forward`.
+  - `delay`: time between interval advances (in milliseconds). Default: `4000`.
   - `pauseOnHover`: pauses while the pointer is over the carousel. Default: `true`.
   - `pauseOnFocus`: pauses on keyboard focus until the user resumes autoplay. Default: `true`.
   - `pauseOnVisibilityChange`: pauses while the page is hidden. Default: `true`.
-  - `stopOnLastSlide`: stops autoplay when it reaches the last slide. Default: `false`.
+  - `stopOnLastSlide`: stops interval autoplay when it reaches the last slide. Default: `false`.
 - `slidesPerView`: number of visible slides (positive integer). Use `auto` to let each slide define its own width. Default: `1`.
 - `align`: where the current slide snaps within the viewport (`start`, `center` or `end`). Default: `start`.
 - `gap`: separation between slides (in pixels). Default: `undefined` (no gap).
@@ -99,6 +102,7 @@ Serves as the primary container. Coordinates the track, slides, navigation butto
 		removeResistance,
 		resolveDragOptions,
 		resolveWheelOptions,
+		startAutoScroll,
 		startPointerSession,
 	} from '$lib/utils/index.js';
 
@@ -193,11 +197,9 @@ Serves as the primary container. Coordinates the track, slides, navigation butto
 			draggable,
 			wheel,
 			autoplay: autoplay && {
-				delay: 4000,
 				pauseOnHover: true,
 				pauseOnFocus: true,
 				pauseOnVisibilityChange: true,
-				stopOnLastSlide: false,
 				...(autoplay === true ? {} : autoplay),
 			},
 			slidesPerView: _slidesPerView,
@@ -265,6 +267,47 @@ Serves as the primary container. Coordinates the track, slides, navigation butto
 		}
 	});
 
+	// Start a finite backward run at its far end, only on initial measurement.
+	const scrollStartIndex = $derived(
+		rootState.continuousAutoplay?.direction === 'backward' ? rootState.lastIndex : 0
+	);
+	let scrollInitialized = false;
+	$effect(() => {
+		if (!rootState.continuousAutoplay) {
+			rootState.scrollFraction = 0;
+			scrollInitialized = false;
+			return;
+		}
+		if (scrollInitialized || !rootState.isReady || rootState.pageCount < 2) return;
+		scrollInitialized = true;
+		if (scrollStartIndex && !rootState.isLoopEnabled && rootState.currentAbsoluteIndex === 0) {
+			rootState.currentAbsoluteIndex = scrollStartIndex;
+			untrack(() => handleSnapStart('autoplay'));
+		}
+	});
+
+	const scrollVelocity = $derived.by(() => {
+		if (!rootState.usesScrollPosition || !rootState.isReady || !rootState.isPlaying) return 0;
+		const { speed = 40, direction } = rootState.continuousAutoplay!;
+		const magnitude = Number.isFinite(speed) && speed > 0 ? speed : 40;
+		return direction === 'backward' ? -magnitude : magnitude;
+	});
+	$effect(() => {
+		if (!scrollVelocity) return;
+		rootState.motionState = 'scrolling';
+		const stop = startAutoScroll(scrollVelocity, (delta) => {
+			rootState.advanceScroll(delta);
+			if (currentSlideIndex === rootState.currentSlideIndex) return;
+			autoplayDeviceType = 'autoplay';
+			updateAnnouncement('autoplay');
+			handleChange('autoplay');
+		});
+		return () => {
+			stop();
+			if (rootState.motionState === 'scrolling') rootState.motionState = 'idle';
+		};
+	});
+
 	let autoplayState: typeof rootState.autoplayState = 'stopped';
 	$effect(() => {
 		const next = rootState.autoplayState;
@@ -296,9 +339,10 @@ Serves as the primary container. Coordinates the track, slides, navigation butto
 	$effect(() => {
 		const position = rootState.currentAbsoluteIndex;
 		const { autoplay } = rootState.props;
-		if (!rootState.isPlaying || typeof autoplay !== 'object') return;
+		if (!rootState.isPlaying || typeof autoplay !== 'object' || autoplay.mode === 'continuous')
+			return;
 
-		const delay = autoplay.delay ?? 0;
+		const delay = autoplay.delay ?? 4000;
 		rootState.autoplayTimer = { position, start: performance.now(), delay };
 		const timeout = setTimeout(() => {
 			if (rootState.currentAbsoluteIndex !== position) return;
@@ -420,6 +464,7 @@ Serves as the primary container. Coordinates the track, slides, navigation butto
 		target.setPointerCapture(pointerId);
 		const { trackOffset, pageOffsets, isLoopEnabled, trackWidth, directionStep } = rootState;
 		const options = resolveDragOptions(rootState.props.draggable);
+		const pressedDuringScroll = rootState.usesScrollPosition;
 		const position = readPosition(trackInner, directionStep);
 		const min = pageOffsets[0];
 		const max = pageOffsets.at(-1)!;
@@ -522,6 +567,8 @@ Serves as the primary container. Coordinates the track, slides, navigation butto
 				if (wasDragging && !isCanceled) {
 					rootState.pointerId = pointerId;
 					rootState.goTo(dragIndex(origin + getDistance(e), velocity(e) * directionStep));
+				} else if (!wasDragging && pressedDuringScroll && rootState.continuousAutoplay) {
+					rootState.motionState = 'idle';
 				} else {
 					rootState.goTo(rootState.committedIndex);
 				}
@@ -662,8 +709,8 @@ Serves as the primary container. Coordinates the track, slides, navigation butto
 		// Explicitly resuming takes precedence until the next hover or focus.
 		rootState.isHovered = false;
 		rootState.isFocused = false;
-		if (!rootState.canGoToNext) {
-			rootState.goTo(0);
+		if (!rootState.canAutoplay) {
+			rootState.goTo(scrollStartIndex);
 			handleSnapStart(autoplayDeviceType);
 		}
 	}
