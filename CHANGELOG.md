@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.11.1] (2026-12-25)
+
+### Features
+
+- Support continuous autoplay with configurable speed and direction.
+
+### Refactored
+
+- [BREAKING] Separate track, page and autoplay delay progress.
+
 ## [0.11.0] (2026-12-24)
 
 ### Features
@@ -254,7 +264,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Add **“Basic”** demo page.
 - Add base project info to README.
 
-[unreleased]: https://github.com/rodrigodagostino/svelte-draggable-drawer/compare/v0.11.0...HEAD
+[unreleased]: https://github.com/rodrigodagostino/svelte-draggable-drawer/compare/v0.11.1...HEAD
+[0.11.1]: https://github.com/rodrigodagostino/svelte-sortable-list/compare/v0.11.0...v0.11.1
 [0.11.0]: https://github.com/rodrigodagostino/svelte-sortable-list/compare/v0.10.2...v0.11.0
 [0.10.2]: https://github.com/rodrigodagostino/svelte-sortable-list/compare/v0.10.1...v0.10.2
 [0.10.1]: https://github.com/rodrigodagostino/svelte-sortable-list/compare/v0.10.0...v0.10.1
