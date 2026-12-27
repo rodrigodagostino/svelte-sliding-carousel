@@ -8,6 +8,7 @@
 	const layout = getLayoutState();
 	const isVertical = $derived(layout.props.orientation === 'vertical');
 	const transition = $derived(layout.props.transition);
+	const transitionType = $derived(transition?.type ?? 'slide');
 </script>
 
 <svelte:head>
@@ -16,11 +17,7 @@
 
 <div class="playground">
 	<div class="preview">
-		<Carousel.Root
-			{...layout.props}
-			align={transition?.type === 'coverflow' ? 'center' : layout.props.align}
-			aria-label="Numbered photos"
-		>
+		<Carousel.Root {...layout.props} aria-label="Numbered photos">
 			<Carousel.Track>
 				{#each defaultSlides as { id, imgSrc, alt }, index (id)}
 					<Carousel.Slide {id} {index}>
@@ -58,14 +55,28 @@
 				Transition type
 				<select
 					bind:value={
-						() => transition?.type ?? 'slide',
-						(type) => layout.setProp('transition', { ...transition, type })
+						() => transitionType,
+						(type) => {
+							layout.setProp('transition', { ...transition, type });
+							if (type === 'coverflow') layout.setProp('align', 'center');
+						}
 					}
 				>
 					<option value="slide">Slide</option>
 					<option value="fade">Fade</option>
 					<option value="coverflow">Coverflow</option>
 					<option value="cards">Cards</option>
+				</select>
+			</label>
+			<label>
+				Alignment
+				<select
+					disabled={transitionType === 'cards' || transitionType === 'fade'}
+					bind:value={() => layout.props.align, (value) => layout.setProp('align', value)}
+				>
+					<option value="start">Start</option>
+					<option value="center">Center</option>
+					<option value="end">End</option>
 				</select>
 			</label>
 			<label>

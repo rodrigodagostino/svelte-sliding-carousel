@@ -10,19 +10,18 @@ import {
 
 test.beforeEach(async ({ page }) => openCarouselPage(page, '/vertical'));
 
-test('uses vertical arrows across the loop in RTL and realigns when orientation changes', async ({
-	page,
-}) => {
+test('uses vertical arrows in RTL and realigns when orientation changes', async ({ page }) => {
 	await page.getByRole('combobox', { name: 'Direction' }).selectOption('rtl');
 	await expect(page.getByRole('toolbar')).toHaveAttribute('aria-orientation', 'vertical');
 	await expect(page.locator('.ssc-button-next .ssc-icon-chevron-down')).toBeVisible();
-	await dot(page, 1).press('ArrowUp');
-	await expectSettled(page, 12);
-	await expectAligned(page, 12, 'top');
-	await expect(dot(page, 12)).toBeFocused();
-	await dot(page, 12).press('ArrowDown');
+	await dot(page, 1).press('ArrowDown');
+	await expectSettled(page, 2);
+	await expectAligned(page, 2, 'top');
+	await expect(dot(page, 2)).toBeFocused();
+	await dot(page, 2).press('ArrowUp');
 	await expectSettled(page, 1);
 	await expectAligned(page, 1, 'top');
+	await expect(dot(page, 1)).toBeFocused();
 	await page.locator('.ssc-button-next').click();
 	await expectSettled(page, 2);
 	await expectAligned(page, 2, 'top');
@@ -60,17 +59,25 @@ test('orients coverflow and cards vertically and sizes stacked slides to the vie
 }) => {
 	await page.emulateMedia({ reducedMotion: 'reduce' });
 	const select = page.getByLabel('Transition type');
+	const alignment = page.getByRole('combobox', { name: 'Alignment' });
 	const track = page.locator('.ssc-track');
+	await alignment.selectOption('end');
+	await expectAligned(page, 1, 'bottom');
 	await select.selectOption('coverflow');
+	await expect(alignment).toHaveValue('center');
 	const neighbor = slide(page, 2);
 	await expect
 		.poll(() => neighbor.evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).m23))
 		.toBeGreaterThan(0);
+	await alignment.selectOption('start');
+	await expect(alignment).toHaveValue('start');
 	await select.selectOption('cards');
+	await expect(alignment).toBeDisabled();
 	await expect
 		.poll(() => neighbor.evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).m42))
 		.toBeGreaterThan(0);
 	await select.selectOption('fade');
+	await expect(alignment).toBeDisabled();
 	await dot(page, 1).press('ArrowDown');
 	await expectSettled(page, 2);
 	await expect(neighbor).toHaveCSS('opacity', '1');

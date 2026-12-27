@@ -4,6 +4,19 @@ import { dot, expectAligned, expectSettled, openCarouselPage, slide } from '../t
 test.describe('Carousel - Multiple slides per view', () => {
 	test.beforeEach(async ({ page }) => openCarouselPage(page, '/multiple-slides-per-view'));
 
+	test('restores slide width when the gap returns to zero', async ({ page }) => {
+		const gap = page.getByRole('slider', { name: 'Gap' });
+		await gap.press('Home');
+		await expect(page.locator('.ssc-track__inner')).toHaveCSS('column-gap', '0px');
+		const first = slide(page, 1);
+		const initialWidth = await first.evaluate((el) => getComputedStyle(el).width);
+		await gap.press('End');
+		await expect(first).not.toHaveCSS('width', initialWidth);
+		await gap.press('Home');
+		await expect(first).toHaveCSS('width', initialWidth);
+		await expectAligned(page, 3, 'right');
+	});
+
 	test('marks one slide and one pagination button as current', async ({ page }) => {
 		async function expectCurrent(number: number) {
 			await expectSettled(page, number);
