@@ -46,7 +46,7 @@ Serves as the viewport inside `<Carousel.Root>`. Measures the slides and moves t
 	const gap = $derived(rootState.props.gap);
 	$effect(() => {
 		void gap;
-		const { slides } = rootState;
+		const { slides, isStacked } = rootState;
 		if (!innerRef) return;
 		const track = innerRef;
 		let observing = true;
@@ -56,11 +56,16 @@ Serves as the viewport inside `<Carousel.Root>`. Measures the slides and moves t
 			rootState.measuredSlides = slides;
 			const { columnGap, direction } = getComputedStyle(track);
 			const isRTL = direction === 'rtl';
-			const gap = parseFloat(columnGap) || 0;
+			const gap = isStacked ? 0 : parseFloat(columnGap) || 0;
 			const visibleTrackWidth = track.offsetWidth;
-			const widths = slides.map((slide) => slide.offsetWidth);
+			// A stack occupies one grid cell but still has one logical viewport per page.
+			const widths = slides.map((slide) => (isStacked ? visibleTrackWidth : slide.offsetWidth));
 			const offsets = slides.map((slide, index) =>
-				isRTL ? visibleTrackWidth - slide.offsetLeft - widths[index] : slide.offsetLeft
+				isStacked
+					? index * visibleTrackWidth
+					: isRTL
+						? visibleTrackWidth - slide.offsetLeft - widths[index]
+						: slide.offsetLeft
 			);
 			const last = slides.length - 1;
 			rootState.isRTL = isRTL;
@@ -87,12 +92,31 @@ Serves as the viewport inside `<Carousel.Root>`. Measures the slides and moves t
 		};
 	});
 
+	function setInactive(slide: HTMLLIElement, inactive: boolean) {
+		const root = rootState.ref;
+		if (inactive && root && slide.contains(document.activeElement)) {
+			// Keep focus in the carousel without making the root a permanent click target.
+			root.tabIndex = -1;
+			root.focus({ preventScroll: true });
+			root.addEventListener('blur', () => root.removeAttribute('tabindex'), { once: true });
+		}
+		slide.inert = inactive;
+	}
+
 	$effect(() => {
 		if (!ref) return;
 
+		const slides = rootState.slides;
+		// All stacked items intersect the viewport. Only the current page is interactive.
+		if (rootState.isStacked) {
+			const current = rootState.currentSlideIndex;
+			slides.forEach((slide, index) => setInactive(slide, index !== current));
+			rootState.visibleSlideIndexes = Object.freeze(slides.length ? [current] : []);
+			return;
+		}
+
 		// A neighboring slide can touch the track edge without being visible.
 		const threshold = 0.01;
-		const slides = rootState.slides;
 		const visible = new WeakSet<HTMLLIElement>();
 		let observing = true;
 		const observer = new IntersectionObserver(
@@ -101,14 +125,7 @@ Serves as the viewport inside `<Carousel.Root>`. Measures the slides and moves t
 				for (const entry of entries) {
 					const slide = entry.target as HTMLLIElement;
 					const isOffscreen = entry.intersectionRatio < threshold;
-					const root = rootState.ref;
-					if (isOffscreen && root && slide.contains(document.activeElement)) {
-						// Keep focus in the carousel without making the root a permanent click target.
-						root.tabIndex = -1;
-						root.focus({ preventScroll: true });
-						root.addEventListener('blur', () => root.removeAttribute('tabindex'), { once: true });
-					}
-					slide.inert = isOffscreen;
+					setInactive(slide, isOffscreen);
 					if (isOffscreen) visible.delete(slide);
 					else visible.add(slide);
 				}
@@ -137,8 +154,9 @@ Serves as the viewport inside `<Carousel.Root>`. Measures the slides and moves t
 		}
 
 		const track = innerRef;
+		const stacked = rootState.isStacked;
 		let frame = requestAnimationFrame(function sync() {
-			const position = readPosition(track, rootState.directionStep);
+			const position = readPosition(track, rootState.directionStep, stacked);
 			if (Math.abs(position - target) < 0.5) {
 				rootState.trackPosition = target;
 				return;
@@ -166,7 +184,9 @@ Serves as the viewport inside `<Carousel.Root>`. Measures the slides and moves t
 
 	const classes = $derived(['ssc-track', restProps.class]);
 	const styleTransform = $derived(
-		`translate3d(${-rootState.displayPosition * rootState.directionStep}px, 0, 0)`
+		rootState.isStacked
+			? undefined
+			: `translate3d(${-rootState.displayPosition * rootState.directionStep}px, 0, 0)`
 	);
 </script>
 
@@ -176,17 +196,32 @@ Serves as the viewport inside `<Carousel.Root>`. Measures the slides and moves t
 	role="presentation"
 	data-motion-state={rootState.motionState}
 	data-draggable={rootState.isDraggable}
+	data-transition={rootState.transitionType}
 	onpointerdowncapture={() => (rootState.pointerId = undefined)}
 	onclickcapture={handleClickCapture}
 	ondragstart={handleDragStart}
 >
 	<!-- Preserve list semantics in Safari when list-style is none. -->
-	<ul bind:this={innerRef} class="ssc-track__inner" role="list" style:transform={styleTransform}>
+	<ul
+		bind:this={innerRef}
+		class="ssc-track__inner"
+		role="list"
+		style:transform={styleTransform}
+		style:--ssc-stack-position={rootState.isStacked ? rootState.displayPosition : undefined}
+	>
 		{@render children?.()}
 	</ul>
 </div>
 
 <style>
+	/* Animate a logical offset for stacks so progress, interruption and snap events
+	   follow the same CSS timing as the individual slides. */
+	@property --ssc-stack-position {
+		syntax: '<number>';
+		inherits: false;
+		initial-value: 0;
+	}
+
 	.ssc-track {
 		display: flow-root;
 		overflow: clip;
@@ -205,10 +240,41 @@ Serves as the viewport inside `<Carousel.Root>`. Measures the slides and moves t
 			user-select: none;
 		}
 
+		&:is([data-transition='fade'], [data-transition='cards']) > .ssc-track__inner {
+			display: grid;
+			grid-template-columns: minmax(0, 1fr);
+			isolation: isolate;
+			transition-property: --ssc-stack-position;
+
+			& > :global(.ssc-slide) {
+				grid-area: 1 / 1;
+				min-width: 0;
+			}
+		}
+
+		/* Add the two weighted images without dimming the midpoint. */
+		&[data-transition='fade'] > .ssc-track__inner > :global(.ssc-slide) {
+			mix-blend-mode: plus-lighter;
+		}
+
+		&[data-transition='coverflow'] {
+			perspective: 1200px;
+
+			& > .ssc-track__inner {
+				transform-style: preserve-3d;
+			}
+		}
+
 		@media (prefers-reduced-motion: no-preference) {
-			&[data-motion-state='snapping'] .ssc-track__inner {
-				transition: transform var(--ssc-transition-duration, 520ms)
-					var(--ssc-transition-easing, cubic-bezier(0.32, 0.72, 0, 1));
+			&[data-motion-state='snapping'] {
+				& > .ssc-track__inner {
+					transition-duration: var(--ssc-transition-duration, 520ms);
+					transition-timing-function: var(--ssc-transition-easing, cubic-bezier(0.32, 0.72, 0, 1));
+				}
+
+				&[data-transition='fade'] > .ssc-track__inner > :global(.ssc-slide) {
+					transition: opacity var(--ssc-transition-duration) var(--ssc-transition-easing);
+				}
 			}
 		}
 	}
@@ -219,6 +285,7 @@ Serves as the viewport inside `<Carousel.Root>`. Measures the slides and moves t
 		list-style: none;
 		padding-inline-start: 0;
 		margin-inline-start: 0;
+		transition-property: transform;
 		backface-visibility: hidden;
 		position: relative;
 	}

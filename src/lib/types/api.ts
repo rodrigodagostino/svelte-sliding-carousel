@@ -38,9 +38,9 @@ export interface CarouselAPI {
 	readonly visibleTrackWidth: number;
 	/** Width of each slide in CSS pixels, in slide index order. */
 	readonly slideWidths: readonly number[];
-	/** Inline-start offset of each slide in CSS pixels, in slide index order. */
+	/** Inline-start offset in CSS pixels. Stacked slides are spaced one logical viewport apart. */
 	readonly slideOffsets: readonly number[];
-	/** Indices of slides at least 1% visible in the track. Updates asynchronously. */
+	/** Indices of slides at least 1% visible, or just the current index for fade and cards. Updates asynchronously. */
 	readonly visibleSlideIndexes: readonly number[];
 	/** Whether the track has a positive width and measurements for the current slides. */
 	readonly isReady: boolean;
@@ -86,7 +86,7 @@ export interface CarouselAPI {
 	readonly currentPage: number;
 	/** `currentPage` divided by `pageCount`, or zero until ready. */
 	readonly pageProgress: number;
-	/** Physical position between the first and last page (0–1). Wraps once per loop. Zero without travel. */
+	/** Track position between the first and last page (0–1). Wraps once per loop. Zero without travel. */
 	readonly progress: number;
 
 	/* Autoplay */

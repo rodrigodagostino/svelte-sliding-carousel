@@ -29,6 +29,8 @@ class CarouselRootState {
 	);
 
 	/* Track and slide geometry */
+	transitionType = $derived(this.props.transition?.type ?? 'slide');
+	isStacked = $derived(this.transitionType === 'fade' || this.transitionType === 'cards');
 	trackWidth: number = $state(0);
 	visibleTrackWidth: number = $state(0);
 	slideWidths: number[] = $state([]);
@@ -83,6 +85,7 @@ class CarouselRootState {
 	isLoopEnabled: boolean = $derived.by(() => {
 		const { slideOffsets: offsets, trackWidth } = this;
 		if (this.props.loop !== true || !trackWidth || !offsets.length) return false;
+		if (this.isStacked) return this.slideCount > 1;
 		const maxSlot = Math.max(
 			...offsets.map((offset, i) => (offsets[i + 1] ?? offsets[0] + trackWidth) - offset)
 		);
@@ -118,6 +121,9 @@ class CarouselRootState {
 	targetOffset: number = $derived(this.trackOffset + (this.pageOffsets[this.committedIndex] ?? 0));
 	displayPosition = $derived.by(() =>
 		this.isDragging ? this.trackPosition : this.targetOffset + this.scrollOffset
+	);
+	renderedPosition = $derived(
+		this.motionState === 'snapping' ? this.trackPosition : this.displayPosition
 	);
 	windowStart: number = $derived.by(() => {
 		const { slideOffsets: offsets, trackWidth } = this;
@@ -174,8 +180,7 @@ class CarouselRootState {
 	progress = $derived.by(() => {
 		const offsets = this.pageOffsets;
 		if (offsets.length < 2) return 0;
-		const position = this.motionState === 'snapping' ? this.trackPosition : this.displayPosition;
-		const distance = position - this.trackOffset - offsets[0];
+		const distance = this.renderedPosition - this.trackOffset - offsets[0];
 		if (this.isLoopEnabled) {
 			// Wrap negative positions too when moving backward across the first page.
 			const cycle = distance / this.trackWidth;

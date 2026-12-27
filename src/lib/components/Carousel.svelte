@@ -32,7 +32,8 @@ Serves as the primary container. Coordinates the track, slides, navigation butto
 - `align`: where the current slide snaps within the viewport (`start`, `center` or `end`). Default: `start`.
 - `gap`: separation between slides (in pixels). Default: `undefined` (no gap).
 - `transition`: controls the animation when the track moves to a new position. Each omitted field uses its own default.
-  - `duration`: time the track takes to reach its destination (in milliseconds). Set to `0` to disable the animation. Default: `520`.
+  - `type`: `slide` (default), `fade`, `coverflow` or `cards`. Fade and cards stack slides. Coverflow defaults to three centered slides.
+  - `duration`: time the carousel takes to reach its destination (in milliseconds). Set to `0` to disable the animation. Default: `520`.
   - `easing`: rate at which the track moves over the duration. Accepts any CSS `transition-timing-function` value. Default: `cubic-bezier(0.32, 0.72, 0, 1)`.
 - `announcements`: provides a `changed` function that returns the screen reader announcement when manual or explicit API navigation settles on a different slide. Default: the built-in slide announcement.
 - `role`: use `region` to make the carousel a landmark. Default: `group`.
@@ -114,8 +115,8 @@ Serves as the primary container. Coordinates the track, slides, navigation butto
 		draggable = true,
 		wheel = false,
 		autoplay = false,
-		slidesPerView = 1,
-		align = 'start',
+		slidesPerView,
+		align,
 		gap,
 		transition = undefined,
 		announcements = announce,
@@ -137,7 +138,8 @@ Serves as the primary container. Coordinates the track, slides, navigation butto
 	}: CarouselRootProps & { class?: string } = $props();
 
 	const rootState = setCarouselRootState();
-	// Use an explicit direction during SSR, before the track can measure inheritance.
+	// Set the initial layout before effects run, including during SSR.
+	rootState.props = untrack(() => ({ transition }));
 	rootState.isRTL = untrack(() => dir === 'rtl');
 
 	let finalizeSnap = $state.raw<(() => void) | null>(null);
@@ -179,10 +181,15 @@ Serves as the primary container. Coordinates the track, slides, navigation butto
 		ondestroyed?.(null);
 	});
 
-	const _slidesPerView = $derived(
-		slidesPerView === 'auto' ? 'auto' : Math.max(1, Math.floor(slidesPerView) || 1)
-	);
+	const type = $derived(transition?.type ?? 'slide');
+	const stacked = $derived(type === 'fade' || type === 'cards');
+	const _slidesPerView = $derived.by(() => {
+		if (stacked) return 1;
+		if (slidesPerView === 'auto') return 'auto';
+		return Math.max(1, Math.floor(slidesPerView ?? (type === 'coverflow' ? 3 : 1)) || 1);
+	});
 	const _transition = $derived({
+		type,
 		duration: transition?.duration ?? 520,
 		easing: transition?.easing ?? 'cubic-bezier(0.32, 0.72, 0, 1)',
 	});
@@ -203,8 +210,8 @@ Serves as the primary container. Coordinates the track, slides, navigation butto
 				...(autoplay === true ? {} : autoplay),
 			},
 			slidesPerView: _slidesPerView,
-			align,
-			gap,
+			align: align ?? (type === 'coverflow' ? 'center' : 'start'),
+			gap: stacked ? 0 : gap,
 			transition: _transition,
 			onmounted,
 			ondragstart,
@@ -381,9 +388,10 @@ Serves as the primary container. Coordinates the track, slides, navigation butto
 		return () => cancelDrag?.();
 	});
 
-	// Finish the current gesture before the track translation changes sign.
+	// Finish the current gesture before switching coordinate systems.
 	$effect.pre(() => {
 		void rootState.isRTL;
+		void type;
 		untrack(() => {
 			cancelDrag?.();
 			finalizeSnap?.();
@@ -465,7 +473,7 @@ Serves as the primary container. Coordinates the track, slides, navigation butto
 		const { trackOffset, pageOffsets, isLoopEnabled, trackWidth, directionStep } = rootState;
 		const options = resolveDragOptions(rootState.props.draggable);
 		const pressedDuringScroll = rootState.usesScrollPosition;
-		const position = readPosition(trackInner, directionStep);
+		const position = readPosition(trackInner, directionStep, rootState.isStacked);
 		const min = pageOffsets[0];
 		const max = pageOffsets.at(-1)!;
 		const origin = isLoopEnabled
@@ -650,9 +658,15 @@ Serves as the primary container. Coordinates the track, slides, navigation butto
 
 	function handleTransitionEnd({ target, propertyName }: TransitionEvent) {
 		const { trackInner, targetOffset, directionStep } = rootState;
-		if (target !== trackInner || !trackInner || propertyName !== 'transform') return;
+		if (
+			target !== trackInner ||
+			!trackInner ||
+			propertyName !== (rootState.isStacked ? '--ssc-stack-position' : 'transform')
+		)
+			return;
 		// An interrupted transition may have queued its end event before the new move.
-		if (Math.abs(readPosition(trackInner, directionStep) - targetOffset) < 0.5) finalizeSnap?.();
+		if (Math.abs(readPosition(trackInner, directionStep, rootState.isStacked) - targetOffset) < 0.5)
+			finalizeSnap?.();
 	}
 
 	function handleSnapEnd(deviceType: SnapEvent['deviceType'], shouldAnnounce = false) {
@@ -779,12 +793,13 @@ Serves as the primary container. Coordinates the track, slides, navigation butto
 	aria-details={restProps['aria-details']?.trim() || undefined}
 	{...getAccessibleTextAttributes(restProps, 'Slides')}
 	style:--ssc-slides-per-view={_slidesPerView === 'auto' ? undefined : _slidesPerView}
-	style:--ssc-gap={typeof gap === 'number' ? `${gap}px` : gap}
+	style:--ssc-gap={stacked ? '0px' : typeof gap === 'number' ? `${gap}px` : gap}
 	style:--ssc-transition-duration="{duration}ms"
 	style:--ssc-transition-easing={easing}
-	data-dir={rootState.isRTL ? 'rtl' : 'ltr'}
 	data-motion-state={rootState.motionState}
 	data-slides-per-view={_slidesPerView}
+	data-transition={type}
+	data-dir={rootState.isRTL ? 'rtl' : 'ltr'}
 	onpointerdown={handlePointerDown}
 	onsnapstart={({ target, detail }) => {
 		if (!(target instanceof Element) || target.closest('.ssc-root') !== ref) return;

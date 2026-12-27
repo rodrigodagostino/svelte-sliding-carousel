@@ -329,3 +329,101 @@ it('scrolls backward from the last finite page and resumes after a manual snap',
 	flushSync(() => fixture.hide());
 	expect(api.autoplayState).toBe('stopped');
 });
+
+it.each(['fade', 'cards'] as const)(
+	'navigates the full %s stack and keeps only the active slide interactive',
+	async (type) => {
+		const onsnap = vi.fn();
+		const { api, ready, target } = render({
+			transition: { type, duration: 0 },
+			slidesPerView: 3,
+			gap: 20,
+			loop: true,
+			onsnap,
+		});
+		await ready();
+		expect(api.pageOffsets).toEqual([0, 300, 600, 900, 1200]);
+		expect(api.visibleSlideIndexes).toEqual([0]);
+		const button = document.createElement('button');
+		api.slides[0].append(button);
+		button.focus();
+		expect(api.goToPrev()).toBe(true);
+		await expect.poll(() => onsnap.mock.calls.length).toBe(1);
+		expect(api.motionState).toBe('idle');
+		expect(api.visibleSlideIndexes).toEqual([4]);
+		expect(document.activeElement).toBe(target.querySelector('.ssc-root'));
+		expect(api.slides.map((slide) => slide.inert)).toEqual([true, true, true, true, false]);
+		expect(getComputedStyle(api.slides[4]).opacity).toBe('1');
+		expect(api.goToNext()).toBe(true);
+		await expect.poll(() => api.motionState).toBe('idle');
+		expect(api.visibleSlideIndexes).toEqual([0]);
+	}
+);
+
+it.each(['slide', 'fade', 'coverflow', 'cards'] as const)(
+	'keeps %s transition state on the track and slide data specific to each slide',
+	async (type) => {
+		const { api, ready, target } = render({ transition: { type, duration: 1000 } });
+		await ready();
+		api.goToNext();
+		flushSync();
+		const track = target.querySelector<HTMLElement>('.ssc-track')!;
+		expect({ ...track.dataset }).toEqual({
+			transition: type,
+			motionState: 'snapping',
+			draggable: 'true',
+		});
+		for (const slide of api.slides) {
+			expect(Object.keys(slide.dataset).sort()).toEqual([
+				'isCurrent',
+				'isVisible',
+				'slideId',
+				'slideIndex',
+			]);
+		}
+	}
+);
+
+it('keeps fade styles local to the snapping carousel', async () => {
+	const outer = render({ transition: { type: 'fade' } });
+	const inner = render();
+	await Promise.all([outer.ready(), inner.ready()]);
+	outer.api.slides[0].append(inner.target);
+	outer.api.goToNext({ duration: 1000 });
+	flushSync();
+
+	const slide = getComputedStyle(outer.api.slides[0]);
+	const nestedSlide = getComputedStyle(inner.api.slides[0]);
+	expect(slide.mixBlendMode).toBe('plus-lighter');
+	expect(slide.transitionDuration).toBe('1s');
+	expect(nestedSlide.mixBlendMode).toBe('normal');
+	expect(nestedSlide.transitionDuration).toBe('0s');
+});
+
+it('crossfades only the endpoints of a jump and settles the latest request once', async () => {
+	const onsnap = vi.fn();
+	const { api, ready, target } = render({ transition: { type: 'fade' }, onsnap });
+	await ready();
+	api.goToLast({ duration: 10000, easing: 'linear' });
+	flushSync();
+	const track = target.querySelector('.ssc-track__inner')!;
+	const animations = track.getAnimations({ subtree: true });
+	expect(animations).toHaveLength(3);
+	for (const animation of animations) {
+		animation.pause();
+		animation.currentTime = 2500;
+	}
+	await expect.poll(() => api.progress).toBeCloseTo(0.25);
+	expect(api.slides.map((slide) => getComputedStyle(slide).opacity)).toEqual([
+		'0.75',
+		'0',
+		'0',
+		'0',
+		'0.25',
+	]);
+	api.goTo(2, { animate: false });
+	await expect.poll(() => api.motionState).toBe('idle');
+	expect(onsnap).toHaveBeenCalledTimes(1);
+	expect(api.visibleSlideIndexes).toEqual([2]);
+	expect(api.progress).toBe(0.5);
+});

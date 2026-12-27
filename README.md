@@ -44,6 +44,7 @@ A comprehensive package for creating accessible, sliding carousels in Svelte app
   - [Methods](#methods)
   - [Navigation options](#navigation-options)
   - [Reactive data](#reactive-data)
+- [Transitions](#transitions)
 - [Multiple slides per view](#multiple-slides-per-view)
 - [Loop and rewind](#loop-and-rewind)
 - [Dragging](#dragging)
@@ -62,6 +63,7 @@ A comprehensive package for creating accessible, sliding carousels in Svelte app
 
 ## Features
 
+- **[Transitions](#transitions)** with slide, fade, coverflow and cards effects.
 - **Navigation** with a mouse, touch, pen or keyboard.
 - **Programmatic controls** with per-move transitions, reactive slide data and track measurements.
 - **Flexible layouts** with one or more slides per view, variable widths, adjustable gaps and start, center or end alignment.
@@ -79,8 +81,8 @@ A comprehensive package for creating accessible, sliding carousels in Svelte app
 
 ## Limitations
 
-- The track slides horizontally. Vertical carousels and custom transition functions are unsupported.
-- Continuous looping needs enough extra slides to cover the viewport while slides move from one end to the other. For a short list, use [rewind](#loop-and-rewind).
+- Gestures are horizontal. Vertical carousels and custom transition functions are unsupported.
+- Slide and coverflow loops need enough extra slides to cover the viewport while slides move from one end to the other. For a short list, use [rewind](#loop-and-rewind).
 
 ---
 
@@ -286,28 +288,28 @@ The package follows the [Compound Component Pattern](https://www.smashingmagazin
 
 ### `<Carousel.Root>` props
 
-| Prop                   | Type                                               | Default                                                       | Possible values                                     | Description                                                                                          |
-| ---------------------- | -------------------------------------------------- | ------------------------------------------------------------- | --------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| `api` `[$bindable]`    | `Carousel.API \| null \| undefined`                | `null`                                                        | Bind to a variable initialized to `null`            | [Programmatic controls and live data](#programmatic-controls).                                       |
-| `ref` `[$bindable]`    | `HTMLDivElement \| null \| undefined`              | `null`                                                        | Element or `null`                                   | Reference to the root element.                                                                       |
-| `dir`                  | `string \| undefined`                              | Inherited                                                     | `'ltr'` \| `'rtl'` \| `'auto'`                      | Reading direction. Set it explicitly for RTL during server rendering.                                |
-| `slidesPerView`        | `number \| 'auto' \| undefined`                    | `1`                                                           | Positive integer or `'auto'`                        | Number of visible slides or [automatic sizing](#multiple-slides-per-view).                           |
-| `align`                | `string \| undefined`                              | `'start'`                                                     | `'start'` \| `'center'` \| `'end'`                  | Where the current slide snaps within the viewport.                                                   |
-| `gap`                  | `number \| undefined`                              | `undefined`                                                   | Number ≥ `0`                                        | Space between slides in pixels. Defaults to no gap.                                                  |
-| `loop`                 | `boolean \| 'rewind' \| undefined`                 | `false`                                                       | `true` \| `false` \| `'rewind'`                     | Controls [navigation past either end](#loop-and-rewind).                                             |
-| `draggable`            | `boolean \| Carousel.DragOptions \| undefined`     | `true`                                                        | Boolean or [options](#dragging)                     | Enables or configures pointer dragging.                                                              |
-| `wheel`                | `boolean \| Carousel.WheelOptions \| undefined`    | `false`                                                       | Boolean or [options](#wheel-gestures)               | Enables or configures wheel and trackpad navigation.                                                 |
-| `autoplay`             | `boolean \| Carousel.AutoplayOptions \| undefined` | `false`                                                       | Boolean or [options](#autoplay)                     | Advances the carousel automatically.                                                                 |
-| `transition`           | `object \| undefined`                              | `{ duration: 520, easing: 'cubic-bezier(0.32, 0.72, 0, 1)' }` | `duration` ≥ `0`, `easing` as a CSS timing function | Duration in milliseconds and easing of the slide animation. Set `duration` to `0` to move instantly. |
-| `role`                 | `string \| undefined`                              | `'group'`                                                     | `'group'` \| `'region'`                             | Accessible role of the carousel.                                                                     |
-| `aria-label`           | `string \| undefined`                              | `'Slides'`                                                    | Text                                                | Accessible name of the carousel.                                                                     |
-| `aria-labelledby`      | `string \| undefined`                              | `undefined`                                                   | Element IDs                                         | References the accessible name. Takes precedence over `aria-label`.                                  |
-| `aria-description`     | `string \| undefined`                              | `undefined`                                                   | Text                                                | Supplementary plain-text description.                                                                |
-| `aria-describedby`     | `string \| undefined`                              | `undefined`                                                   | Element IDs                                         | References descriptive text. Takes precedence over `aria-description`.                               |
-| `aria-details`         | `string \| undefined`                              | `undefined`                                                   | Element IDs                                         | References extended or structured information.                                                       |
-| `aria-roledescription` | `string \| undefined`                              | `'carousel'`                                                  | Text                                                | Localized role description.                                                                          |
-| `announcements`        | `object \| undefined`                              | Built-in message                                              | Object with a `changed` function                    | [Customizes screen reader announcements](#screen-reader-announcements-customization).                |
-| `children`             | `Snippet \| undefined`                             | `undefined`                                                   | Snippet                                             | Track, controls and other carousel content.                                                          |
+| Prop                   | Type                                               | Default                                                       | Possible values                          | Description                                                                           |
+| ---------------------- | -------------------------------------------------- | ------------------------------------------------------------- | ---------------------------------------- | ------------------------------------------------------------------------------------- |
+| `api` `[$bindable]`    | `Carousel.API \| null \| undefined`                | `null`                                                        | Bind to a variable initialized to `null` | [Programmatic controls and live data](#programmatic-controls).                        |
+| `ref` `[$bindable]`    | `HTMLDivElement \| null \| undefined`              | `null`                                                        | Element or `null`                        | Reference to the root element.                                                        |
+| `dir`                  | `string \| undefined`                              | Inherited                                                     | `'ltr'` \| `'rtl'` \| `'auto'`           | Reading direction. Set it explicitly for RTL during server rendering.                 |
+| `slidesPerView`        | `number \| 'auto' \| undefined`                    | `1`                                                           | Positive integer or `'auto'`             | Number of visible slides or [automatic sizing](#multiple-slides-per-view).            |
+| `align`                | `string \| undefined`                              | `'start'`                                                     | `'start'` \| `'center'` \| `'end'`       | Where the current slide snaps within the viewport.                                    |
+| `gap`                  | `number \| undefined`                              | `undefined`                                                   | Number ≥ `0`                             | Space between slides in pixels. Defaults to no gap.                                   |
+| `loop`                 | `boolean \| 'rewind' \| undefined`                 | `false`                                                       | `true` \| `false` \| `'rewind'`          | Controls [navigation past either end](#loop-and-rewind).                              |
+| `draggable`            | `boolean \| Carousel.DragOptions \| undefined`     | `true`                                                        | Boolean or [options](#dragging)          | Enables or configures pointer dragging.                                               |
+| `wheel`                | `boolean \| Carousel.WheelOptions \| undefined`    | `false`                                                       | Boolean or [options](#wheel-gestures)    | Enables or configures wheel and trackpad navigation.                                  |
+| `autoplay`             | `boolean \| Carousel.AutoplayOptions \| undefined` | `false`                                                       | Boolean or [options](#autoplay)          | Advances the carousel automatically.                                                  |
+| `transition`           | `object \| undefined`                              | `{ duration: 520, easing: 'cubic-bezier(0.32, 0.72, 0, 1)' }` | [Transition options](#transitions)       | Effect, duration in milliseconds and CSS easing. Defaults to sliding.                 |
+| `role`                 | `string \| undefined`                              | `'group'`                                                     | `'group'` \| `'region'`                  | Accessible role of the carousel.                                                      |
+| `aria-label`           | `string \| undefined`                              | `'Slides'`                                                    | Text                                     | Accessible name of the carousel.                                                      |
+| `aria-labelledby`      | `string \| undefined`                              | `undefined`                                                   | Element IDs                              | References the accessible name. Takes precedence over `aria-label`.                   |
+| `aria-description`     | `string \| undefined`                              | `undefined`                                                   | Text                                     | Supplementary plain-text description.                                                 |
+| `aria-describedby`     | `string \| undefined`                              | `undefined`                                                   | Element IDs                              | References descriptive text. Takes precedence over `aria-description`.                |
+| `aria-details`         | `string \| undefined`                              | `undefined`                                                   | Element IDs                              | References extended or structured information.                                        |
+| `aria-roledescription` | `string \| undefined`                              | `'carousel'`                                                  | Text                                     | Localized role description.                                                           |
+| `announcements`        | `object \| undefined`                              | Built-in message                                              | Object with a `changed` function         | [Customizes screen reader announcements](#screen-reader-announcements-customization). |
+| `children`             | `Snippet \| undefined`                             | `undefined`                                                   | Snippet                                  | Track, controls and other carousel content.                                           |
 
 ### `<Carousel.Root>` events
 
@@ -513,7 +515,7 @@ Read these properties in markup or `$derived` expressions to follow changes. Des
 | `pageOffsets`                 | Track offset of each reachable page in CSS pixels, in page order. Empty until ready.                             |
 | `slideWidths`                 | Width of each slide in CSS pixels, in slide index order. Empty until ready.                                      |
 | `slideOffsets`                | Inline-start offset of each slide in CSS pixels, in slide index order. Empty until ready.                        |
-| `visibleSlideIndexes`         | Indices of slides at least 1% visible within the track. Updates asynchronously.                                  |
+| `visibleSlideIndexes`         | Slides at least 1% visible, or just the current slide for fade and cards. Updates asynchronously.                |
 | `isReady`                     | The track has a positive width and measurements for its current slides.                                          |
 | `currentSlide`                | The current slide element, or `null` when there are no slides.                                                   |
 | `currentSlideIndex`           | Zero-based index of the current slide, including drag previews when enabled.                                     |
@@ -525,16 +527,47 @@ Read these properties in markup or `$derived` expressions to follow changes. Des
 | `isRewindEnabled`             | Whether rewind is configured and at least two pages are reachable.                                               |
 | `pageCount`                   | Number of reachable pages. This can be less than `slideCount` when multiple slides fit.                          |
 | `currentPage`                 | One-based page number, or zero until the carousel is ready.                                                      |
-| `progress`                    | Physical track position (0–1). Updates during movement and wraps once per loop.                                  |
+| `progress`                    | Track position (0–1), logical for stacked slides. Updates during movement and wraps once per loop.               |
 | `pageProgress`                | `currentPage` divided by `pageCount`, or zero until ready.                                                       |
 | `autoplayState`               | `'playing'`, `'paused'` or `'stopped'`, including temporary pauses.                                              |
 | `autoplayDelayProgress`       | Elapsed fraction of the interval delay (0–1). Zero unless interval autoplay is playing.                          |
 | `isAutoplayEnabled`           | Whether the `autoplay` prop is enabled, including while paused or stopped.                                       |
 | `isAutoplayPausedUntilResume` | Whether playback needs an explicit resume after a pause action, keyboard focus or a reduced-motion preference.   |
 
-Use `api.progress` to follow the track during dragging, slide transitions and continuous autoplay. It measures pixels traveled from the first alignment point, accounting for slide widths, gaps and alignment. On a finite track it runs from `0` to `1` and stays within those bounds during overdrag. In a continuous loop, one full track width counts as a cycle and the value wraps at the first page. With no distance to travel, it returns `0`.
+Use `api.progress` to follow the track during dragging, transitions and continuous autoplay. It measures pixels traveled from the first alignment point, accounting for slide widths, gaps and alignment. On a finite track it runs from `0` to `1` and stays within those bounds during overdrag. In a continuous loop, one full track width counts as a cycle and the value wraps at the first page. With no distance to travel, it returns `0`.
 
 For a page-based indicator, use `api.pageProgress`. On the first of five equally spaced pages it reads `0.2` while `api.progress` reads `0`. When upgrading, replace the previous page-based `api.progress` with `api.pageProgress` and rename `api.autoplayProgress` to `api.autoplayDelayProgress`.
+
+---
+
+## Transitions
+
+Set `transition.type` on `<Carousel.Root>`. Omitting it preserves the default slide animation. [Explore the transitions demo](src/routes/transitions/+page.svelte).
+
+```svelte
+<Carousel.Root transition={{ type: 'fade', duration: 400, easing: 'ease-in-out' }}>
+	<Carousel.Track>
+		{#each slides as { id, imgSrc, alt }, index (id)}
+			<Carousel.Slide {id} {index}>
+				<img src={imgSrc} {alt} />
+			</Carousel.Slide>
+		{/each}
+	</Carousel.Track>
+	<Carousel.ButtonPrev />
+	<Carousel.ButtonNext />
+</Carousel.Root>
+```
+
+| `type`        | Behavior                                                                                                                                                                 |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `'slide'`     | Moves the row horizontally. Defaults to one slide aligned at the start.                                                                                                  |
+| `'coverflow'` | Rotates neighboring slides away from the center and adds depth. Defaults to `slidesPerView={3}` and `align="center"`. You can override both, including with auto widths. |
+| `'fade'`      | Crossfades in place. A direct jump fades between the two selected slides.                                                                                                |
+| `'cards'`     | Fans previous and next cards out on either side of the current slide.                                                                                                    |
+
+All four use the same `duration` in milliseconds and CSS `easing`. A duration of `0`, reduced motion or `animate: false` on a [programmatic move](#navigation-options) skips the snap animation.
+
+Fade and cards share a single grid cell sized to the tallest slide. They ignore `slidesPerView`, `align` and `gap`. Only the current slide is interactive and counts as visible, even when the next card peeks out. Each page spans one logical viewport width for dragging, `api.progress`, offsets and track measurements. These two effects can loop with as few as two slides.
 
 ---
 
@@ -597,7 +630,7 @@ For variable widths, set `slidesPerView="auto"` and give each slide or its conte
 | `loop`          | Continues forward to the first slide.           | Continues backward to the last slide.        |
 | `loop="rewind"` | Travels back across the track to the beginning. | Travels forward across the track to the end. |
 
-Continuous looping repositions the existing slides. With equally sized slides and no gap, allow at least two more slides than are visible. For example, use at least five slides for `slidesPerView={3}`. With variable widths, the available space outside the viewport must accommodate two of the widest slide slots, including their gaps.
+Continuous looping repositions the existing slides. For slide and coverflow with equally sized slides and no gap, allow at least two more slides than are visible. For example, use at least five slides for `slidesPerView={3}`. With variable widths, the available space outside the viewport must accommodate two of the widest slide slots, including their gaps.
 
 If there isn’t enough room, the track stops at its ends. Use `loop="rewind"` for predictable wrapping with as few as two navigable positions.
 
@@ -862,7 +895,7 @@ Use `Carousel.RootEvents['onsnap']` for the callback argument and `Carousel.Root
 
 ### Importing default styles
 
-The components include the layout and motion styles needed to slide. Import the optional stylesheet once to add the demo theme, including navigation buttons, pagination and focus outlines.
+The components include the layout and motion styles for all four transitions. Import the optional stylesheet once to add the demo theme, including navigation buttons, pagination and focus outlines.
 
 ```svelte
 <script>
@@ -875,11 +908,12 @@ When writing your own theme, give the dots a visible shape and distinguish the c
 ### Selectors
 
 > [!IMPORTANT]
-> The track uses `transform` on `.ssc-track__inner` to move the list and `translate` on `.ssc-slide` to position slides during looping. Put custom transforms and transitions on a child inside the slide to avoid interfering with movement.
+> The track uses `transform` on `.ssc-track__inner` to move the list and `translate` on `.ssc-slide` to position slides during looping. Effects can also set slide transforms, opacity and stacking order. Put custom transforms and transitions on a child inside the slide to avoid interfering with movement.
 
 | Selector                                       | Description                                                                                 |
 | ---------------------------------------------- | ------------------------------------------------------------------------------------------- |
 | `.ssc-root`                                    | Carousel container.                                                                         |
+| `.ssc-root[data-transition="slide"]`           | Active transition type. Other values are `fade`, `coverflow` and `cards`.                   |
 | `.ssc-root[data-motion-state="idle"]`          | Track at rest.                                                                              |
 | `.ssc-root[data-motion-state="drag-starting"]` | Pointer down, waiting for the drag threshold.                                               |
 | `.ssc-root[data-motion-state="dragging"]`      | Pointer moving the track.                                                                   |
@@ -887,15 +921,15 @@ When writing your own theme, give the dots a visible shape and distinguish the c
 | `.ssc-root[data-motion-state="snapping"]`      | Track settling into position.                                                               |
 | `.ssc-root[data-slides-per-view="auto"]`       | Carousel with variable-width slides. A numeric setting appears as the corresponding number. |
 | `.ssc-root[data-dir="rtl"]`                    | Carousel with a resolved right-to-left direction. The other value is `ltr`.                 |
-| `.ssc-track`                                   | Viewport. Exposes the same `data-motion-state` values as the root.                          |
+| `.ssc-track`                                   | Viewport. Shares `data-transition` and `data-motion-state` with the root.                   |
 | `.ssc-track[data-draggable="true"]`            | Track with dragging enabled and more than one snap point.                                   |
 | `.ssc-track__inner`                            | Moving list of slides.                                                                      |
 | `.ssc-slide`                                   | Individual slide.                                                                           |
 | `.ssc-slide[data-slide-id="salta"]`            | Slide with the ID `salta`.                                                                  |
 | `.ssc-slide[data-slide-index="0"]`             | First slide.                                                                                |
 | `.ssc-slide[data-is-current="true"]`           | Current slide. Also carries `aria-current="true"`.                                          |
-| `.ssc-slide[data-is-visible="true"]`           | Slide at least 1% visible in the track. Updates asynchronously with `visibleSlideIndices`.  |
-| `.ssc-slide[inert]`                            | Offscreen slide.                                                                            |
+| `.ssc-slide[data-is-visible="true"]`           | Visible slide as reported by `visibleSlideIndexes`.                                         |
+| `.ssc-slide[inert]`                            | Offscreen or inactive stacked slide.                                                        |
 | `.ssc-button-first`                            | First button.                                                                               |
 | `.ssc-button-prev`                             | Previous button.                                                                            |
 | `.ssc-button-next`                             | Next button.                                                                                |

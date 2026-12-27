@@ -1,7 +1,9 @@
 import type { DragOptions } from '../types/props.js';
 
-export function readPosition(track: HTMLElement, directionStep: number) {
-	const { transform } = getComputedStyle(track);
+export function readPosition(track: HTMLElement, directionStep: number, stacked = false) {
+	const style = getComputedStyle(track);
+	if (stacked) return parseFloat(style.getPropertyValue('--ssc-stack-position')) || 0;
+	const { transform } = style;
 	return transform === 'none' ? 0 : -new DOMMatrixReadOnly(transform).m41 * directionStep;
 }
 

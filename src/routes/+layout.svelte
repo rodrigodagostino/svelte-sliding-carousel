@@ -42,6 +42,7 @@
 		{ text: 'With progress', path: '/with-progress' },
 		{ text: 'With counter', path: '/with-counter' },
 		{ text: 'With thumbnails', path: '/with-thumbnails' },
+		{ text: 'Transitions', path: '/transitions' },
 		{ text: 'Draggable', path: '/draggable' },
 		{ text: 'Wheel gestures', path: '/wheel-gestures' },
 		{ text: 'Programmatic controls', path: '/programmatic-controls' },
@@ -88,7 +89,7 @@
 		const nextValue =
 			type === 'checkbox'
 				? (target as HTMLInputElement).checked
-				: type === 'text' && !!Number(value)
+				: type === 'text' && value.trim() !== '' && Number.isFinite(Number(value))
 					? Number(value)
 					: type === 'number'
 						? Number(value)
