@@ -44,6 +44,7 @@
 			<label>
 				Direction
 				<select bind:value={() => layout.props.dir, (value) => layout.setProp('dir', value)}>
+					<option value="auto">Automatic</option>
 					<option value="rtl">Right to left</option>
 					<option value="ltr">Left to right</option>
 				</select>
