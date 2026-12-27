@@ -17,7 +17,7 @@ import type {
 } from './index.js';
 
 export interface DragOptions {
-	/** Horizontal movement (in pixels) needed to start dragging. Default: `4`. */
+	/** Movement along the carousel axis (in pixels) needed to start dragging. Default: `4`. */
 	startThreshold?: number;
 	/** Fraction of the distance to the next snap point in either direction, before velocity adjustment (0–1). Default: `0.5`. */
 	snapThreshold?: number;
@@ -30,7 +30,7 @@ export interface DragOptions {
 }
 
 export interface WheelOptions {
-	/** Dominant wheel axis to accept. Default: `'x'`. */
+	/** Dominant wheel axis to accept. Defaults to the carousel axis. */
 	axis?: 'x' | 'y' | 'both';
 	/** Accumulated movement in normalized pixels needed to navigate. Default: `40`. */
 	threshold?: number;
@@ -70,7 +70,7 @@ export type AutoplayOptions = {
 			mode: 'continuous';
 			/** Positive speed in pixels per second. Default: `40`. */
 			speed?: number;
-			/** Direction relative to the reading direction. Default: `'forward'`. */
+			/** Direction along the carousel axis. Default: `'forward'`. */
 			direction?: 'forward' | 'backward';
 	  }
 );
@@ -80,22 +80,18 @@ export interface CarouselRootProps extends AccessibleTextProps {
 	ref?: HTMLDivElement | null;
 	/** Reactive controls and measurements. Bind with `bind:api`. */
 	api?: CarouselAPI | null;
-	/** Reading direction. Default: inherited from the parent element. */
-	dir?: 'ltr' | 'rtl' | 'auto';
 	/** If `true`, enables continuous looping when there are enough slides. If `rewind`, moves the track back to the opposite end when navigating past either end. Default: `false`. */
 	loop?: boolean | 'rewind';
-	/** Enables dragging with a mouse, touch or pen. Omitted options fall back to their defaults. Default: `true`. */
-	draggable?: boolean | DragOptions;
-	/** Enables wheel and trackpad navigation. Omitted options fall back to their defaults. Default: `false`. */
-	wheel?: boolean | WheelOptions;
-	/** Advances slides automatically. Omitted options fall back to their defaults. Starts paused when the user prefers reduced motion. Default: `false`. */
-	autoplay?: boolean | AutoplayOptions;
-	/** Number of slides visible at once (positive integer). `'auto'` lets each slide define its own width. Default: `1`. */
+	/** Number of slides visible at once (positive integer). `'auto'` lets each slide define its own size. Default: `1`. */
 	slidesPerView?: number | 'auto';
-	/** Where the current slide snaps within the viewport. Default: `'start'`. */
-	align?: 'start' | 'center' | 'end';
 	/** Separation between slides (numbers as pixels, strings as any CSS length). Default: `undefined`. */
 	gap?: number;
+	/** Where the current slide snaps within the viewport. Default: `'start'`. */
+	align?: 'start' | 'center' | 'end';
+	/** Slide layout and movement axis. Vertical tracks need a CSS height. Default: `'horizontal'`. */
+	orientation?: 'horizontal' | 'vertical';
+	/** Reading direction. Default: inherited from the parent element. */
+	dir?: 'ltr' | 'rtl' | 'auto';
 	/** Controls the slide animation played when the track moves to another slide. Omitted fields fall back to their defaults. */
 	transition?: {
 		/** Visual effect. Fade and cards stack one page at a time. Coverflow centers the slides by default. Default: 'slide'. */
@@ -113,6 +109,12 @@ export interface CarouselRootProps extends AccessibleTextProps {
 			| 'step-end'
 			| string;
 	};
+	/** Enables dragging with a mouse, touch or pen. Omitted options fall back to their defaults. Default: `true`. */
+	draggable?: boolean | DragOptions;
+	/** Advances slides automatically. Omitted options fall back to their defaults. Starts paused when the user prefers reduced motion. Default: `false`. */
+	autoplay?: boolean | AutoplayOptions;
+	/** Enables wheel and trackpad navigation. Omitted options fall back to their defaults. Default: `false`. */
+	wheel?: boolean | WheelOptions;
 	/** Screen reader announcements for manual and explicit API navigation. Default: built-in slide announcement. */
 	announcements?: CarouselAnnouncements;
 	/** Use `'region'` to make the carousel a landmark. Default: `'group'`. */
@@ -127,7 +129,7 @@ export interface CarouselRootProps extends AccessibleTextProps {
 	onmounted?: (event: MountedEvent) => void;
 	/** Callback fired when a pointer presses the draggable track, before the drag threshold. Default: `undefined`. */
 	ondragstart?: (event: DragStartEvent) => void;
-	/** Callback fired when the pointer moves the track after reaching the horizontal drag threshold (fires once per animation frame). Default: `undefined`. */
+	/** Callback fired when the pointer moves the track after reaching the drag threshold (fires once per animation frame). Default: `undefined`. */
 	ondrag?: (event: DragEvent) => void;
 	/** Callback fired when the pointer releases the track or the interaction is canceled. Default: `undefined`. */
 	onrelease?: (event: ReleaseEvent) => void;
@@ -210,5 +212,13 @@ export interface CarouselPaginationDotProps extends Omit<
 
 export interface CarouselIconProps {
 	/** Name of the icon to display. */
-	name: 'chevron-left' | 'chevron-right' | 'chevrons-left' | 'chevrons-right';
+	name:
+		| 'chevron-left'
+		| 'chevron-right'
+		| 'chevron-up'
+		| 'chevron-down'
+		| 'chevrons-left'
+		| 'chevrons-right'
+		| 'chevrons-up'
+		| 'chevrons-down';
 }

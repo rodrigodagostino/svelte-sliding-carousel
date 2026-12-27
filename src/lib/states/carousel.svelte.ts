@@ -29,11 +29,12 @@ class CarouselRootState {
 	);
 
 	/* Track and slide geometry */
+	isVertical = $derived(this.props.orientation === 'vertical');
 	transitionType = $derived(this.props.transition?.type ?? 'slide');
 	isStacked = $derived(this.transitionType === 'fade' || this.transitionType === 'cards');
-	trackWidth: number = $state(0);
-	visibleTrackWidth: number = $state(0);
-	slideWidths: number[] = $state([]);
+	trackSize: number = $state(0);
+	visibleTrackSize: number = $state(0);
+	slideSizes: number[] = $state([]);
 	slideOffsets: number[] = $state([]);
 	visibleSlideIndexes: readonly number[] = $state.raw(Object.freeze([]));
 	measuredSlides: readonly HTMLLIElement[] | null = $state.raw(null);
@@ -41,7 +42,7 @@ class CarouselRootState {
 		() =>
 			!!this.ref &&
 			!!this.track &&
-			this.visibleTrackWidth > 0 &&
+			this.visibleTrackSize > 0 &&
 			this.slideCount > 0 &&
 			this.measuredSlides === this.slides &&
 			this.slideOffsets.length === this.slideCount
@@ -52,8 +53,8 @@ class CarouselRootState {
 	maxScroll: number = $derived.by(() => {
 		const last = this.slideOffsets.length - 1;
 		if (last < 0) return 0;
-		const end = this.slideOffsets[last] + (this.slideWidths[last] ?? 0);
-		return Math.max(end - this.visibleTrackWidth, this.slideOffsets[0]);
+		const end = this.slideOffsets[last] + (this.slideSizes[last] ?? 0);
+		return Math.max(end - this.visibleTrackSize, this.slideOffsets[0]);
 	});
 
 	/* Current and previous slides */
@@ -74,22 +75,30 @@ class CarouselRootState {
 		return count ? ((index % count) + count) % count : 0;
 	}
 
+	/* Navigation controls */
+	prevArrow: 'up' | 'left' | 'right' = $derived(
+		this.isVertical ? 'up' : this.isRTL ? 'right' : 'left'
+	);
+	nextArrow: 'down' | 'left' | 'right' = $derived(
+		this.isVertical ? 'down' : this.isRTL ? 'left' : 'right'
+	);
+
 	/* Navigation limits */
 	lastIndex: number = $derived.by(() => {
 		const finalSlideIndex = Math.max(this.slideCount - 1, 0);
 		if (this.alignmentRatio) return finalSlideIndex;
-		// offsetLeft and offsetWidth round independently, especially at half-pixel widths.
+		// Layout offsets and sizes round independently at fractional pixels.
 		const index = this.slideOffsets.findIndex((offset) => offset >= this.maxScroll - 1);
 		return index === -1 ? finalSlideIndex : index;
 	});
 	isLoopEnabled: boolean = $derived.by(() => {
-		const { slideOffsets: offsets, trackWidth } = this;
-		if (this.props.loop !== true || !trackWidth || !offsets.length) return false;
+		const { slideOffsets: offsets, trackSize } = this;
+		if (this.props.loop !== true || !trackSize || !offsets.length) return false;
 		if (this.isStacked) return this.slideCount > 1;
 		const maxSlot = Math.max(
-			...offsets.map((offset, i) => (offsets[i + 1] ?? offsets[0] + trackWidth) - offset)
+			...offsets.map((offset, i) => (offsets[i + 1] ?? offsets[0] + trackSize) - offset)
 		);
-		return trackWidth - this.visibleTrackWidth >= 2 * maxSlot - 1;
+		return trackSize - this.visibleTrackSize >= 2 * maxSlot - 1;
 	});
 	isRewindEnabled: boolean = $derived(this.props.loop === 'rewind' && this.lastIndex >= 1);
 	lastNavigableIndex = $derived(this.isLoopEnabled ? this.slideCount - 1 : this.lastIndex);
@@ -98,7 +107,7 @@ class CarouselRootState {
 			.slice(0, this.isLoopEnabled ? undefined : this.lastIndex + 1)
 			.map((offset, index) => {
 				if (this.alignmentRatio)
-					return offset - (this.visibleTrackWidth - this.slideWidths[index]) * this.alignmentRatio;
+					return offset - (this.visibleTrackSize - this.slideSizes[index]) * this.alignmentRatio;
 				return this.isLoopEnabled ? offset : Math.min(offset, this.maxScroll);
 			})
 	);
@@ -112,11 +121,11 @@ class CarouselRootState {
 
 	/* Track positioning */
 	trackPosition: number = $state(0);
-	// Page offsets increase from the inline start in both directions.
-	directionStep: number = $derived(this.isRTL ? -1 : 1);
-	// Start of the committed slide sequence, in whole track widths from the origin.
+	// Page offsets increase from the top or inline start.
+	directionStep: number = $derived(this.isRTL && !this.isVertical ? -1 : 1);
+	// Start of the committed slide sequence, in whole cycles from the origin.
 	trackOffset: number = $derived(
-		this.slideCount ? Math.floor(this.currentAbsoluteIndex / this.slideCount) * this.trackWidth : 0
+		this.slideCount ? Math.floor(this.currentAbsoluteIndex / this.slideCount) * this.trackSize : 0
 	);
 	targetOffset: number = $derived(this.trackOffset + (this.pageOffsets[this.committedIndex] ?? 0));
 	displayPosition = $derived.by(() =>
@@ -126,16 +135,16 @@ class CarouselRootState {
 		this.motionState === 'snapping' ? this.trackPosition : this.displayPosition
 	);
 	windowStart: number = $derived.by(() => {
-		const { slideOffsets: offsets, trackWidth } = this;
+		const { slideOffsets: offsets, trackSize } = this;
 		const count = this.slideCount;
-		if (!count || !trackWidth || !offsets.length) return 0;
+		if (!count || !trackSize || !offsets.length) return 0;
 		const base = offsets[0];
 		if (!this.isLoopEnabled) return this.trackOffset + base;
 		const scrolling = this.usesScrollPosition;
 		const position = scrolling ? this.displayPosition : this.trackPosition;
 		if (!scrolling && this.targetOffset < position)
-			return position + this.visibleTrackWidth - trackWidth;
-		const windowOffset = Math.floor((position - base) / trackWidth) * trackWidth;
+			return position + this.visibleTrackSize - trackSize;
+		const windowOffset = Math.floor((position - base) / trackSize) * trackSize;
 		let start = base;
 		for (const offset of offsets) if (offset <= position - windowOffset + 0.01) start = offset;
 		return windowOffset + start;
@@ -183,7 +192,7 @@ class CarouselRootState {
 		const distance = this.renderedPosition - this.trackOffset - offsets[0];
 		if (this.isLoopEnabled) {
 			// Wrap negative positions too when moving backward across the first page.
-			const cycle = distance / this.trackWidth;
+			const cycle = distance / this.trackSize;
 			return cycle - Math.floor(cycle);
 		}
 		const range = offsets.at(-1)! - offsets[0];

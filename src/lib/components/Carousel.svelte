@@ -6,19 +6,22 @@ Serves as the primary container. Coordinates the track, slides, navigation butto
 ### Props
 - `ref`: reference to the carousel element (HTMLDivElement). `[$bindable]` Default: `null`.
 - `api`: bind to a `Carousel.API | null` for programmatic controls and live data. Wait for `api?.isReady` before calling `api.goTo(index)`. `[$bindable]` Default: `null`.
-- `dir`: reading direction (`ltr`, `rtl` or `auto`). Default: inherited from the parent element.
 - `loop`: set to `true` for continuous looping when there are enough slides to fill the track, or `rewind` to travel back across the track when navigating past either end. Default: `false`.
+- `slidesPerView`: number of visible slides (positive integer). Use `auto` to let each slide define its own size. Default: `1`.
+- `align`: where the current slide snaps within the viewport (`start`, `center` or `end`). Default: `start`.
+- `gap`: separation between slides (in pixels). Default: `undefined` (no gap).
+- `orientation`: slide layout and movement axis (`horizontal` or `vertical`). Set a CSS height on vertical tracks. Default: `horizontal`.
+- `dir`: reading direction (`ltr`, `rtl` or `auto`). Default: inherited from the parent element.
+- `transition`: controls the animation when the track moves to a new position. Each omitted field uses its own default.
+  - `type`: `slide` (default), `fade`, `coverflow` or `cards`. Fade and cards stack slides. Coverflow defaults to three centered slides.
+  - `duration`: time the carousel takes to reach its destination (in milliseconds). Set to `0` to disable the animation. Default: `520`.
+  - `easing`: rate at which the track moves over the duration. Accepts any CSS `transition-timing-function` value. Default: `cubic-bezier(0.32, 0.72, 0, 1)`.
 - `draggable`: enables dragging with a mouse, touch or pen. Pass an object to customize the following options. Default: `true`.
-  - `startThreshold`: horizontal distance needed to start dragging (in pixels). Default: `4`.
+  - `startThreshold`: distance along the carousel axis needed to start dragging (in pixels). Default: `4`.
   - `snapThreshold`: fraction of the distance to the next snap point needed to advance, before accounting for release velocity (0–1). Default: `0.5`.
   - `updateCurrentSlideIndex`: updates the current slide and pagination during the drag (`drag`) or on release (`release`). Default: `release`.
   - `maxOverdrag`: maximum distance the track can stretch past either end (in pixels). Set to `0` for a hard stop. Default: `120`.
   - `velocitySensitivity`: multiplier for release velocity. Set to `0` to snap based on distance alone. Default: `1`.
-- `wheel`: enables wheel and trackpad navigation over the track. Pass an object to customize the following options. Default: `false`.
-  - `axis`: dominant axis to accept (`x`, `y` or `both`). Default: `x`.
-  - `threshold`: accumulated movement in normalized pixels needed to navigate. Default: `40`.
-  - `releaseOnEdges`: allows native scrolling past either end of the track. Default: `true`.
-  - `invert`: reverses the navigation direction. Default: `false`.
 - `autoplay`: advances slides automatically. Use `bind:api` to provide pause and resume controls. Starts paused when the user prefers reduced motion. Pass an object to customize the following options. Default: `false`.
   - `mode`: `interval` (default) or `continuous` for marquee scrolling.
   - `speed`: continuous scrolling speed in pixels per second. Default: `40`.
@@ -28,13 +31,11 @@ Serves as the primary container. Coordinates the track, slides, navigation butto
   - `pauseOnFocus`: pauses on keyboard focus until the user resumes autoplay. Default: `true`.
   - `pauseOnVisibilityChange`: pauses while the page is hidden. Default: `true`.
   - `stopOnLastSlide`: stops interval autoplay when it reaches the last slide. Default: `false`.
-- `slidesPerView`: number of visible slides (positive integer). Use `auto` to let each slide define its own width. Default: `1`.
-- `align`: where the current slide snaps within the viewport (`start`, `center` or `end`). Default: `start`.
-- `gap`: separation between slides (in pixels). Default: `undefined` (no gap).
-- `transition`: controls the animation when the track moves to a new position. Each omitted field uses its own default.
-  - `type`: `slide` (default), `fade`, `coverflow` or `cards`. Fade and cards stack slides. Coverflow defaults to three centered slides.
-  - `duration`: time the carousel takes to reach its destination (in milliseconds). Set to `0` to disable the animation. Default: `520`.
-  - `easing`: rate at which the track moves over the duration. Accepts any CSS `transition-timing-function` value. Default: `cubic-bezier(0.32, 0.72, 0, 1)`.
+- `wheel`: enables wheel and trackpad navigation over the track. Pass an object to customize the following options. Default: `false`.
+  - `axis`: dominant axis to accept (`x`, `y` or `both`). Defaults to the carousel axis.
+  - `threshold`: accumulated movement in normalized pixels needed to navigate. Default: `40`.
+  - `releaseOnEdges`: allows native scrolling past either end of the track. Default: `true`.
+  - `invert`: reverses the navigation direction. Default: `false`.
 - `announcements`: provides a `changed` function that returns the screen reader announcement when manual or explicit API navigation settles on a different slide. Default: the built-in slide announcement.
 - `role`: use `region` to make the carousel a landmark. Default: `group`.
 - `aria-label`: accessible name of the carousel. Default: `Slides`.
@@ -110,15 +111,16 @@ Serves as the primary container. Coordinates the track, slides, navigation butto
 	let {
 		ref = $bindable(null),
 		api = $bindable(null),
-		dir,
 		loop = false,
-		draggable = true,
-		wheel = false,
-		autoplay = false,
 		slidesPerView,
 		align,
 		gap,
+		orientation = 'horizontal',
+		dir,
 		transition = undefined,
+		draggable = true,
+		autoplay = false,
+		wheel = false,
 		announcements = announce,
 		role = 'group',
 		'aria-roledescription': roleDescription,
@@ -139,7 +141,7 @@ Serves as the primary container. Coordinates the track, slides, navigation butto
 
 	const rootState = setCarouselRootState();
 	// Set the initial layout before effects run, including during SSR.
-	rootState.props = untrack(() => ({ transition }));
+	rootState.props = untrack(() => ({ slidesPerView, orientation, transition }));
 	rootState.isRTL = untrack(() => dir === 'rtl');
 
 	let finalizeSnap = $state.raw<(() => void) | null>(null);
@@ -181,15 +183,15 @@ Serves as the primary container. Coordinates the track, slides, navigation butto
 		ondestroyed?.(null);
 	});
 
-	const type = $derived(transition?.type ?? 'slide');
-	const stacked = $derived(type === 'fade' || type === 'cards');
+	const transitionType = $derived(transition?.type ?? 'slide');
+	const isStacked = $derived(transitionType === 'fade' || transitionType === 'cards');
 	const _slidesPerView = $derived.by(() => {
-		if (stacked) return 1;
+		if (isStacked) return 1;
 		if (slidesPerView === 'auto') return 'auto';
-		return Math.max(1, Math.floor(slidesPerView ?? (type === 'coverflow' ? 3 : 1)) || 1);
+		return Math.max(1, Math.floor(slidesPerView ?? (transitionType === 'coverflow' ? 3 : 1)) || 1);
 	});
 	const _transition = $derived({
-		type,
+		type: transitionType,
 		duration: transition?.duration ?? 520,
 		easing: transition?.easing ?? 'cubic-bezier(0.32, 0.72, 0, 1)',
 	});
@@ -201,18 +203,19 @@ Serves as the primary container. Coordinates the track, slides, navigation butto
 		rootState.props = {
 			ref,
 			loop,
+			slidesPerView: _slidesPerView,
+			align: align ?? (transitionType === 'coverflow' ? 'center' : 'start'),
+			gap: isStacked ? 0 : gap,
+			orientation,
+			transition: _transition,
 			draggable,
-			wheel,
 			autoplay: autoplay && {
 				pauseOnHover: true,
 				pauseOnFocus: true,
 				pauseOnVisibilityChange: true,
 				...(autoplay === true ? {} : autoplay),
 			},
-			slidesPerView: _slidesPerView,
-			align: align ?? (type === 'coverflow' ? 'center' : 'start'),
-			gap: stacked ? 0 : gap,
-			transition: _transition,
+			wheel,
 			onmounted,
 			ondragstart,
 			ondrag,
@@ -391,7 +394,8 @@ Serves as the primary container. Coordinates the track, slides, navigation butto
 	// Finish the current gesture before switching coordinate systems.
 	$effect.pre(() => {
 		void rootState.isRTL;
-		void type;
+		void orientation;
+		void transitionType;
 		untrack(() => {
 			cancelDrag?.();
 			finalizeSnap?.();
@@ -403,8 +407,8 @@ Serves as the primary container. Coordinates the track, slides, navigation butto
 		if (!wheel || !track || !rootState.isReady || rootState.pageCount < 2 || rootState.isDragging)
 			return;
 
-		const options = resolveWheelOptions(wheel);
-		const { directionStep } = rootState;
+		const options = resolveWheelOptions(wheel, rootState.isVertical ? 'y' : 'x');
+		const { isRTL } = rootState;
 		const shouldNavigate = createWheelTracker(options.threshold);
 
 		const handleWheel = (e: WheelEvent) => {
@@ -419,7 +423,7 @@ Serves as the primary container. Coordinates the track, slides, navigation butto
 				return;
 
 			const { axis, delta } = movement;
-			const distance = delta * (axis === 'x' ? directionStep : 1) * (options.invert ? -1 : 1);
+			const distance = delta * (axis === 'x' && isRTL ? -1 : 1) * (options.invert ? -1 : 1);
 			const forward = distance > 0;
 			const canMove = forward ? rootState.canGoToNext : rootState.canGoToPrev;
 			if (canMove || !options.releaseOnEdges) e.preventDefault();
@@ -456,7 +460,7 @@ Serves as the primary container. Coordinates the track, slides, navigation butto
 		)
 			return;
 
-		const { pointerId, target, clientX: startX, clientY: startY } = e;
+		const { pointerId, target } = e;
 		// Leave text selection, native pickers and slider gestures to their controls.
 		if (
 			(target instanceof HTMLElement && target.isContentEditable) ||
@@ -470,16 +474,21 @@ Serves as the primary container. Coordinates the track, slides, navigation butto
 		rootState.transitionOverride = undefined;
 		autoplayDeviceType = 'pointer';
 		target.setPointerCapture(pointerId);
-		const { trackOffset, pageOffsets, isLoopEnabled, trackWidth, directionStep } = rootState;
+		const { trackOffset, pageOffsets, isLoopEnabled, trackSize, directionStep, isVertical } =
+			rootState;
 		const options = resolveDragOptions(rootState.props.draggable);
 		const pressedDuringScroll = rootState.usesScrollPosition;
-		const position = readPosition(trackInner, directionStep, rootState.isStacked);
+		const position = readPosition(trackInner, rootState);
 		const min = pageOffsets[0];
 		const max = pageOffsets.at(-1)!;
 		const origin = isLoopEnabled
 			? position - trackOffset
 			: removeResistance(position - trackOffset, min, max, options.maxOverdrag);
-		const velocity = createVelocityTracker(e);
+		const coordinate = isVertical ? 'clientY' : 'clientX';
+		const crossCoordinate = isVertical ? 'clientX' : 'clientY';
+		const start = e[coordinate];
+		const crossStart = e[crossCoordinate];
+		const velocity = createVelocityTracker(e, coordinate);
 		rootState.trackPosition = position;
 		rootState.motionState = 'drag-starting';
 
@@ -510,7 +519,7 @@ Serves as the primary container. Coordinates the track, slides, navigation butto
 				position,
 				speed,
 				pageOffsets,
-				isLoopEnabled ? trackWidth : 0,
+				isLoopEnabled ? trackSize : 0,
 				rootState.isRewindEnabled ? rootState.committedIndex : undefined,
 				options,
 				origin
@@ -518,7 +527,7 @@ Serves as the primary container. Coordinates the track, slides, navigation butto
 		}
 
 		function getDistance(e: PointerEvent) {
-			return (startX - e.clientX) * directionStep;
+			return (start - e[coordinate]) * directionStep;
 		}
 
 		let distance = 0;
@@ -528,7 +537,8 @@ Serves as the primary container. Coordinates the track, slides, navigation butto
 			velocity(e);
 			if (rootState.motionState === 'drag-starting') {
 				if (!distance || Math.abs(distance) < options.startThreshold) return;
-				if (Math.abs(e.clientY - startY) > Math.abs(distance)) return handlePointerEnd();
+				if (Math.abs(e[crossCoordinate] - crossStart) > Math.abs(distance))
+					return handlePointerEnd();
 				rootState.motionState = 'dragging';
 			}
 			if (pointerMoveRafId === null) pointerMoveRafId = requestAnimationFrame(updateDrag);
@@ -657,7 +667,7 @@ Serves as the primary container. Coordinates the track, slides, navigation butto
 	}
 
 	function handleTransitionEnd({ target, propertyName }: TransitionEvent) {
-		const { trackInner, targetOffset, directionStep } = rootState;
+		const { trackInner, targetOffset } = rootState;
 		if (
 			target !== trackInner ||
 			!trackInner ||
@@ -665,8 +675,7 @@ Serves as the primary container. Coordinates the track, slides, navigation butto
 		)
 			return;
 		// An interrupted transition may have queued its end event before the new move.
-		if (Math.abs(readPosition(trackInner, directionStep, rootState.isStacked) - targetOffset) < 0.5)
-			finalizeSnap?.();
+		if (Math.abs(readPosition(trackInner, rootState) - targetOffset) < 0.5) finalizeSnap?.();
 	}
 
 	function handleSnapEnd(deviceType: SnapEvent['deviceType'], shouldAnnounce = false) {
@@ -753,21 +762,21 @@ Serves as the primary container. Coordinates the track, slides, navigation butto
 			rootState.isAutoplayPausedUntilResume = true;
 
 		// A partially visible slide can still have a control entirely outside the track.
-		const { track, currentSlideIndex, slides } = rootState;
+		const { track, currentSlideIndex, slides, isVertical } = rootState;
 		if (!track || rootState.isDragging) return;
 		if (target.closest('.ssc-track') !== track) return;
 
 		const bounds = track.getBoundingClientRect();
 		const control = target.getBoundingClientRect();
-		if (control.right > bounds.left && control.left < bounds.right) return;
+		const before = isVertical ? control.bottom <= bounds.top : control.right <= bounds.left;
+		const after = isVertical ? control.top >= bounds.bottom : control.left >= bounds.right;
+		if (!before && !after) return;
 
 		const index = slides.findIndex((slide) => slide.contains(target));
 		if (index < 0 || index === currentSlideIndex) return;
 		let destination = Math.min(index, rootState.lastNavigableIndex);
 		if (rootState.isLoopEnabled) {
-			const isBefore = rootState.isRTL
-				? control.left >= bounds.right
-				: control.right <= bounds.left;
+			const isBefore = rootState.directionStep === 1 ? before : after;
 			if (isBefore && index > currentSlideIndex) destination -= slides.length;
 			if (!isBefore && index < currentSlideIndex) destination += slides.length;
 		}
@@ -787,19 +796,20 @@ Serves as the primary container. Coordinates the track, slides, navigation butto
 <div
 	bind:this={ref}
 	class={classes}
+	style:--ssc-slides-per-view={_slidesPerView === 'auto' ? undefined : _slidesPerView}
+	style:--ssc-gap={isStacked ? '0px' : typeof gap === 'number' ? `${gap}px` : gap}
+	style:--ssc-transition-duration="{duration}ms"
+	style:--ssc-transition-easing={easing}
+	data-motion-state={rootState.motionState}
+	data-slides-per-view={_slidesPerView}
+	data-orientation={orientation}
+	data-dir={rootState.isRTL ? 'rtl' : 'ltr'}
+	data-transition={transitionType}
 	{dir}
 	{role}
 	aria-roledescription={roleDescription?.trim() || 'carousel'}
 	aria-details={restProps['aria-details']?.trim() || undefined}
 	{...getAccessibleTextAttributes(restProps, 'Slides')}
-	style:--ssc-slides-per-view={_slidesPerView === 'auto' ? undefined : _slidesPerView}
-	style:--ssc-gap={stacked ? '0px' : typeof gap === 'number' ? `${gap}px` : gap}
-	style:--ssc-transition-duration="{duration}ms"
-	style:--ssc-transition-easing={easing}
-	data-motion-state={rootState.motionState}
-	data-slides-per-view={_slidesPerView}
-	data-transition={type}
-	data-dir={rootState.isRTL ? 'rtl' : 'ltr'}
 	onpointerdown={handlePointerDown}
 	onsnapstart={({ target, detail }) => {
 		if (!(target instanceof Element) || target.closest('.ssc-root') !== ref) return;
@@ -825,6 +835,11 @@ Serves as the primary container. Coordinates the track, slides, navigation butto
 
 	.ssc-root {
 		position: relative;
+	}
+
+	/* A nested carousel with no gap must not inherit the outer slide spacing. */
+	:global(.ssc-root) .ssc-root {
+		--ssc-gap: initial;
 	}
 
 	.ssc-announcement {

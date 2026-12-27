@@ -46,7 +46,7 @@ Serves as the viewport inside `<Carousel.Root>`. Measures the slides and moves t
 	const gap = $derived(rootState.props.gap);
 	$effect(() => {
 		void gap;
-		const { slides, isStacked } = rootState;
+		const { slides, isStacked, isVertical } = rootState;
 		if (!innerRef) return;
 		const track = innerRef;
 		let observing = true;
@@ -54,25 +54,24 @@ Serves as the viewport inside `<Carousel.Root>`. Measures the slides and moves t
 		function measure() {
 			if (!observing) return;
 			rootState.measuredSlides = slides;
-			const { columnGap, direction } = getComputedStyle(track);
+			const { columnGap, rowGap, direction } = getComputedStyle(track);
 			const isRTL = direction === 'rtl';
-			const gap = isStacked ? 0 : parseFloat(columnGap) || 0;
-			const visibleTrackWidth = track.offsetWidth;
+			const gap = isStacked ? 0 : parseFloat(isVertical ? rowGap : columnGap) || 0;
+			const size = isVertical ? 'offsetHeight' : 'offsetWidth';
+			const visibleTrackSize = track[size];
 			// A stack occupies one grid cell but still has one logical viewport per page.
-			const widths = slides.map((slide) => (isStacked ? visibleTrackWidth : slide.offsetWidth));
-			const offsets = slides.map((slide, index) =>
-				isStacked
-					? index * visibleTrackWidth
-					: isRTL
-						? visibleTrackWidth - slide.offsetLeft - widths[index]
-						: slide.offsetLeft
-			);
+			const sizes = slides.map((slide) => (isStacked ? visibleTrackSize : slide[size]));
+			const offsets = slides.map((slide, index) => {
+				if (isStacked) return index * visibleTrackSize;
+				if (isVertical) return slide.offsetTop;
+				return isRTL ? visibleTrackSize - slide.offsetLeft - sizes[index] : slide.offsetLeft;
+			});
 			const last = slides.length - 1;
 			rootState.isRTL = isRTL;
-			rootState.visibleTrackWidth = visibleTrackWidth;
-			rootState.slideWidths = widths;
+			rootState.visibleTrackSize = visibleTrackSize;
+			rootState.slideSizes = sizes;
 			rootState.slideOffsets = offsets;
-			rootState.trackWidth = last < 0 ? 0 : offsets[last] + widths[last] - offsets[0] + gap;
+			rootState.trackSize = last < 0 ? 0 : offsets[last] + sizes[last] - offsets[0] + gap;
 		}
 
 		const resizeObserver = new ResizeObserver(measure);
@@ -154,9 +153,8 @@ Serves as the viewport inside `<Carousel.Root>`. Measures the slides and moves t
 		}
 
 		const track = innerRef;
-		const stacked = rootState.isStacked;
 		let frame = requestAnimationFrame(function sync() {
-			const position = readPosition(track, rootState.directionStep, stacked);
+			const position = readPosition(track, rootState);
 			if (Math.abs(position - target) < 0.5) {
 				rootState.trackPosition = target;
 				return;
@@ -183,11 +181,13 @@ Serves as the viewport inside `<Carousel.Root>`. Measures the slides and moves t
 	}
 
 	const classes = $derived(['ssc-track', restProps.class]);
-	const styleTransform = $derived(
-		rootState.isStacked
-			? undefined
-			: `translate3d(${-rootState.displayPosition * rootState.directionStep}px, 0, 0)`
-	);
+	const styleTransform = $derived.by(() => {
+		if (rootState.isStacked) return;
+		const offset = -rootState.displayPosition * rootState.directionStep;
+		return rootState.isVertical
+			? `translate3d(0, ${offset}px, 0)`
+			: `translate3d(${offset}px, 0, 0)`;
+	});
 </script>
 
 <div
@@ -195,8 +195,9 @@ Serves as the viewport inside `<Carousel.Root>`. Measures the slides and moves t
 	class={classes}
 	role="presentation"
 	data-motion-state={rootState.motionState}
-	data-draggable={rootState.isDraggable}
+	data-orientation={rootState.props.orientation}
 	data-transition={rootState.transitionType}
+	data-draggable={rootState.isDraggable}
 	onpointerdowncapture={() => (rootState.pointerId = undefined)}
 	onclickcapture={handleClickCapture}
 	ondragstart={handleDragStart}
@@ -229,6 +230,23 @@ Serves as the viewport inside `<Carousel.Root>`. Measures the slides and moves t
 		&[data-draggable='true'] {
 			touch-action: pan-y pinch-zoom;
 			cursor: grab;
+		}
+
+		&[data-orientation='vertical'] {
+			&[data-draggable='true'] {
+				touch-action: pan-x pinch-zoom;
+			}
+
+			& > .ssc-track__inner {
+				flex-direction: column;
+				height: 100%;
+				margin-block: 0;
+				grid-template-rows: minmax(0, 1fr);
+
+				& > :global(.ssc-slide) {
+					min-height: 0;
+				}
+			}
 		}
 
 		&[data-motion-state^='drag'][data-draggable='true'] {

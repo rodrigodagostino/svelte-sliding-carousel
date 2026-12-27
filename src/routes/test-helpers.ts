@@ -31,7 +31,7 @@ export async function expectSettled(page: Page, number: number) {
 export async function expectAligned(
 	page: Page,
 	number: number,
-	edge: 'left' | 'right' | 'center' = 'left'
+	edge: 'left' | 'right' | 'top' | 'center' = 'left'
 ) {
 	await expect
 		.poll(() =>

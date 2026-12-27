@@ -113,3 +113,17 @@ it('preserves zoom, canceled events, controls, nested carousels and scrollable c
 	}
 	expect(api.currentPage).toBe(1);
 });
+
+it('defaults to vertical input on a vertical track and respects an explicit axis in RTL', async () => {
+	const options = { orientation: 'vertical', dir: 'rtl' } as const;
+	const { api, track, screen } = await setup({ ...options, wheel: true });
+	(track as HTMLElement).style.height = '200px';
+	await vi.waitFor(() => expect(api.visibleTrackSize).toBe(200));
+	expect(wheel(track, { deltaX: 80 })).toBe(false);
+	expect(wheel(track, { deltaY: 80 })).toBe(true);
+	expect(api.currentPage).toBe(2);
+	await screen.rerender({ options: { ...options, wheel: { axis: 'x' } } });
+	expect(wheel(track, { deltaY: 80 })).toBe(false);
+	expect(wheel(track, { deltaX: 80 })).toBe(true);
+	expect(api.currentPage).toBe(1);
+});

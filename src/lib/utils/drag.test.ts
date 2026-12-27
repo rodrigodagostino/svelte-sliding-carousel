@@ -80,16 +80,21 @@ describe('drag resistance', () => {
 
 describe('createVelocityTracker', () => {
 	it('measures signed pixels per millisecond over the most recent 80 ms', () => {
-		const velocity = createVelocityTracker({ clientX: 200, timeStamp: 0 });
-		expect(velocity({ clientX: 160, timeStamp: 40 })).toBe(1);
-		expect(velocity({ clientX: 180, timeStamp: 80 })).toBe(0.25);
-		expect(velocity({ clientX: 190, timeStamp: 100 })).toBe(-0.5);
-		expect(velocity({ clientX: 190, timeStamp: 181 })).toBe(0);
+		const velocity = createVelocityTracker({ clientY: 0, clientX: 200, timeStamp: 0 }, 'clientX');
+		expect(velocity({ clientY: 0, clientX: 160, timeStamp: 40 })).toBe(1);
+		expect(velocity({ clientY: 0, clientX: 180, timeStamp: 80 })).toBe(0.25);
+		expect(velocity({ clientY: 0, clientX: 190, timeStamp: 100 })).toBe(-0.5);
+		expect(velocity({ clientY: 0, clientX: 190, timeStamp: 181 })).toBe(0);
+	});
+
+	it('measures vertical velocity independently of horizontal movement', () => {
+		const velocity = createVelocityTracker({ clientX: 0, clientY: 100, timeStamp: 0 }, 'clientY');
+		expect(velocity({ clientX: 40, clientY: 80, timeStamp: 40 })).toBe(0.5);
 	});
 
 	it('reports zero when no time has elapsed', () => {
-		const velocity = createVelocityTracker({ clientX: 200, timeStamp: 0 });
-		expect(velocity({ clientX: 160, timeStamp: 0 })).toBe(0);
+		const velocity = createVelocityTracker({ clientY: 0, clientX: 200, timeStamp: 0 }, 'clientX');
+		expect(velocity({ clientY: 0, clientX: 160, timeStamp: 0 })).toBe(0);
 	});
 });
 

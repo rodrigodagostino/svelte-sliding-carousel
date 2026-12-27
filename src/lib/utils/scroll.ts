@@ -2,7 +2,7 @@ interface ScrollTrack {
 	readonly committedIndex: number;
 	readonly pageOffsets: readonly number[];
 	readonly isLoopEnabled: boolean;
-	readonly trackWidth: number;
+	readonly trackSize: number;
 }
 
 function pageDistance(track: ScrollTrack, index: number, step: number) {
@@ -11,7 +11,7 @@ function pageDistance(track: ScrollTrack, index: number, step: number) {
 	const adjacent = offsets[index + step];
 	if (adjacent !== undefined) return (adjacent - offsets[index]) * step;
 	// The last page and the first page of the next cycle straddle the seam.
-	return track.isLoopEnabled ? track.trackWidth + offsets[0] - offsets.at(-1)! : 0;
+	return track.isLoopEnabled ? track.trackSize + offsets[0] - offsets.at(-1)! : 0;
 }
 
 export function getScrollOffset(track: ScrollTrack, fraction: number) {
@@ -21,7 +21,7 @@ export function getScrollOffset(track: ScrollTrack, fraction: number) {
 export function getScrollPosition(track: ScrollTrack, distance: number) {
 	let index = track.committedIndex;
 	// Discard complete revolutions and visit only the pages crossed in this frame.
-	if (track.isLoopEnabled) distance %= track.trackWidth;
+	if (track.isLoopEnabled) distance %= track.trackSize;
 	const step = Math.sign(distance);
 	const count = track.pageOffsets.length;
 	for (let i = 0; distance && i < count; i++) {

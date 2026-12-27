@@ -1,10 +1,13 @@
 import type { WheelOptions } from '../types/props.js';
 
-export function resolveWheelOptions(wheel: boolean | WheelOptions = true): Required<WheelOptions> {
+export function resolveWheelOptions(
+	wheel: boolean | WheelOptions = true,
+	defaultAxis: Axis = 'x'
+): Required<WheelOptions> {
 	const options = typeof wheel === 'object' ? wheel : {};
 	const { threshold = 40 } = options;
 	return {
-		axis: options.axis ?? 'x',
+		axis: options.axis ?? defaultAxis,
 		threshold: Number.isFinite(threshold) ? Math.max(0, threshold) : 40,
 		releaseOnEdges: options.releaseOnEdges ?? true,
 		invert: options.invert ?? false,

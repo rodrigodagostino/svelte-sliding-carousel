@@ -11,16 +11,18 @@ export const defaultAutoplay = {
 
 export const defaultRootProps: RootProps = {
 	loop: false,
-	draggable: resolveDragOptions(),
-	wheel: false,
-	autoplay: false,
 	slidesPerView: 1,
-	align: 'start',
 	gap: 0,
+	align: 'start',
+	orientation: 'horizontal',
+	dir: 'auto',
 	transition: {
 		duration: 520,
 		easing: 'cubic-bezier(0.2, 1, 0.1, 1)',
 	},
+	draggable: resolveDragOptions(),
+	autoplay: false,
+	wheel: false,
 };
 
 export const defaultSlides = [

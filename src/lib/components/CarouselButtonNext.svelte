@@ -9,7 +9,7 @@ Serves as a button that moves the track to the next slide within `<Carousel.Root
 - `aria-labelledby`: IDs of elements providing the name. Takes precedence over `aria-label`.
 - `aria-description`: supplementary plain-text description.
 - `aria-describedby`: IDs of elements providing the description. Takes precedence over `aria-description`.
-- `children`: content that replaces the default icon. For custom icon-only buttons, provide `aria-label` or `aria-labelledby`. Default: a single chevron that follows the reading direction.
+- `children`: content that replaces the default icon. For custom icon-only buttons, provide `aria-label` or `aria-labelledby`. Default: a single chevron that follows the carousel orientation and reading direction.
 
 ### Events
 - `onclick`: the button is activated. Call `event.preventDefault()` to cancel navigation.
@@ -55,7 +55,7 @@ Serves as a button that moves the track to the next slide within `<Carousel.Root
 	{#if children}
 		{@render children()}
 	{:else}
-		<CarouselIcon name={rootState.isRTL ? 'chevron-left' : 'chevron-right'} />
+		<CarouselIcon name={`chevron-${rootState.nextArrow}`} />
 	{/if}
 </button>
 

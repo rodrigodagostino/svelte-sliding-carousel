@@ -40,18 +40,19 @@ A comprehensive package for creating accessible, sliding carousels in Svelte app
   - [`<Carousel.Pagination>` props](#carouselpagination-props)
   - [`<Carousel.PaginationDot>` props](#carouselpaginationdot-props)
   - [`<Carousel.Icon>` props](#carouselicon-props)
+- [Loop and rewind](#loop-and-rewind)
+- [Multiple slides per view](#multiple-slides-per-view)
+- [Pagination](#pagination)
+- [Vertical carousels](#vertical-carousels)
+- [Transitions](#transitions)
+- [Dragging](#dragging)
+- [Autoplay](#autoplay)
+  - [Auto scroll](#auto-scroll)
+- [Wheel gestures](#wheel-gestures)
 - [Programmatic controls](#programmatic-controls)
   - [Methods](#methods)
   - [Navigation options](#navigation-options)
   - [Reactive data](#reactive-data)
-- [Transitions](#transitions)
-- [Multiple slides per view](#multiple-slides-per-view)
-- [Loop and rewind](#loop-and-rewind)
-- [Dragging](#dragging)
-- [Wheel gestures](#wheel-gestures)
-- [Autoplay](#autoplay)
-  - [Auto scroll](#auto-scroll)
-- [Pagination](#pagination)
 - [Types](#types)
 - [Styles](#styles)
   - [Importing default styles](#importing-default-styles)
@@ -66,7 +67,7 @@ A comprehensive package for creating accessible, sliding carousels in Svelte app
 - **[Transitions](#transitions)** with slide, fade, coverflow and cards effects.
 - **Navigation** with a mouse, touch, pen or keyboard.
 - **Programmatic controls** with per-move transitions, reactive slide data and track measurements.
-- **Flexible layouts** with one or more slides per view, variable widths, adjustable gaps and start, center or end alignment.
+- **[Horizontal and vertical layouts](#vertical-carousels)** with one or more slides per view, variable sizes, adjustable gaps and start, center or end alignment.
 - **Continuous looping** without cloning slides, or rewind between the two ends of the track.
 - **Dragging** with configurable thresholds, edge resistance and velocity-based snapping.
 - **Wheel gestures** for trackpads and mouse wheels, with configurable axes and momentum filtering.
@@ -81,7 +82,7 @@ A comprehensive package for creating accessible, sliding carousels in Svelte app
 
 ## Limitations
 
-- Gestures are horizontal. Vertical carousels and custom transition functions are unsupported.
+- Custom transition functions are unsupported.
 - Slide and coverflow loops need enough extra slides to cover the viewport while slides move from one end to the other. For a short list, use [rewind](#loop-and-rewind).
 
 ---
@@ -138,7 +139,7 @@ Place the slides directly inside the track. Give each slide a unique HTML `id` a
 			</Carousel.Slide>
 		{/each}
 	</Carousel.Track>
-	<div class="navigation">
+	<div class="ssc-navigation">
 		<Carousel.ButtonPrev />
 		<Carousel.Pagination />
 		<Carousel.ButtonNext />
@@ -212,7 +213,7 @@ Use space-separated element IDs for references. For longer, structured informati
 
 1. Press `Tab` or `Shift + Tab` to move between navigation buttons, pagination and interactive content in visible slides.
 2. Press `Enter` or `Space` to activate a button.
-3. With focus on a dot, use the following keys to change the slide and move focus.
+3. With focus on a dot, use the following keys to change the slide and move focus in a horizontal carousel.
 
    | Key           | Left-to-right  | Right-to-left  |
    | ------------- | -------------- | -------------- |
@@ -220,6 +221,8 @@ Use space-separated element IDs for references. For longer, structured informati
    | `Right Arrow` | Next           | Previous       |
    | `Home`        | First position | First position |
    | `End`         | Last position  | Last position  |
+
+In a vertical carousel, use `Up Arrow` for the previous slide and `Down Arrow` for the next slide in either reading direction. `Home` and `End` work the same way.
 
 Pagination dots share a single tab stop. At the ends of the track, unavailable navigation buttons stay focusable and expose `aria-disabled="true"`. Offscreen slides become inert so their controls drop out of the tab order.
 
@@ -292,6 +295,7 @@ The package follows the [Compound Component Pattern](https://www.smashingmagazin
 | ---------------------- | -------------------------------------------------- | ------------------------------------------------------------- | ---------------------------------------- | ------------------------------------------------------------------------------------- |
 | `api` `[$bindable]`    | `Carousel.API \| null \| undefined`                | `null`                                                        | Bind to a variable initialized to `null` | [Programmatic controls and live data](#programmatic-controls).                        |
 | `ref` `[$bindable]`    | `HTMLDivElement \| null \| undefined`              | `null`                                                        | Element or `null`                        | Reference to the root element.                                                        |
+| `orientation`          | `string \| undefined`                              | `'horizontal'`                                                | `'horizontal'` \| `'vertical'`           | [Slide layout and movement axis](#vertical-carousels).                                |
 | `dir`                  | `string \| undefined`                              | Inherited                                                     | `'ltr'` \| `'rtl'` \| `'auto'`           | Reading direction. Set it explicitly for RTL during server rendering.                 |
 | `slidesPerView`        | `number \| 'auto' \| undefined`                    | `1`                                                           | Positive integer or `'auto'`             | Number of visible slides or [automatic sizing](#multiple-slides-per-view).            |
 | `align`                | `string \| undefined`                              | `'start'`                                                     | `'start'` \| `'center'` \| `'end'`       | Where the current slide snaps within the viewport.                                    |
@@ -377,7 +381,7 @@ The previous slide fields start at `null`. With `updateCurrentSlideIndex: 'drag'
 | Prop                | Type                                     | Default               | Possible values   | Description                                                                                                    |
 | ------------------- | ---------------------------------------- | --------------------- | ----------------- | -------------------------------------------------------------------------------------------------------------- |
 | `ref` `[$bindable]` | `HTMLButtonElement \| null \| undefined` | `null`                | Element or `null` | Reference to the button.                                                                                       |
-| `children`          | `Snippet \| undefined`                   | Chevron icon          | Snippet           | Replaces the icon. The default icons follow the reading direction.                                             |
+| `children`          | `Snippet \| undefined`                   | Chevron icon          | Snippet           | Replaces the icon. Icons follow orientation and reading direction.                                             |
 | `aria-label`        | `string \| undefined`                    | Depends on the button | Text              | The built-in icons come with labels such as `'Go to next slide'`. Supply a label for custom icon-only buttons. |
 | `aria-labelledby`   | `string \| undefined`                    | `undefined`           | Element IDs       | References the accessible name. Takes precedence over `aria-label`.                                            |
 | `aria-description`  | `string \| undefined`                    | `undefined`           | Text              | Supplementary plain-text description.                                                                          |
@@ -420,9 +424,336 @@ Render one `<Carousel.PaginationDot>` inside the [`dot` snippet](#pagination). I
 
 ### `<Carousel.Icon>` props
 
-| Prop   | Type     | Default  | Possible values                                                                  | Description                                                                     |
-| ------ | -------- | -------- | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| `name` | `string` | Required | `'chevron-left'` \| `'chevron-right'` \| `'chevrons-left'` \| `'chevrons-right'` | Icon to display. The SVG uses `currentColor` and is hidden from screen readers. |
+| Prop   | Type     | Default  | Possible values                                                         | Description                                                                     |
+| ------ | -------- | -------- | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| `name` | `string` | Required | `chevron` or `chevrons` followed by `-left`, `-right`, `-up` or `-down` | Icon to display. The SVG uses `currentColor` and is hidden from screen readers. |
+
+---
+
+## Loop and rewind
+
+[Loop demo](https://svelte-sliding-carousel.netlify.app/loop) · [Rewind demo](https://svelte-sliding-carousel.netlify.app/loop-and-rewind)
+
+| Prop            | Moving forward from the last position           | Moving backward from the first position      |
+| --------------- | ----------------------------------------------- | -------------------------------------------- |
+| `loop={false}`  | Stops at the end.                               | Stops at the beginning.                      |
+| `loop`          | Continues forward to the first slide.           | Continues backward to the last slide.        |
+| `loop="rewind"` | Travels back across the track to the beginning. | Travels forward across the track to the end. |
+
+Continuous looping repositions the existing slides. For slide and coverflow with equally sized slides and no gap, allow at least two more slides than are visible. For example, use at least five slides for `slidesPerView={3}`. With variable sizes, the available space outside the viewport must accommodate two of the largest slide slots, including their gaps.
+
+If there isn’t enough room, the track stops at its ends. Use `loop="rewind"` for predictable wrapping with as few as two navigable positions.
+
+---
+
+## Multiple slides per view
+
+[Equal widths](https://svelte-sliding-carousel.netlify.app/multiple-slides-per-view) · [Automatic widths](https://svelte-sliding-carousel.netlify.app/multiple-slides-per-view-auto-width) · [Centered slides](https://svelte-sliding-carousel.netlify.app/centered-slides)
+
+Use `slidesPerView={3}` to divide the available width or height equally among three slides after subtracting the gaps. Each press of **Next** advances one position.
+
+```svelte
+<Carousel.Root aria-label="Destinations" slidesPerView={3} gap={12}>
+	<Carousel.Track>
+		{#each slides as { id, title }, index (id)}
+			<Carousel.Slide {id} {index}>
+				<h2>{title}</h2>
+			</Carousel.Slide>
+		{/each}
+	</Carousel.Track>
+	<Carousel.ButtonPrev />
+	<Carousel.ButtonNext />
+	<Carousel.Pagination />
+</Carousel.Root>
+```
+
+A **page** is a position where the track can stop. With five slides, three per view, start alignment and looping off, there are three pages.
+
+| Page | Visible slides              | Current slide |
+| ---- | --------------------------- | ------------- |
+| 1    | Salta, Córdoba, Mendoza     | Salta         |
+| 2    | Córdoba, Mendoza, Ushuaia   | Córdoba       |
+| 3    | Mendoza, Ushuaia, Bariloche | Mendoza       |
+
+On the last page, `<Carousel.ButtonLast>` has reached its destination. The API reports `progress` of `1` and a `currentSlideIndex` of `2` (slide 3 of 5). Use `align="center"` or `align="end"` to let every slide reach the chosen alignment, leaving space at the edges when needed.
+
+For variable widths, set `slidesPerView="auto"` and give each slide or its content a width. The track measures the slides again when their sizes change.
+
+```svelte
+<Carousel.Root aria-label="Destinations" slidesPerView="auto" align="center" gap={16}>
+	<Carousel.Track>
+		{#each slides as { id, title }, index (id)}
+			<Carousel.Slide {id} {index}>
+				<h2 style:width={index % 2 ? '12rem' : '16rem'}>{title}</h2>
+			</Carousel.Slide>
+		{/each}
+	</Carousel.Track>
+	<Carousel.ButtonPrev />
+	<Carousel.ButtonNext />
+</Carousel.Root>
+```
+
+---
+
+## Pagination
+
+Place `<Carousel.Pagination />` inside `<Carousel.Root>` to show one dot per [page](#multiple-slides-per-view). Set `maxDots` to limit the row. The current page stays visible and the default theme shrinks dots near hidden pages. [Try the maximum dots demo](https://svelte-sliding-carousel.netlify.app/maximum-dots).
+
+```svelte
+<Carousel.Pagination maxDots={3} />
+```
+
+Use the `dot` snippet to customize each button while keeping keyboard navigation, focus management and animations. Pagination calls the snippet once per visible page. The zero-based `index` stays relative to the full set of pages even when `maxDots` shifts the visible range.
+
+```svelte
+<Carousel.Pagination maxDots={3} aria-label="Choose a destination">
+	{#snippet dot({ index, pageCount })}
+		<Carousel.PaginationDot
+			aria-label="Go to {slides[index].title}"
+			aria-description="Page {index + 1} of {pageCount}"
+		/>
+	{/snippet}
+</Carousel.Pagination>
+```
+
+The snippet also receives `id` (the corresponding slide’s HTML ID), `isCurrent` and `slideCount`. When several slides fit in view, `pageCount` can be smaller than `slideCount`.
+
+To show page numbers, put the number inside `PaginationDot`. Style the current button with `[aria-current]`.
+
+```svelte
+<Carousel.Pagination>
+	{#snippet dot({ index })}
+		<Carousel.PaginationDot aria-label="Go to page {index + 1}">
+			{index + 1}
+		</Carousel.PaginationDot>
+	{/snippet}
+</Carousel.Pagination>
+```
+
+For independent controls and indicators, use [`bind:api`](#programmatic-controls) on the root. These demos use the public API directly.
+
+| Demo                                                                      | How it works                                                                                                           | Source                                                       |
+| ------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| [Thumbnails](https://svelte-sliding-carousel.netlify.app/with-thumbnails) | Call `api.goTo(index)` and highlight `api.currentSlideIndex`. The strip scrolls to keep the current thumbnail visible. | [Thumbnail buttons](src/routes/with-thumbnails/+page.svelte) |
+| [Progress](https://svelte-sliding-carousel.netlify.app/with-progress)     | Use `api.progress` for continuous movement or `api.pageProgress` for discrete page steps.                              | [Progress bar](src/routes/with-progress/+page.svelte)        |
+| [Counter](https://svelte-sliding-carousel.netlify.app/with-counter)       | Display `api.currentSlideIndex + 1` and `api.slideCount` with a custom separator.                                      | [Slide counter](src/routes/with-counter/+page.svelte)        |
+
+---
+
+## Vertical carousels
+
+Set `orientation="vertical"` on the root and give the track a definite CSS height. The height can be responsive. [Explore the vertical demo](src/routes/vertical/+page.svelte).
+
+```svelte
+<Carousel.Root orientation="vertical" slidesPerView={3} gap={12}>
+	<Carousel.Track class="vertical-track">
+		{#each slides as { id, title }, index (id)}
+			<Carousel.Slide {id} {index}>{title}</Carousel.Slide>
+		{/each}
+	</Carousel.Track>
+	<Carousel.ButtonPrev />
+	<Carousel.ButtonNext />
+</Carousel.Root>
+
+<style>
+	:global(.vertical-track) {
+		height: min(30rem, 60svh);
+	}
+</style>
+```
+
+Slides run from top to bottom even in RTL. Drag up to advance. `align="start"` aligns the current slide at the top and `align="end"` at the bottom. Use `slidesPerView="auto"` to let each slide or its content determine its height. Built-in pagination arranges the dots vertically.
+
+> [!NOTE]
+> A draggable vertical track captures vertical swipes, including at the ends. Leave space beside the track for page scrolling or set `draggable={false}` and provide navigation controls.
+
+---
+
+## Transitions
+
+Set `transition.type` on `<Carousel.Root>`. Omitting it preserves the default slide animation. [Explore the transitions demo](src/routes/transitions/+page.svelte).
+
+```svelte
+<Carousel.Root transition={{ type: 'fade', duration: 400, easing: 'ease-in-out' }}>
+	<Carousel.Track>
+		{#each slides as { id, imgSrc, alt }, index (id)}
+			<Carousel.Slide {id} {index}>
+				<img src={imgSrc} {alt} />
+			</Carousel.Slide>
+		{/each}
+	</Carousel.Track>
+	<Carousel.ButtonPrev />
+	<Carousel.ButtonNext />
+</Carousel.Root>
+```
+
+| `type`        | Behavior                                                                                                                                                                 |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `'slide'`     | Moves slides along the carousel axis. Defaults to one slide aligned at the start.                                                                                        |
+| `'coverflow'` | Rotates neighboring slides away from the center and adds depth. Defaults to `slidesPerView={3}` and `align="center"`. You can override both, including with auto sizing. |
+| `'fade'`      | Crossfades in place. A direct jump fades between the two selected slides.                                                                                                |
+| `'cards'`     | Fans previous and next cards out on either side of the current slide.                                                                                                    |
+
+All four use the same `duration` in milliseconds and CSS `easing`. A duration of `0`, reduced motion or `animate: false` on a [programmatic move](#navigation-options) skips the snap animation.
+
+Fade and cards share a single grid cell sized to the tallest slide in horizontal carousels and to the track height in vertical carousels. They ignore `slidesPerView`, `align` and `gap`. Only the current slide is interactive and counts as visible, even when the next card peeks out. Each page spans one logical viewport for dragging, `api.progress`, offsets and track measurements. These two effects can loop with as few as two slides.
+
+---
+
+## Dragging
+
+[Live demo](https://svelte-sliding-carousel.netlify.app/draggable)
+
+Dragging is enabled by default. Set `draggable={false}` to keep the buttons and pagination available while disabling drag gestures. Pass an object to customize individual options.
+
+| Option                    | Type     | Default     | Possible values         | Description                                                                                          |
+| ------------------------- | -------- | ----------- | ----------------------- | ---------------------------------------------------------------------------------------------------- |
+| `startThreshold`          | `number` | `4`         | Number ≥ `0`            | Movement along the carousel axis in pixels before dragging starts.                                   |
+| `snapThreshold`           | `number` | `0.5`       | `0` to `1`              | Fraction of the distance to the adjacent position needed to advance, before accounting for velocity. |
+| `updateCurrentSlideIndex` | `string` | `'release'` | `'drag'` \| `'release'` | Updates the current slide and pagination during the gesture or on release.                           |
+| `maxOverdrag`             | `number` | `120`       | Number ≥ `0`            | Maximum stretch past an edge in pixels. Set to `0` for a hard stop.                                  |
+| `velocitySensitivity`     | `number` | `1`         | Number ≥ `0`            | Multiplier for release velocity. Set to `0` to use distance alone.                                   |
+
+For example, preview the current slide as the pointer moves and advance after covering a quarter of the distance, regardless of release speed.
+
+```svelte
+<Carousel.Root
+	aria-label="Destinations"
+	draggable={{ updateCurrentSlideIndex: 'drag', snapThreshold: 0.25, velocitySensitivity: 0 }}
+>
+	<Carousel.Track>
+		{#each slides as { id, title }, index (id)}
+			<Carousel.Slide {id} {index}>
+				<h2>{title}</h2>
+			</Carousel.Slide>
+		{/each}
+	</Carousel.Track>
+	<Carousel.Pagination />
+</Carousel.Root>
+```
+
+You can put links and buttons inside a slide. A click activates the control, while a drag suppresses the click that would follow it. Text inputs, sliders, select menus and editable content keep their native gestures.
+
+---
+
+## Autoplay
+
+[Live demo](https://svelte-sliding-carousel.netlify.app/autoplay)
+
+Set `autoplay` to advance every four seconds or pass an object to change the defaults. Choose `mode: 'continuous'` for [auto scroll](#auto-scroll). Without looping or rewind, autoplay stops when there is nowhere left to advance.
+
+| Option                    | Type      | Default      | Possible values                | Description                                                           |
+| ------------------------- | --------- | ------------ | ------------------------------ | --------------------------------------------------------------------- |
+| `mode`                    | `string`  | `'interval'` | `'interval'` \| `'continuous'` | Advance one page at a time or scroll continuously.                    |
+| `speed`                   | `number`  | `40`         | Positive pixels per second     | Continuous mode only. Invalid speeds use the default.                 |
+| `direction`               | `string`  | `'forward'`  | `'forward'` \| `'backward'`    | Continuous mode only. Forward follows slide order.                    |
+| `delay`                   | `number`  | `4000`       | Milliseconds                   | Time between advances in interval mode.                               |
+| `pauseOnHover`            | `boolean` | `true`       | `true` \| `false`              | Pauses while the pointer is over the carousel.                        |
+| `pauseOnFocus`            | `boolean` | `true`       | `true` \| `false`              | Keyboard focus pauses autoplay until the user explicitly resumes it.  |
+| `pauseOnVisibilityChange` | `boolean` | `true`       | `true` \| `false`              | Pauses while the page is hidden.                                      |
+| `stopOnLastSlide`         | `boolean` | `false`      | `true` \| `false`              | Stops interval autoplay at the last position even when it could wrap. |
+
+> [!IMPORTANT]
+> Provide a pause and resume button before the track so keyboard users can reach it before the slides. When the user prefers reduced motion, autoplay starts paused and the track moves without a sliding animation.
+
+```svelte
+<script lang="ts">
+	import { Carousel } from '@rodrigodagostino/svelte-sliding-carousel';
+
+	let api = $state.raw<Carousel.API | null>(null);
+	const slides = [
+		{ id: 'kyoto', title: 'Kyoto' },
+		{ id: 'seoul', title: 'Seoul' },
+		{ id: 'taipei', title: 'Taipei' },
+	];
+</script>
+
+<Carousel.Root bind:api aria-label="Destinations" loop="rewind" autoplay={{ delay: 6000 }}>
+	{#if api?.isAutoplayEnabled && api.pageCount > 1}
+		{@const paused = api.isAutoplayPausedUntilResume || api.autoplayState === 'stopped'}
+		<button type="button" onclick={paused ? api.resumeAutoplay : api.pauseAutoplay}>
+			{paused ? 'Resume autoplay' : 'Pause autoplay'}
+		</button>
+		<progress aria-label="Time elapsed before the next page" value={api.autoplayDelayProgress}
+		></progress>
+	{/if}
+
+	<Carousel.Track>
+		{#each slides as { id, title }, index (id)}
+			<Carousel.Slide {id} {index}>
+				<h2>{title}</h2>
+			</Carousel.Slide>
+		{/each}
+	</Carousel.Track>
+	<Carousel.ButtonPrev />
+	<Carousel.ButtonNext />
+</Carousel.Root>
+```
+
+In interval mode, `api.autoplayDelayProgress` updates each animation frame while playing. With the six-second delay above, it reads `0.5` after three seconds. Changing pages, changing the delay or resuming playback starts a fresh interval. Use `api.pageProgress` for the current page’s position in the carousel.
+
+Use `isAutoplayPausedUntilResume` to keep the button labeled **Pause** during temporary pauses from hovering, dragging or hiding the page. Show **Resume** when playback stops at the last position. Resuming at the end of a non-looping track starts again at the first slide.
+
+Passing the methods directly to `onclick` forwards the `MouseEvent` and preserves pointer or keyboard attribution in autoplay callbacks. Calling either method without an event uses `'programmatic'`.
+
+### Auto scroll
+
+[Live demo](https://svelte-sliding-carousel.netlify.app/auto-scroll)
+
+For a marquee, use the same pause and resume button as above, omit the delay progress bar and configure the root like this.
+
+```svelte
+<Carousel.Root
+	bind:api
+	aria-label="Destinations"
+	loop
+	autoplay={{ mode: 'continuous', speed: 40, direction: 'forward' }}
+>
+	<!-- Playback control and track -->
+</Carousel.Root>
+```
+
+The track moves at a constant speed across slides of different sizes. Pausing holds the exact position between slides. Dragging, wheel gestures and navigation controls still snap to a page. Scrolling resumes after the snap when no pause is active.
+
+Use `loop={true}` with [enough slides](#loop-and-rewind) for seamless wrapping. With looping off, rewind, or too few slides to loop, scrolling stops at the boundary. Backward playback on a finite track starts at the last reachable page. Resuming at a boundary restarts at the opposite end.
+
+As each page reaches its alignment point, the current slide and pagination update. Automatic changes fire `onchange` with `deviceType: 'autoplay'` and stay silent for screen readers. Continuous scrolling does not fire `onsnap`. Use `api.progress` to follow the track between pages, including while paused. In this mode `api.autoplayDelayProgress` stays at zero.
+
+---
+
+## Wheel gestures
+
+[Live demo](https://svelte-sliding-carousel.netlify.app/wheel-gestures)
+
+Set `wheel` on `<Carousel.Root>` to navigate along the carousel axis. Horizontal carousels accept horizontal trackpad swipes or Shift + mouse wheel. Vertical carousels accept vertical swipes or mouse wheel scrolling. Wheel navigation is off by default and works independently of `draggable`.
+
+```svelte
+<Carousel.Root aria-label="Destinations" wheel>
+	<Carousel.Track>
+		{#each slides as { id, title }, index (id)}
+			<Carousel.Slide {id} {index}>
+				<h2>{title}</h2>
+			</Carousel.Slide>
+		{/each}
+	</Carousel.Track>
+	<Carousel.ButtonPrev />
+	<Carousel.ButtonNext />
+</Carousel.Root>
+```
+
+Pass an object such as `wheel={{ axis: 'both', threshold: 60 }}` to accept input on both axes. For diagonal gestures, the larger movement determines the axis.
+
+| Option           | Type      | Default | Possible values            | Description                                                                      |
+| ---------------- | --------- | ------- | -------------------------- | -------------------------------------------------------------------------------- |
+| `axis`           | `string`  | Auto    | `'x'` \| `'y'` \| `'both'` | Accepts horizontal, vertical or either direction of scrolling.                   |
+| `threshold`      | `number`  | `40`    | Number ≥ `0`               | Accumulated movement in normalized pixels before navigating.                     |
+| `releaseOnEdges` | `boolean` | `true`  | `true` \| `false`          | Allows native scrolling when the carousel cannot move farther in that direction. |
+| `invert`         | `boolean` | `false` | `true` \| `false`          | Reverses navigation on the accepted axes.                                        |
+
+Each gesture moves one snap point. The carousel filters trailing momentum and reports `deviceType: 'wheel'` in `onchange`, `onsnap` and announcements. In RTL, horizontal navigation reverses and scrolling down still advances. Zoom gestures, editable controls and nested scrolling regions keep their native behavior.
+
+> [!WARNING]
+> With looping or rewind, the carousel can keep advancing in either direction. Accepting vertical gestures in these modes can prevent visitors from scrolling the page while the pointer is over the track.
 
 ---
 
@@ -510,13 +841,13 @@ Read these properties in markup or `$derived` expressions to follow changes. Des
 | `motionState`                 | Current motion phase, either `'idle'`, `'drag-starting'`, `'dragging'`, `'snapping'` or `'scrolling'`.           |
 | `direction`                   | Direction of the most recent slide index change, either `'forward'` (initial value) or `'backward'`.             |
 | `isDragging`                  | Whether a drag is in progress, including the initial press before the drag threshold.                            |
-| `trackWidth`                  | Width of the full slide sequence in CSS pixels, including the trailing gap.                                      |
-| `visibleTrackWidth`           | Width of the visible part of the track in CSS pixels.                                                            |
+| `trackSize`                   | Length of the full slide sequence in CSS pixels, including the trailing gap.                                     |
+| `visibleTrackSize`            | Width or height of the visible part of the track in CSS pixels.                                                  |
 | `pageOffsets`                 | Track offset of each reachable page in CSS pixels, in page order. Empty until ready.                             |
-| `slideWidths`                 | Width of each slide in CSS pixels, in slide index order. Empty until ready.                                      |
-| `slideOffsets`                | Inline-start offset of each slide in CSS pixels, in slide index order. Empty until ready.                        |
+| `slideSizes`                  | Width or height of each slide in CSS pixels, in slide index order. Empty until ready.                            |
+| `slideOffsets`                | Offset from the top or inline start in CSS pixels, in slide index order. Empty until ready.                      |
 | `visibleSlideIndexes`         | Slides at least 1% visible, or just the current slide for fade and cards. Updates asynchronously.                |
-| `isReady`                     | The track has a positive width and measurements for its current slides.                                          |
+| `isReady`                     | The track has a positive size and measurements for its current slides.                                           |
 | `currentSlide`                | The current slide element, or `null` when there are no slides.                                                   |
 | `currentSlideIndex`           | Zero-based index of the current slide, including drag previews when enabled.                                     |
 | `previousSlide`               | Slide element before the latest index change. Starts at `null` and resets to `null` when all slides are removed. |
@@ -534,307 +865,11 @@ Read these properties in markup or `$derived` expressions to follow changes. Des
 | `isAutoplayEnabled`           | Whether the `autoplay` prop is enabled, including while paused or stopped.                                       |
 | `isAutoplayPausedUntilResume` | Whether playback needs an explicit resume after a pause action, keyboard focus or a reduced-motion preference.   |
 
-Use `api.progress` to follow the track during dragging, transitions and continuous autoplay. It measures pixels traveled from the first alignment point, accounting for slide widths, gaps and alignment. On a finite track it runs from `0` to `1` and stays within those bounds during overdrag. In a continuous loop, one full track width counts as a cycle and the value wraps at the first page. With no distance to travel, it returns `0`.
+Sizes and offsets follow the carousel axis. Horizontal carousels measure widths and vertical carousels measure heights.
+
+Use `api.progress` to follow the track during dragging, transitions and continuous autoplay. It measures pixels traveled from the first alignment point, accounting for slide sizes, gaps and alignment. On a finite track it runs from `0` to `1` and stays within those bounds during overdrag. In a continuous loop, one full track length counts as a cycle and the value wraps at the first page. With no distance to travel, it returns `0`.
 
 For a page-based indicator, use `api.pageProgress`. On the first of five equally spaced pages it reads `0.2` while `api.progress` reads `0`. When upgrading, replace the previous page-based `api.progress` with `api.pageProgress` and rename `api.autoplayProgress` to `api.autoplayDelayProgress`.
-
----
-
-## Transitions
-
-Set `transition.type` on `<Carousel.Root>`. Omitting it preserves the default slide animation. [Explore the transitions demo](src/routes/transitions/+page.svelte).
-
-```svelte
-<Carousel.Root transition={{ type: 'fade', duration: 400, easing: 'ease-in-out' }}>
-	<Carousel.Track>
-		{#each slides as { id, imgSrc, alt }, index (id)}
-			<Carousel.Slide {id} {index}>
-				<img src={imgSrc} {alt} />
-			</Carousel.Slide>
-		{/each}
-	</Carousel.Track>
-	<Carousel.ButtonPrev />
-	<Carousel.ButtonNext />
-</Carousel.Root>
-```
-
-| `type`        | Behavior                                                                                                                                                                 |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `'slide'`     | Moves the row horizontally. Defaults to one slide aligned at the start.                                                                                                  |
-| `'coverflow'` | Rotates neighboring slides away from the center and adds depth. Defaults to `slidesPerView={3}` and `align="center"`. You can override both, including with auto widths. |
-| `'fade'`      | Crossfades in place. A direct jump fades between the two selected slides.                                                                                                |
-| `'cards'`     | Fans previous and next cards out on either side of the current slide.                                                                                                    |
-
-All four use the same `duration` in milliseconds and CSS `easing`. A duration of `0`, reduced motion or `animate: false` on a [programmatic move](#navigation-options) skips the snap animation.
-
-Fade and cards share a single grid cell sized to the tallest slide. They ignore `slidesPerView`, `align` and `gap`. Only the current slide is interactive and counts as visible, even when the next card peeks out. Each page spans one logical viewport width for dragging, `api.progress`, offsets and track measurements. These two effects can loop with as few as two slides.
-
----
-
-## Multiple slides per view
-
-[Equal widths](https://svelte-sliding-carousel.netlify.app/multiple-slides-per-view) · [Automatic widths](https://svelte-sliding-carousel.netlify.app/multiple-slides-per-view-auto-width) · [Centered slides](https://svelte-sliding-carousel.netlify.app/centered-slides)
-
-Use `slidesPerView={3}` to divide the available width equally among three slides after subtracting the gaps. Each press of **Next** advances one position.
-
-```svelte
-<Carousel.Root aria-label="Destinations" slidesPerView={3} gap={12}>
-	<Carousel.Track>
-		{#each slides as { id, title }, index (id)}
-			<Carousel.Slide {id} {index}>
-				<h2>{title}</h2>
-			</Carousel.Slide>
-		{/each}
-	</Carousel.Track>
-	<Carousel.ButtonPrev />
-	<Carousel.ButtonNext />
-	<Carousel.Pagination />
-</Carousel.Root>
-```
-
-A **page** is a position where the track can stop. With five slides, three per view, start alignment and looping off, there are three pages.
-
-| Page | Visible slides              | Current slide |
-| ---- | --------------------------- | ------------- |
-| 1    | Salta, Córdoba, Mendoza     | Salta         |
-| 2    | Córdoba, Mendoza, Ushuaia   | Córdoba       |
-| 3    | Mendoza, Ushuaia, Bariloche | Mendoza       |
-
-On the last page, `<Carousel.ButtonLast>` has reached its destination. The API reports `progress` of `1` and a `currentSlideIndex` of `2` (slide 3 of 5). Use `align="center"` or `align="end"` to let every slide reach the chosen alignment, leaving space at the edges when needed.
-
-For variable widths, set `slidesPerView="auto"` and give each slide or its content a width. The track measures the slides again when their sizes change.
-
-```svelte
-<Carousel.Root aria-label="Destinations" slidesPerView="auto" align="center" gap={16}>
-	<Carousel.Track>
-		{#each slides as { id, title }, index (id)}
-			<Carousel.Slide {id} {index}>
-				<h2 style:width={index % 2 ? '12rem' : '16rem'}>{title}</h2>
-			</Carousel.Slide>
-		{/each}
-	</Carousel.Track>
-	<Carousel.ButtonPrev />
-	<Carousel.ButtonNext />
-</Carousel.Root>
-```
-
----
-
-## Loop and rewind
-
-[Loop demo](https://svelte-sliding-carousel.netlify.app/loop) · [Rewind demo](https://svelte-sliding-carousel.netlify.app/loop-and-rewind)
-
-| Prop            | Moving forward from the last position           | Moving backward from the first position      |
-| --------------- | ----------------------------------------------- | -------------------------------------------- |
-| `loop={false}`  | Stops at the end.                               | Stops at the beginning.                      |
-| `loop`          | Continues forward to the first slide.           | Continues backward to the last slide.        |
-| `loop="rewind"` | Travels back across the track to the beginning. | Travels forward across the track to the end. |
-
-Continuous looping repositions the existing slides. For slide and coverflow with equally sized slides and no gap, allow at least two more slides than are visible. For example, use at least five slides for `slidesPerView={3}`. With variable widths, the available space outside the viewport must accommodate two of the widest slide slots, including their gaps.
-
-If there isn’t enough room, the track stops at its ends. Use `loop="rewind"` for predictable wrapping with as few as two navigable positions.
-
----
-
-## Dragging
-
-[Live demo](https://svelte-sliding-carousel.netlify.app/draggable)
-
-Dragging is enabled by default. Set `draggable={false}` to keep the buttons and pagination available while disabling drag gestures. Pass an object to customize individual options.
-
-| Option                    | Type     | Default     | Possible values         | Description                                                                                          |
-| ------------------------- | -------- | ----------- | ----------------------- | ---------------------------------------------------------------------------------------------------- |
-| `startThreshold`          | `number` | `4`         | Number ≥ `0`            | Horizontal movement in pixels before dragging starts.                                                |
-| `snapThreshold`           | `number` | `0.5`       | `0` to `1`              | Fraction of the distance to the adjacent position needed to advance, before accounting for velocity. |
-| `updateCurrentSlideIndex` | `string` | `'release'` | `'drag'` \| `'release'` | Updates the current slide and pagination during the gesture or on release.                           |
-| `maxOverdrag`             | `number` | `120`       | Number ≥ `0`            | Maximum stretch past an edge in pixels. Set to `0` for a hard stop.                                  |
-| `velocitySensitivity`     | `number` | `1`         | Number ≥ `0`            | Multiplier for release velocity. Set to `0` to use distance alone.                                   |
-
-For example, preview the current slide as the pointer moves and advance after covering a quarter of the distance, regardless of release speed.
-
-```svelte
-<Carousel.Root
-	aria-label="Destinations"
-	draggable={{ updateCurrentSlideIndex: 'drag', snapThreshold: 0.25, velocitySensitivity: 0 }}
->
-	<Carousel.Track>
-		{#each slides as { id, title }, index (id)}
-			<Carousel.Slide {id} {index}>
-				<h2>{title}</h2>
-			</Carousel.Slide>
-		{/each}
-	</Carousel.Track>
-	<Carousel.Pagination />
-</Carousel.Root>
-```
-
-You can put links and buttons inside a slide. A click activates the control, while a drag suppresses the click that would follow it. Text inputs, sliders, select menus and editable content keep their native gestures.
-
----
-
-## Wheel gestures
-
-[Live demo](https://svelte-sliding-carousel.netlify.app/wheel-gestures)
-
-Set `wheel` on `<Carousel.Root>` to navigate over the track with a horizontal trackpad swipe or Shift + mouse wheel. Vertical scrolling stays with the page by default. Wheel navigation is off by default and works independently of `draggable`.
-
-```svelte
-<Carousel.Root aria-label="Destinations" wheel>
-	<Carousel.Track>
-		{#each slides as { id, title }, index (id)}
-			<Carousel.Slide {id} {index}>
-				<h2>{title}</h2>
-			</Carousel.Slide>
-		{/each}
-	</Carousel.Track>
-	<Carousel.ButtonPrev />
-	<Carousel.ButtonNext />
-</Carousel.Root>
-```
-
-Pass an object such as `wheel={{ axis: 'both', threshold: 60 }}` to also accept vertical mouse wheel input. For diagonal gestures, the larger movement determines the axis.
-
-| Option           | Type      | Default | Possible values            | Description                                                                      |
-| ---------------- | --------- | ------- | -------------------------- | -------------------------------------------------------------------------------- |
-| `axis`           | `string`  | `'x'`   | `'x'` \| `'y'` \| `'both'` | Accepts horizontal, vertical or either direction of scrolling.                   |
-| `threshold`      | `number`  | `40`    | Number ≥ `0`               | Accumulated movement in normalized pixels before navigating.                     |
-| `releaseOnEdges` | `boolean` | `true`  | `true` \| `false`          | Allows native scrolling when the carousel cannot move farther in that direction. |
-| `invert`         | `boolean` | `false` | `true` \| `false`          | Reverses navigation on the accepted axes.                                        |
-
-Each gesture moves one snap point. The carousel filters trailing momentum and reports `deviceType: 'wheel'` in `onchange`, `onsnap` and announcements. In RTL, horizontal navigation reverses and scrolling down still advances. Zoom gestures, editable controls and nested scrolling regions keep their native behavior.
-
-> [!WARNING]
-> With looping or rewind, the carousel can keep advancing in either direction. Accepting vertical gestures in these modes can prevent visitors from scrolling the page while the pointer is over the track.
-
----
-
-## Autoplay
-
-[Live demo](https://svelte-sliding-carousel.netlify.app/autoplay)
-
-Set `autoplay` to advance every four seconds or pass an object to change the defaults. Choose `mode: 'continuous'` for [auto scroll](#auto-scroll). Without looping or rewind, autoplay stops when there is nowhere left to advance.
-
-| Option                    | Type      | Default      | Possible values                | Description                                                           |
-| ------------------------- | --------- | ------------ | ------------------------------ | --------------------------------------------------------------------- |
-| `mode`                    | `string`  | `'interval'` | `'interval'` \| `'continuous'` | Advance one page at a time or scroll continuously.                    |
-| `speed`                   | `number`  | `40`         | Positive pixels per second     | Continuous mode only. Invalid speeds use the default.                 |
-| `direction`               | `string`  | `'forward'`  | `'forward'` \| `'backward'`    | Continuous mode only. Forward follows the reading direction.          |
-| `delay`                   | `number`  | `4000`       | Milliseconds                   | Time between advances in interval mode.                               |
-| `pauseOnHover`            | `boolean` | `true`       | `true` \| `false`              | Pauses while the pointer is over the carousel.                        |
-| `pauseOnFocus`            | `boolean` | `true`       | `true` \| `false`              | Keyboard focus pauses autoplay until the user explicitly resumes it.  |
-| `pauseOnVisibilityChange` | `boolean` | `true`       | `true` \| `false`              | Pauses while the page is hidden.                                      |
-| `stopOnLastSlide`         | `boolean` | `false`      | `true` \| `false`              | Stops interval autoplay at the last position even when it could wrap. |
-
-> [!IMPORTANT]
-> Provide a pause and resume button before the track so keyboard users can reach it before the slides. When the user prefers reduced motion, autoplay starts paused and the track moves without a sliding animation.
-
-```svelte
-<script lang="ts">
-	import { Carousel } from '@rodrigodagostino/svelte-sliding-carousel';
-
-	let api = $state.raw<Carousel.API | null>(null);
-	const slides = [
-		{ id: 'kyoto', title: 'Kyoto' },
-		{ id: 'seoul', title: 'Seoul' },
-		{ id: 'taipei', title: 'Taipei' },
-	];
-</script>
-
-<Carousel.Root bind:api aria-label="Destinations" loop="rewind" autoplay={{ delay: 6000 }}>
-	{#if api?.isAutoplayEnabled && api.pageCount > 1}
-		{@const paused = api.isAutoplayPausedUntilResume || api.autoplayState === 'stopped'}
-		<button type="button" onclick={paused ? api.resumeAutoplay : api.pauseAutoplay}>
-			{paused ? 'Resume autoplay' : 'Pause autoplay'}
-		</button>
-		<progress aria-label="Time elapsed before the next page" value={api.autoplayDelayProgress}
-		></progress>
-	{/if}
-
-	<Carousel.Track>
-		{#each slides as { id, title }, index (id)}
-			<Carousel.Slide {id} {index}>
-				<h2>{title}</h2>
-			</Carousel.Slide>
-		{/each}
-	</Carousel.Track>
-	<Carousel.ButtonPrev />
-	<Carousel.ButtonNext />
-</Carousel.Root>
-```
-
-In interval mode, `api.autoplayDelayProgress` updates each animation frame while playing. With the six-second delay above, it reads `0.5` after three seconds. Changing pages, changing the delay or resuming playback starts a fresh interval. Use `api.pageProgress` for the current page’s position in the carousel.
-
-Use `isAutoplayPausedUntilResume` to keep the button labeled **Pause** during temporary pauses from hovering, dragging or hiding the page. Show **Resume** when playback stops at the last position. Resuming at the end of a non-looping track starts again at the first slide.
-
-Passing the methods directly to `onclick` forwards the `MouseEvent` and preserves pointer or keyboard attribution in autoplay callbacks. Calling either method without an event uses `'programmatic'`.
-
-### Auto scroll
-
-[Live demo](https://svelte-sliding-carousel.netlify.app/auto-scroll)
-
-For a marquee, use the same pause and resume button as above, omit the delay progress bar and configure the root like this.
-
-```svelte
-<Carousel.Root
-	bind:api
-	aria-label="Destinations"
-	loop
-	autoplay={{ mode: 'continuous', speed: 40, direction: 'forward' }}
->
-	<!-- Playback control and track -->
-</Carousel.Root>
-```
-
-The track moves at a constant speed across slides of different widths. Pausing holds the exact position between slides. Dragging, wheel gestures and navigation controls still snap to a page. Scrolling resumes after the snap when no pause is active.
-
-Use `loop={true}` with [enough slides](#loop-and-rewind) for seamless wrapping. With looping off, rewind, or too few slides to loop, scrolling stops at the boundary. Backward playback on a finite track starts at the last reachable page. Resuming at a boundary restarts at the opposite end.
-
-As each page reaches its alignment point, the current slide and pagination update. Automatic changes fire `onchange` with `deviceType: 'autoplay'` and stay silent for screen readers. Continuous scrolling does not fire `onsnap`. Use `api.progress` to follow the track between pages, including while paused. In this mode `api.autoplayDelayProgress` stays at zero.
-
----
-
-## Pagination
-
-Place `<Carousel.Pagination />` inside `<Carousel.Root>` to show one dot per [page](#multiple-slides-per-view). Set `maxDots` to limit the row. The current page stays visible and the default theme shrinks dots near hidden pages. [Try the maximum dots demo](https://svelte-sliding-carousel.netlify.app/maximum-dots).
-
-```svelte
-<Carousel.Pagination maxDots={3} />
-```
-
-Use the `dot` snippet to customize each button while keeping keyboard navigation, focus management and animations. Pagination calls the snippet once per visible page. The zero-based `index` stays relative to the full set of pages even when `maxDots` shifts the visible range.
-
-```svelte
-<Carousel.Pagination maxDots={3} aria-label="Choose a destination">
-	{#snippet dot({ index, pageCount })}
-		<Carousel.PaginationDot
-			aria-label="Go to {slides[index].title}"
-			aria-description="Page {index + 1} of {pageCount}"
-		/>
-	{/snippet}
-</Carousel.Pagination>
-```
-
-The snippet also receives `id` (the corresponding slide’s HTML ID), `isCurrent` and `slideCount`. When several slides fit in view, `pageCount` can be smaller than `slideCount`.
-
-To show page numbers, put the number inside `PaginationDot`. Style the current button with `[aria-current]`.
-
-```svelte
-<Carousel.Pagination>
-	{#snippet dot({ index })}
-		<Carousel.PaginationDot aria-label="Go to page {index + 1}">
-			{index + 1}
-		</Carousel.PaginationDot>
-	{/snippet}
-</Carousel.Pagination>
-```
-
-For independent controls and indicators, use [`bind:api`](#programmatic-controls) on the root. These demos use the public API directly.
-
-| Demo                                                                      | How it works                                                                                                           | Source                                                       |
-| ------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
-| [Thumbnails](https://svelte-sliding-carousel.netlify.app/with-thumbnails) | Call `api.goTo(index)` and highlight `api.currentSlideIndex`. The strip scrolls to keep the current thumbnail visible. | [Thumbnail buttons](src/routes/with-thumbnails/+page.svelte) |
-| [Progress](https://svelte-sliding-carousel.netlify.app/with-progress)     | Use `api.progress` for continuous movement or `api.pageProgress` for discrete page steps.                              | [Progress bar](src/routes/with-progress/+page.svelte)        |
-| [Counter](https://svelte-sliding-carousel.netlify.app/with-counter)       | Display `api.currentSlideIndex + 1` and `api.slideCount` with a custom separator.                                      | [Slide counter](src/routes/with-counter/+page.svelte)        |
 
 ---
 
@@ -919,14 +954,16 @@ When writing your own theme, give the dots a visible shape and distinguish the c
 | `.ssc-root[data-motion-state="dragging"]`      | Pointer moving the track.                                                                   |
 | `.ssc-root[data-motion-state="scrolling"]`     | Continuous autoplay is moving the track.                                                    |
 | `.ssc-root[data-motion-state="snapping"]`      | Track settling into position.                                                               |
-| `.ssc-root[data-slides-per-view="auto"]`       | Carousel with variable-width slides. A numeric setting appears as the corresponding number. |
+| `.ssc-root[data-slides-per-view="auto"]`       | Carousel with variable-sized slides. A numeric setting appears as the corresponding number. |
+| `.ssc-root[data-orientation="vertical"]`       | Vertical carousel. The default is `horizontal`.                                             |
 | `.ssc-root[data-dir="rtl"]`                    | Carousel with a resolved right-to-left direction. The other value is `ltr`.                 |
-| `.ssc-track`                                   | Viewport. Shares `data-transition` and `data-motion-state` with the root.                   |
+| `.ssc-track`                                   | Viewport. Shares the root’s `data-orientation`, `data-transition` and `data-motion-state`.  |
 | `.ssc-track[data-draggable="true"]`            | Track with dragging enabled and more than one snap point.                                   |
 | `.ssc-track__inner`                            | Moving list of slides.                                                                      |
 | `.ssc-slide`                                   | Individual slide.                                                                           |
 | `.ssc-slide[data-slide-id="salta"]`            | Slide with the ID `salta`.                                                                  |
 | `.ssc-slide[data-slide-index="0"]`             | First slide.                                                                                |
+| `.ssc-slide--fixed`                            | Slide sized by a numeric slides-per-view setting.                                           |
 | `.ssc-slide[data-is-current="true"]`           | Current slide. Also carries `aria-current="true"`.                                          |
 | `.ssc-slide[data-is-visible="true"]`           | Visible slide as reported by `visibleSlideIndexes`.                                         |
 | `.ssc-slide[inert]`                            | Offscreen or inactive stacked slide.                                                        |
@@ -936,11 +973,12 @@ When writing your own theme, give the dots a visible shape and distinguish the c
 | `.ssc-button-last`                             | Last button.                                                                                |
 | `.ssc-button-next[aria-disabled="true"]`       | Unavailable Next button. The same attribute applies to all navigation buttons.              |
 | `.ssc-pagination`                              | Dot list.                                                                                   |
+| `.ssc-pagination--vertical`                    | Vertical list of dots.                                                                      |
 | `.ssc-pagination--capped`                      | Dot list with some pages hidden by `maxDots`.                                               |
 | `.ssc-pagination-dot`                          | Individual dot button. The default theme draws a dot with `::before` for empty buttons.     |
 | `.ssc-pagination-dot[data-edge-depth="1"]`     | Dot next to a hidden page. The depth increases with distance from the closest hidden page.  |
 | `.ssc-pagination [data-is-current="true"]`     | Current dot. Also carries `aria-current="true"`.                                            |
-| `.ssc-icon-chevron-left`                       | Left chevron. The class follows the pattern `.ssc-icon-{name}` for all four icons.          |
+| `.ssc-icon-chevron-left`                       | Left chevron. The class follows the pattern `.ssc-icon-{name}` for all eight icons.         |
 | `.ssc-announcement`                            | Visually hidden live region for screen reader announcements.                                |
 
 > [!TIP]

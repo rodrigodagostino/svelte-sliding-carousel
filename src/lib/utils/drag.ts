@@ -1,10 +1,19 @@
 import type { DragOptions } from '../types/props.js';
 
-export function readPosition(track: HTMLElement, directionStep: number, stacked = false) {
+export function readPosition(
+	track: HTMLElement,
+	{
+		directionStep,
+		isStacked,
+		isVertical,
+	}: { directionStep: number; isStacked: boolean; isVertical: boolean }
+) {
 	const style = getComputedStyle(track);
-	if (stacked) return parseFloat(style.getPropertyValue('--ssc-stack-position')) || 0;
+	if (isStacked) return parseFloat(style.getPropertyValue('--ssc-stack-position')) || 0;
 	const { transform } = style;
-	return transform === 'none' ? 0 : -new DOMMatrixReadOnly(transform).m41 * directionStep;
+	if (transform === 'none') return 0;
+	const matrix = new DOMMatrixReadOnly(transform);
+	return -(isVertical ? matrix.m42 : matrix.m41) * directionStep;
 }
 
 const defaults: Required<DragOptions> = {
@@ -59,16 +68,16 @@ export function removeResistance(
 	return edge + (excess * maxOverdrag) / (maxOverdrag - Math.abs(excess));
 }
 
-type Sample = Pick<PointerEvent, 'clientX' | 'timeStamp'>;
+type Sample = Pick<PointerEvent, 'clientX' | 'clientY' | 'timeStamp'>;
 
-export function createVelocityTracker(start: Sample) {
+export function createVelocityTracker(start: Sample, coordinate: 'clientX' | 'clientY') {
 	const samples = [start];
 	return (event: Sample) => {
 		samples.push(event);
 		while (event.timeStamp - samples[0].timeStamp > VELOCITY_WINDOW) samples.shift();
 		const first = samples[0];
 		const elapsed = event.timeStamp - first.timeStamp;
-		return elapsed ? (first.clientX - event.clientX) / elapsed : 0;
+		return elapsed ? (first[coordinate] - event[coordinate]) / elapsed : 0;
 	};
 }
 
@@ -76,7 +85,7 @@ export function getDragIndex(
 	position: number,
 	velocity: number,
 	offsets: number[],
-	loopWidth: number,
+	loopSize: number,
 	rewindFrom?: number,
 	options = defaults,
 	origin = position
@@ -95,13 +104,13 @@ export function getDragIndex(
 	}
 
 	// Use the unresisted drag distance to qualify swipes away from either end.
-	if (!loopWidth && position <= offsets[0]) {
+	if (!loopSize && position <= offsets[0]) {
 		return rewindFrom === 0 &&
 			shouldAdvance(offsets[0] - position, offsets[1] - offsets[0], -velocity)
 			? last
 			: 0;
 	}
-	if (!loopWidth && position >= offsets[last]) {
+	if (!loopSize && position >= offsets[last]) {
 		return rewindFrom === last &&
 			shouldAdvance(position - offsets[last], offsets[last] - offsets[last - 1], velocity)
 			? 0
@@ -109,11 +118,11 @@ export function getDragIndex(
 	}
 
 	// Keep the cycle in the returned index so a drag across the seam snaps locally.
-	const cycle = loopWidth ? Math.floor((position - offsets[0]) / loopWidth) : 0;
-	const local = position - cycle * loopWidth;
+	const cycle = loopSize ? Math.floor((position - offsets[0]) / loopSize) : 0;
+	const local = position - cycle * loopSize;
 	const next = offsets.findIndex((offset) => offset > local);
 	const lower = next === -1 ? last : next - 1;
-	const upperOffset = next === -1 ? offsets[0] + loopWidth : offsets[next];
+	const upperOffset = next === -1 ? offsets[0] + loopSize : offsets[next];
 	const index = cycle * offsets.length + lower;
 	const span = upperOffset - offsets[lower];
 	// Measure from the starting side. Keep midpoint ties on the higher index by default.

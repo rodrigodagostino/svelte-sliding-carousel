@@ -8,20 +8,20 @@ vi.mock('svelte', () => ({ setContext: (_key: symbol, state: unknown) => state }
 function createState(props: CarouselRootProps = {}) {
 	const state = setCarouselRootState();
 	state.props = props;
-	state.visibleTrackWidth = 100;
+	state.visibleTrackSize = 100;
 	state.slideOffsets = [0, 100, 200, 300];
-	state.slideWidths = [100, 100, 100, 100];
+	state.slideSizes = [100, 100, 100, 100];
 	state.slideOffsets.forEach((_, index) =>
 		state.slideIndices.set(document.createElement('li'), index)
 	);
-	state.trackWidth = 400;
+	state.trackSize = 400;
 	return state;
 }
 
 describe('page offsets', () => {
 	it('limits start-aligned navigation to the remaining scroll distance', () => {
 		const state = createState({ draggable: true });
-		state.visibleTrackWidth = 250;
+		state.visibleTrackSize = 250;
 		expect(state.pageOffsets).toEqual([0, 100, 150]);
 		expect(state.slideCount).toBe(4);
 		expect(state.pageCount).toBe(3);
@@ -29,7 +29,7 @@ describe('page offsets', () => {
 		expect(state.lastNavigableIndex).toBe(2);
 		expect(state.isDraggable).toBe(true);
 
-		state.visibleTrackWidth = 400;
+		state.visibleTrackSize = 400;
 		expect(state.pageOffsets).toEqual([0]);
 		expect(state.pageCount).toBe(1);
 		expect(state.progress).toBe(0);
@@ -40,14 +40,14 @@ describe('page offsets', () => {
 
 	it('avoids an extra snap point for a one-pixel rounding difference', () => {
 		const state = createState();
-		state.visibleTrackWidth = 199;
+		state.visibleTrackSize = 199;
 		expect(state.pageOffsets).toEqual([0, 100, 200]);
 	});
 
 	it('aligns each slide using its own measured width', () => {
 		const state = createState({ align: 'center' });
-		state.visibleTrackWidth = 200;
-		state.slideWidths = [80, 120, 150, 50];
+		state.visibleTrackSize = 200;
+		state.slideSizes = [80, 120, 150, 50];
 		state.slideOffsets = [0, 80, 200, 350];
 		expect(state.pageOffsets).toEqual([-60, 40, 175, 275]);
 		state.props.align = 'end';
@@ -58,8 +58,8 @@ describe('page offsets', () => {
 describe('track progress', () => {
 	it('uses the actual alignment points and clamps overdrag at both ends', () => {
 		const state = createState({ align: 'center' });
-		state.visibleTrackWidth = 200;
-		state.slideWidths = [80, 120, 150, 50];
+		state.visibleTrackSize = 200;
+		state.slideSizes = [80, 120, 150, 50];
 		state.slideOffsets = [0, 80, 200, 350];
 		expect(state.progress).toBe(0);
 		state.motionState = 'dragging';
@@ -74,7 +74,7 @@ describe('track progress', () => {
 
 	it('wraps a full track width in either direction, including the trailing gap', () => {
 		const state = createState({ loop: true });
-		state.trackWidth = 420;
+		state.trackSize = 420;
 		state.motionState = 'dragging';
 		for (const position of [315, -105, 1155]) {
 			state.trackPosition = position;
@@ -99,7 +99,7 @@ describe('navigation', () => {
 
 	it('rewinds between the first and last reachable positions without changing the track offset', () => {
 		const state = createState({ loop: 'rewind' });
-		state.visibleTrackWidth = 200;
+		state.visibleTrackSize = 200;
 		state.goToPrev();
 		expect(state.currentSlideIndex).toBe(2);
 		expect(state.trackOffset).toBe(0);
@@ -111,10 +111,10 @@ describe('navigation', () => {
 
 	it('only loops when there is room to recycle the widest slide on both sides', () => {
 		const state = createState({ loop: true });
-		state.slideWidths = [150, 50, 100, 100];
+		state.slideSizes = [150, 50, 100, 100];
 		state.slideOffsets = [0, 150, 200, 300];
 		expect(state.isLoopEnabled).toBe(true);
-		state.visibleTrackWidth = 150;
+		state.visibleTrackSize = 150;
 		expect(state.isLoopEnabled).toBe(false);
 		expect(state.canGoToPrev).toBe(false);
 	});
@@ -123,7 +123,7 @@ describe('navigation', () => {
 		const state = createState({ loop: true });
 		state.goToPrev();
 		expect(state.currentSlideIndex).toBe(3);
-		expect(state.trackOffset).toBe(-state.trackWidth);
+		expect(state.trackOffset).toBe(-state.trackSize);
 		expect(state.targetOffset).toBe(-100);
 		expect(state.direction).toBe('backward');
 		state.goToNext();
@@ -197,7 +197,7 @@ describe('autoplay', () => {
 		const state = createState({ autoplay: true, loop: 'rewind' });
 		state.goTo(3);
 		expect(state.isPlaying).toBe(true);
-		state.visibleTrackWidth = 400;
+		state.visibleTrackSize = 400;
 		expect(state.autoplayState).toBe('stopped');
 	});
 });
@@ -222,7 +222,7 @@ describe('continuous autoplay', () => {
 
 	it('wraps both ways with uneven widths, center alignment and gaps', () => {
 		const state = createState({ autoplay: { mode: 'continuous' }, loop: true, align: 'center' });
-		state.slideWidths = [100, 80, 120, 60];
+		state.slideSizes = [100, 80, 120, 60];
 		state.slideOffsets = [0, 110, 200, 330];
 		expect(state.pageOffsets).toEqual([0, 100, 210, 310]);
 		state.advanceScroll(-95);
@@ -242,7 +242,7 @@ describe('continuous autoplay', () => {
 
 	it('stops at the actual boundary in either direction with insufficient loop space', () => {
 		const state = createState({ autoplay: { mode: 'continuous' }, loop: true });
-		state.visibleTrackWidth = 250;
+		state.visibleTrackSize = 250;
 		state.advanceScroll(149);
 		expect(state.isPlaying).toBe(true);
 		state.advanceScroll(5);

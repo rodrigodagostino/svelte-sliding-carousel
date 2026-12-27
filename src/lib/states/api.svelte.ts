@@ -33,7 +33,7 @@ export function createCarouselAPI(controller: Controller) {
 	// Check the live controller before reading derived values that belong to a destroyed root.
 	const measured = () => (current?.state.isReady ? current.state : null);
 	const enabled = () => measured()?.isDragging === false;
-	const slideWidths = $derived(Object.freeze(current?.state.slideWidths.slice() ?? []));
+	const slideSizes = $derived(Object.freeze(current?.state.slideSizes.slice() ?? []));
 	const slideOffsets = $derived(Object.freeze(current?.state.slideOffsets.slice() ?? []));
 	const pageOffsets = $derived(Object.freeze(current?.state.pageOffsets.slice() ?? []));
 
@@ -93,17 +93,17 @@ export function createCarouselAPI(controller: Controller) {
 		},
 
 		/* Track, page and slide geometry */
-		get trackWidth() {
-			return measured()?.trackWidth ?? 0;
+		get trackSize() {
+			return measured()?.trackSize ?? 0;
 		},
-		get visibleTrackWidth() {
-			return measured()?.visibleTrackWidth ?? 0;
+		get visibleTrackSize() {
+			return measured()?.visibleTrackSize ?? 0;
 		},
 		get pageOffsets() {
 			return measured() ? pageOffsets : empty;
 		},
-		get slideWidths() {
-			return measured() ? slideWidths : empty;
+		get slideSizes() {
+			return measured() ? slideSizes : empty;
 		},
 		get slideOffsets() {
 			return measured() ? slideOffsets : empty;

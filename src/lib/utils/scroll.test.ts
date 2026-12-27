@@ -5,7 +5,7 @@ const track = {
 	committedIndex: 0,
 	pageOffsets: [-20, 80, 240],
 	isLoopEnabled: true,
-	trackWidth: 340,
+	trackSize: 340,
 };
 
 it('measures fractional progress across the seam in either direction', () => {

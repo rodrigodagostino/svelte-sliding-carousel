@@ -4,7 +4,7 @@
 Renders a decorative SVG icon used by the carousel navigation buttons. The icon is hidden from screen readers.
 
 ### Props
-- `name`: name of the icon to display (`chevron-left`, `chevron-right`, `chevrons-left` or `chevrons-right`).
+- `name`: name of the icon to display (`chevron` or `chevrons` followed by `-left`, `-right`, `-up` or `-down`).
 
 ### Usage
 ```svelte
@@ -43,5 +43,15 @@ Renders a decorative SVG icon used by the carousel navigation buttons. The icon 
 	{:else if name === 'chevrons-right'}
 		<path d="m6 17 5-5-5-5" />
 		<path d="m13 17 5-5-5-5" />
+	{:else if name === 'chevron-up'}
+		<path d="m18 15-6-6-6 6" />
+	{:else if name === 'chevron-down'}
+		<path d="m6 9 6 6 6-6" />
+	{:else if name === 'chevrons-up'}
+		<path d="m17 11-5-5-5 5" />
+		<path d="m17 18-5-5-5 5" />
+	{:else if name === 'chevrons-down'}
+		<path d="m7 6 5 5 5-5" />
+		<path d="m7 13 5 5 5-5" />
 	{/if}
 </svg>

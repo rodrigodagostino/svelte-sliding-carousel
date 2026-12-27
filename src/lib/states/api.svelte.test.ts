@@ -121,27 +121,27 @@ it('wraps direct indices only in an effective continuous loop', async () => {
 	expect(rewind.api.currentSlideIndex).toBe(4);
 });
 
-it('includes the trailing gap in the full track width', async () => {
+it('includes the trailing gap in the full track size', async () => {
 	const { api, ready } = render({ slidesPerView: 'auto', gap: 20 });
 	await ready();
-	expect(api.visibleTrackWidth).toBe(300);
-	expect(api.slideWidths).toEqual([120, 120, 120, 120, 120]);
-	expect(api.trackWidth).toBe(700);
+	expect(api.visibleTrackSize).toBe(300);
+	expect(api.slideSizes).toEqual([120, 120, 120, 120, 120]);
+	expect(api.trackSize).toBe(700);
 });
 
 it('exposes frozen, ordered measurements and async visibility through replacement and resize', async () => {
 	const { api, ready, fixture, target } = render({ slidesPerView: 'auto', dir: 'rtl' });
 	await ready();
 	expect(api.isRTL).toBe(true);
-	expect(api.visibleTrackWidth).toBe(300);
-	expect(api.trackWidth).toBe(600);
-	expect(api.slideWidths).toEqual([120, 120, 120, 120, 120]);
+	expect(api.visibleTrackSize).toBe(300);
+	expect(api.trackSize).toBe(600);
+	expect(api.slideSizes).toEqual([120, 120, 120, 120, 120]);
 	expect(api.slideOffsets).toEqual([0, 120, 240, 360, 480]);
 	expect(api.pageOffsets).toEqual([0, 120, 240, 300]);
 	await expect.poll(() => api.visibleSlideIndexes).toEqual([0, 1, 2]);
 	for (const list of [
 		api.slides,
-		api.slideWidths,
+		api.slideSizes,
 		api.slideOffsets,
 		api.pageOffsets,
 		api.visibleSlideIndexes,
@@ -151,7 +151,7 @@ it('exposes frozen, ordered measurements and async visibility through replacemen
 	const original = api.slides;
 	flushSync(() => fixture.replace(['e', 'b', 'f', 'a', 'c']));
 	expect(api.isReady).toBe(false);
-	expect(api.slideWidths).toEqual([]);
+	expect(api.slideSizes).toEqual([]);
 	await ready();
 	expect(api.slides.map((s) => s.id)).toEqual(['e', 'b', 'f', 'a', 'c']);
 	expect(api.currentSlide).toBe(original[4]);
@@ -161,7 +161,7 @@ it('exposes frozen, ordered measurements and async visibility through replacemen
 	target.style.display = '';
 	await ready();
 	await expect.poll(() => api.visibleSlideIndexes).toEqual([0, 1]);
-	expect(api.visibleTrackWidth).toBe(240);
+	expect(api.visibleTrackSize).toBe(240);
 	flushSync(() => fixture.replace([]));
 	expect(api.pageCount).toBe(0);
 	expect(api.currentPage).toBe(0);
@@ -370,6 +370,7 @@ it.each(['slide', 'fade', 'coverflow', 'cards'] as const)(
 		const track = target.querySelector<HTMLElement>('.ssc-track')!;
 		expect({ ...track.dataset }).toEqual({
 			transition: type,
+			orientation: 'horizontal',
 			motionState: 'snapping',
 			draggable: 'true',
 		});
@@ -426,4 +427,66 @@ it('crossfades only the endpoints of a jump and settles the latest request once'
 	expect(onsnap).toHaveBeenCalledTimes(1);
 	expect(api.visibleSlideIndexes).toEqual([2]);
 	expect(api.progress).toBe(0.5);
+});
+
+it('measures variable heights from the top in RTL and updates after resizing', async () => {
+	const { api, target, ready } = render({
+		orientation: 'vertical',
+		dir: 'rtl',
+		slidesPerView: 'auto',
+		gap: 10,
+	});
+	const track = target.querySelector<HTMLElement>('.ssc-track')!;
+	track.style.height = '240px';
+	const heights = [80, 110, 90, 150, 70];
+	api.slides.forEach((slide, index) => (slide.style.height = heights[index] + 'px'));
+	await ready();
+	expect(api.visibleTrackSize).toBe(240);
+	expect(api.trackSize).toBe(550);
+	expect(api.slideSizes).toEqual(heights);
+	expect(Object.isFrozen(api.slideSizes)).toBe(true);
+	expect(api.slideOffsets).toEqual([0, 90, 210, 310, 470]);
+	expect(api.pageOffsets).toEqual([0, 90, 210, 300]);
+	api.goToLast();
+	await expect.poll(() => api.progress).toBe(1);
+	track.style.height = '330px';
+	await expect.poll(() => api.visibleTrackSize).toBe(330);
+	expect(api.pageOffsets).toEqual([0, 90, 210]);
+	expect(api.currentSlideIndex).toBe(2);
+});
+
+it('keeps nested tracks independent across orientations and slide sizing modes', async () => {
+	const outer = render({ orientation: 'vertical', slidesPerView: 2, gap: 10 });
+	const inner = render({ slidesPerView: 'auto' });
+	outer.target.querySelector<HTMLElement>('.ssc-track')!.style.height = '250px';
+	outer.api.slides[0].append(inner.target);
+	await Promise.all([outer.ready(), inner.ready()]);
+	expect(outer.api.slideSizes).toEqual([120, 120, 120, 120, 120]);
+	expect(outer.api.pageOffsets).toEqual([0, 130, 260, 390]);
+	expect(inner.api.slideSizes).toEqual([120, 120, 120, 120, 120]);
+	expect(inner.api.pageOffsets).toEqual([0, 120, 240, 300]);
+});
+
+it('tracks vertical snap progress and reveals focused controls below the viewport', async () => {
+	const { api, target, ready } = render({ orientation: 'vertical', slidesPerView: 'auto' });
+	const track = target.querySelector<HTMLElement>('.ssc-track')!;
+	track.style.height = '150px';
+	for (const slide of api.slides) slide.style.height = '100px';
+	const button = document.createElement('button');
+	button.style.display = 'block';
+	button.style.marginTop = '70px';
+	api.slides[1].append(button);
+	await ready();
+	await expect.poll(() => api.visibleSlideIndexes).toEqual([0, 1]);
+	button.focus();
+	await expect.poll(() => api.currentSlideIndex).toBe(1);
+	await expect.poll(() => api.motionState).toBe('idle');
+	api.goToLast({ duration: 10000, easing: 'linear' });
+	flushSync();
+	const [transition] = track.querySelector('.ssc-track__inner')!.getAnimations();
+	transition.pause();
+	transition.currentTime = 5000;
+	await expect.poll(() => api.progress).toBeCloseTo(225 / 350);
+	transition.finish();
+	await expect.poll(() => api.progress).toBe(1);
 });

@@ -9,7 +9,7 @@ Serves as a button that moves the track to the last navigable position within `<
 - `aria-labelledby`: IDs of elements providing the name. Takes precedence over `aria-label`.
 - `aria-description`: supplementary plain-text description.
 - `aria-describedby`: IDs of elements providing the description. Takes precedence over `aria-description`.
-- `children`: content that replaces the default icon. For custom icon-only buttons, provide `aria-label` or `aria-labelledby`. Default: a double chevron that follows the reading direction.
+- `children`: content that replaces the default icon. For custom icon-only buttons, provide `aria-label` or `aria-labelledby`. Default: a double chevron that follows the carousel orientation and reading direction.
 
 ### Events
 - `onclick`: the button is activated. Call `event.preventDefault()` to cancel navigation.
@@ -57,7 +57,7 @@ Serves as a button that moves the track to the last navigable position within `<
 	{#if children}
 		{@render children()}
 	{:else}
-		<CarouselIcon name={rootState.isRTL ? 'chevrons-left' : 'chevrons-right'} />
+		<CarouselIcon name={`chevrons-${rootState.nextArrow}`} />
 	{/if}
 </button>
 

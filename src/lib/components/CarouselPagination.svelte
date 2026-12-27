@@ -1,7 +1,7 @@
 <!--
 @component
 ## <Carousel.Pagination>
-Shows a dot for each navigable page within `<Carousel.Root>`. Select a page with a pointer, the left and right arrow keys, Home or End.
+Shows a dot for each navigable page within `<Carousel.Root>`. Select a page with a pointer, the arrow keys along the carousel axis, Home or End.
 
 ### Props
 - `ref`: reference to the pagination list (HTMLUListElement). `[$bindable]` Default: `null`.
@@ -45,6 +45,7 @@ Shows a dot for each navigable page within `<Carousel.Root>`. Select a page with
 
 	const rootState = getCarouselRootState();
 
+	const isVertical = $derived(rootState.isVertical);
 	const classes = $derived(['ssc-pagination', restProps.class]);
 	const pageCount = $derived(rootState.pageCount);
 	const { start, end } = $derived(
@@ -79,8 +80,10 @@ Shows a dot for each navigable page within `<Carousel.Root>`. Select a page with
 		if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
 
 		const { currentSlideIndex, lastNavigableIndex, isRTL } = rootState;
-		if (e.key === (isRTL ? 'ArrowRight' : 'ArrowLeft')) rootState.goToPrev();
-		else if (e.key === (isRTL ? 'ArrowLeft' : 'ArrowRight')) rootState.goToNext();
+		if (e.key === (isVertical ? 'ArrowUp' : isRTL ? 'ArrowRight' : 'ArrowLeft'))
+			rootState.goToPrev();
+		else if (e.key === (isVertical ? 'ArrowDown' : isRTL ? 'ArrowLeft' : 'ArrowRight'))
+			rootState.goToNext();
 		else if (e.key === 'Home') rootState.goTo(0);
 		else if (e.key === 'End') rootState.goTo(lastNavigableIndex);
 		else return;
@@ -129,6 +132,8 @@ Shows a dot for each navigable page within `<Carousel.Root>`. Select a page with
 	bind:this={ref}
 	class={classes}
 	class:ssc-pagination--capped={isCapped}
+	class:ssc-pagination--vertical={isVertical}
+	aria-orientation={isVertical && items.length > 2 ? 'vertical' : undefined}
 	role={items.length > 2 ? 'toolbar' : 'group'}
 	tabindex="-1"
 	{...getAccessibleTextAttributes(restProps, 'Choose a slide')}
@@ -139,7 +144,8 @@ Shows a dot for each navigable page within `<Carousel.Root>`. Select a page with
 		{@const page = { id, index, isCurrent, pageCount, slideCount: rootState.slideCount }}
 		<li
 			use:registerPage={() => page}
-			style:grid-column={isCapped ? offset + 1 : undefined}
+			style:grid-column={isCapped ? (isVertical ? 1 : offset + 1) : undefined}
+			style:grid-row={isCapped ? (isVertical ? offset + 1 : 1) : undefined}
 			role="presentation"
 			animate:flip={{ duration: dotDuration() }}
 		>
@@ -160,15 +166,18 @@ Shows a dot for each navigable page within `<Carousel.Root>`. Select a page with
 		margin-inline-start: 0;
 	}
 
-	/* Share slots with outgoing dots so interrupted transitions never widen the row. */
+	.ssc-pagination--vertical {
+		flex-direction: column;
+	}
+
+	/* Share slots with outgoing dots so interrupted transitions never expand the list. */
 	.ssc-pagination--capped {
 		display: grid;
 		grid-auto-columns: max-content;
+		grid-auto-rows: max-content;
 	}
 
 	.ssc-pagination--capped > li {
-		grid-row: 1;
-
 		&:has(> :global(button[inert])) {
 			pointer-events: none;
 		}

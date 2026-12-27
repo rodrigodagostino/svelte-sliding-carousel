@@ -43,6 +43,7 @@
 		{ text: 'With counter', path: '/with-counter' },
 		{ text: 'With thumbnails', path: '/with-thumbnails' },
 		{ text: 'Transitions', path: '/transitions' },
+		{ text: 'Vertical', path: '/vertical' },
 		{ text: 'Draggable', path: '/draggable' },
 		{ text: 'Wheel gestures', path: '/wheel-gestures' },
 		{ text: 'Programmatic controls', path: '/programmatic-controls' },
@@ -57,13 +58,14 @@
 					? 'text'
 					: key === 'draggable' || key === 'wheel' || key === 'autoplay' || key === 'transition'
 						? 'textarea'
-						: key === 'loop' || key === 'align' || key === 'dir'
+						: key === 'loop' || key === 'align' || key === 'dir' || key === 'orientation'
 							? 'select'
 							: 'checkbox',
 			id: toKebabCase(key),
 			...(key === 'loop' ? { options: [false, true, 'rewind'] } : {}),
 			...(key === 'align' ? { options: ['start', 'center', 'end'] } : {}),
-			...(key === 'dir' ? { options: ['rtl', 'ltr'] } : {}),
+			...(key === 'orientation' ? { options: ['horizontal', 'vertical'] } : {}),
+			...(key === 'dir' ? { options: ['auto', 'ltr', 'rtl'] } : {}),
 			value,
 		}))
 	);

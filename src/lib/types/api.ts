@@ -32,17 +32,17 @@ export interface CarouselAPI {
 	readonly isDragging: boolean;
 
 	/* Track and slide geometry */
-	/** Width of one full sequence of slides in CSS pixels, including the trailing gap. */
-	readonly trackWidth: number;
-	/** Width of the visible track in CSS pixels. */
-	readonly visibleTrackWidth: number;
-	/** Width of each slide in CSS pixels, in slide index order. */
-	readonly slideWidths: readonly number[];
-	/** Inline-start offset in CSS pixels. Stacked slides are spaced one logical viewport apart. */
+	/** Size of one full sequence along the carousel axis in CSS pixels, including the trailing gap. */
+	readonly trackSize: number;
+	/** Visible width or height of the track in CSS pixels. */
+	readonly visibleTrackSize: number;
+	/** Slide widths or heights in CSS pixels, in slide index order. */
+	readonly slideSizes: readonly number[];
+	/** Offset from the top or inline start in CSS pixels. Stacked slides are spaced one logical viewport apart. */
 	readonly slideOffsets: readonly number[];
 	/** Indices of slides at least 1% visible, or just the current index for fade and cards. Updates asynchronously. */
 	readonly visibleSlideIndexes: readonly number[];
-	/** Whether the track has a positive width and measurements for the current slides. */
+	/** Whether the track has a positive size and measurements for the current slides. */
 	readonly isReady: boolean;
 
 	/* Current and previous slides */

@@ -46,7 +46,7 @@ export interface CarouselRootEvents {
 	onmounted: MountedEvent;
 	/** Fired when a pointer presses the draggable track, before the drag threshold. */
 	ondragstart: DragStartEvent;
-	/** Fired when the pointer moves the track after reaching the horizontal drag threshold (fires once per animation frame). */
+	/** Fired when the pointer moves the track after reaching the drag threshold (fires once per animation frame). */
 	ondrag: DragEvent;
 	/** Fired when the pointer releases the track or the interaction is canceled. */
 	onrelease: ReleaseEvent;
