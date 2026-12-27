@@ -1,8 +1,8 @@
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, expect, it, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
-import type { Carousel } from '$lib/index.js';
-import Fixture from '$lib/fixtures/Carousel.svelte';
+import type { Carousel } from '#lib/index.js';
+import Fixture from '#lib/fixtures/Carousel.svelte';
 
 const cleanup: (() => void)[] = [];
 afterEach(() => {

@@ -1,8 +1,8 @@
 <script>
-	import { Carousel } from '$lib/index.js';
+	import { Carousel } from '#lib/index.js';
 	import { defaultSlides } from '../fixtures.js';
 	import { getLayoutState } from '../states.svelte.js';
-	import '$lib/styles.css';
+	import '#lib/styles.css';
 
 	const layoutState = getLayoutState();
 

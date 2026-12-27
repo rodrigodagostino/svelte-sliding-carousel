@@ -1,13 +1,13 @@
-export { default as Root } from '$lib/components/Carousel.svelte';
-export { default as Track } from '$lib/components/CarouselTrack.svelte';
-export { default as Slide } from '$lib/components/CarouselSlide.svelte';
-export { default as ButtonFirst } from '$lib/components/CarouselButtonFirst.svelte';
-export { default as ButtonPrev } from '$lib/components/CarouselButtonPrev.svelte';
-export { default as ButtonNext } from '$lib/components/CarouselButtonNext.svelte';
-export { default as ButtonLast } from '$lib/components/CarouselButtonLast.svelte';
-export { default as Pagination } from '$lib/components/CarouselPagination.svelte';
-export { default as PaginationDot } from '$lib/components/CarouselPaginationDot.svelte';
-export { default as Icon } from '$lib/components/CarouselIcon.svelte';
+export { default as Root } from '#lib/components/Carousel.svelte';
+export { default as Track } from '#lib/components/CarouselTrack.svelte';
+export { default as Slide } from '#lib/components/CarouselSlide.svelte';
+export { default as ButtonFirst } from '#lib/components/CarouselButtonFirst.svelte';
+export { default as ButtonPrev } from '#lib/components/CarouselButtonPrev.svelte';
+export { default as ButtonNext } from '#lib/components/CarouselButtonNext.svelte';
+export { default as ButtonLast } from '#lib/components/CarouselButtonLast.svelte';
+export { default as Pagination } from '#lib/components/CarouselPagination.svelte';
+export { default as PaginationDot } from '#lib/components/CarouselPaginationDot.svelte';
+export { default as Icon } from '#lib/components/CarouselIcon.svelte';
 
 export type {
 	CarouselAPI as API,
@@ -24,4 +24,4 @@ export type {
 	AutoplayOptions,
 	DragOptions,
 	WheelOptions,
-} from '$lib/types/index.js';
+} from '#lib/types/index.js';

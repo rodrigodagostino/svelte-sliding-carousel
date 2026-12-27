@@ -1,6 +1,6 @@
 import { getContext, setContext } from 'svelte';
 import { SvelteMap } from 'svelte/reactivity';
-import type { CarouselPaginationDotContext } from '$lib/types/props.js';
+import type { CarouselPaginationDotContext } from '#lib/types/props.js';
 
 export interface CarouselPaginationState {
 	getPage(button: HTMLButtonElement | null): CarouselPaginationDotContext | undefined;
@@ -20,7 +20,9 @@ export function createPaginationPages() {
 
 	function registerPage(item: HTMLLIElement, getPage: () => CarouselPaginationDotContext) {
 		pages.set(item, getPage);
-		return { destroy: () => pages.delete(item) };
+		return () => {
+			pages.delete(item);
+		};
 	}
 
 	function getPage(button: HTMLButtonElement | null) {

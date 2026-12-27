@@ -26,15 +26,15 @@ Shows a dot for each navigable page within `<Carousel.Root>`. Select a page with
 		createPaginationPages,
 		getCarouselRootState,
 		setCarouselPaginationState,
-	} from '$lib/states/index.js';
-	import type { CarouselPaginationProps } from '$lib/types/props.js';
+	} from '#lib/states/index.js';
+	import type { CarouselPaginationProps } from '#lib/types/props.js';
 	import {
 		getAccessibleTextAttributes,
 		dispatch,
 		getClickDeviceType,
 		getDotEdgeDepth,
 		getDotRange,
-	} from '$lib/utils/index.js';
+	} from '#lib/utils/index.js';
 
 	let {
 		ref = $bindable(null),
@@ -46,12 +46,16 @@ Shows a dot for each navigable page within `<Carousel.Root>`. Select a page with
 	const rootState = getCarouselRootState();
 
 	const isVertical = $derived(rootState.isVertical);
-	const classes = $derived(['ssc-pagination', restProps.class]);
 	const pageCount = $derived(rootState.pageCount);
 	const { start, end } = $derived(
 		getDotRange(pageCount, rootState.currentSlideIndex, maxDots, rootState.direction)
 	);
 	const isCapped = $derived(end - start < pageCount);
+	const classes = $derived([
+		'ssc-pagination',
+		{ 'ssc-pagination--capped': isCapped, 'ssc-pagination--vertical': isVertical },
+		restProps.class,
+	]);
 	const items = $derived(rootState.slides.slice(start, end));
 	const { registerPage, getPage } = createPaginationPages();
 	let focusedId = $state<string | null>(null);
@@ -131,19 +135,17 @@ Shows a dot for each navigable page within `<Carousel.Root>`. Select a page with
 <ul
 	bind:this={ref}
 	class={classes}
-	class:ssc-pagination--capped={isCapped}
-	class:ssc-pagination--vertical={isVertical}
 	aria-orientation={isVertical && items.length > 2 ? 'vertical' : undefined}
 	role={items.length > 2 ? 'toolbar' : 'group'}
 	tabindex="-1"
 	{...getAccessibleTextAttributes(restProps, 'Choose a slide')}
 >
 	{#each items as { id }, offset (id)}
-		{@const index = start + offset}
-		{@const isCurrent = index === rootState.currentSlideIndex}
-		{@const page = { id, index, isCurrent, pageCount, slideCount: rootState.slideCount }}
+		{const index = $derived(start + offset)}
+		{const isCurrent = $derived(index === rootState.currentSlideIndex)}
+		{const page = $derived({ id, index, isCurrent, pageCount, slideCount: rootState.slideCount })}
 		<li
-			use:registerPage={() => page}
+			{@attach (item) => registerPage(item, () => page)}
 			style:grid-column={isCapped ? (isVertical ? 1 : offset + 1) : undefined}
 			style:grid-row={isCapped ? (isVertical ? offset + 1 : 1) : undefined}
 			role="presentation"

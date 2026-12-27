@@ -80,14 +80,14 @@ Serves as the primary container. Coordinates the track, slides, navigation butto
 
 <script lang="ts">
 	import { onDestroy, onMount, untrack } from 'svelte';
-	import { setCarouselRootState } from '$lib/states/carousel.svelte.js';
-	import { createCarouselAPI } from '$lib/states/api.svelte.js';
+	import { setCarouselRootState } from '#lib/states/carousel.svelte.js';
+	import { createCarouselAPI } from '#lib/states/api.svelte.js';
 	import type {
 		CarouselRootProps,
 		ChangeEvent,
 		SnapEvent,
 		NavigationOptions,
-	} from '$lib/types/index.js';
+	} from '#lib/types/index.js';
 	import {
 		getAccessibleTextAttributes,
 		announce,
@@ -106,7 +106,7 @@ Serves as the primary container. Coordinates the track, slides, navigation butto
 		resolveWheelOptions,
 		startAutoScroll,
 		startPointerSession,
-	} from '$lib/utils/index.js';
+	} from '#lib/utils/index.js';
 
 	let {
 		ref = $bindable(null),

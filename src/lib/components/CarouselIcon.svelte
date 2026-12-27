@@ -13,7 +13,7 @@ Renders a decorative SVG icon used by the carousel navigation buttons. The icon 
 -->
 
 <script lang="ts">
-	import type { CarouselIconProps as IconProps } from '$lib/types/props.js';
+	import type { CarouselIconProps as IconProps } from '#lib/types/props.js';
 
 	let { name }: IconProps = $props();
 </script>

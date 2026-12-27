@@ -2,9 +2,9 @@ import { mount, unmount } from 'svelte';
 import { expect, it, onTestFinished, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { userEvent } from 'vitest/browser';
-import Pagination from '$lib/fixtures/Pagination.svelte';
-import { Carousel } from '$lib/index.js';
-import PaginationContext from '$lib/fixtures/PaginationContext.svelte';
+import Pagination from '#lib/fixtures/Pagination.svelte';
+import { Carousel } from '#lib/index.js';
+import PaginationContext from '#lib/fixtures/PaginationContext.svelte';
 import { createPaginationPages, type CarouselPaginationState } from './pagination.svelte.js';
 
 function createState(tabStopId: string): CarouselPaginationState {
@@ -38,9 +38,9 @@ it('tracks a page by its list item until the item is destroyed', () => {
 
 	expect(getPage(null)).toBeUndefined();
 	expect(getPage(button)).toBeUndefined();
-	const registration = registerPage(item, () => page);
+	const unregisterPage = registerPage(item, () => page);
 	expect(getPage(button)).toBe(page);
-	registration.destroy();
+	unregisterPage();
 	expect(getPage(button)).toBeUndefined();
 });
 

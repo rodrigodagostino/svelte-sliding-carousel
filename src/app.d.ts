@@ -1,4 +1,4 @@
-import type { CarouselRootProps } from '$lib/types/index.js';
+import type { CarouselRootProps } from '#lib/types/index.js';
 
 // See https://svelte.dev/docs/kit/types#app.d.ts
 // for information about these interfaces

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Carousel } from '$lib/index.js';
+	import { Carousel } from '#lib/index.js';
 
 	let { options }: { options: Carousel.RootProps } = $props();
 	let api = $state.raw<Carousel.API | null>(null);

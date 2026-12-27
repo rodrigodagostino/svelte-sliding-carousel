@@ -1,10 +1,10 @@
 <script lang="ts">
-	import { Carousel } from '$lib/index.js';
-	import AutoplayButton from '$lib/fixtures/AutoplayButton.svelte';
-	import { getCarouselRootState } from '$lib/states/carousel.svelte.js';
+	import { Carousel } from '#lib/index.js';
+	import AutoplayButton from '#lib/fixtures/AutoplayButton.svelte';
+	import { getCarouselRootState } from '#lib/states/carousel.svelte.js';
 	import { defaultAutoplay, defaultSlides } from '../fixtures.js';
 	import { getLayoutState } from '../states.svelte.js';
-	import '$lib/styles.css';
+	import '#lib/styles.css';
 	import '../playground.css';
 
 	const layout = getLayoutState();
@@ -38,8 +38,8 @@
 </svelte:head>
 
 {#snippet autoplayStatus()}
-	{@const carousel = getCarouselRootState()}
-	{@const autoplayOptions = carousel.props.autoplay}
+	{const carousel = $derived(getCarouselRootState())}
+	{const autoplayOptions = $derived(carousel.props.autoplay)}
 	<p aria-live="polite">
 		{#if !autoplayOptions}
 			Autoplay is off.

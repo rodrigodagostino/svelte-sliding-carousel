@@ -1,9 +1,9 @@
 <script lang="ts">
-	import { Carousel } from '$lib/index.js';
-	import { resolveDragOptions } from '$lib/utils/index.js';
+	import { Carousel } from '#lib/index.js';
+	import { resolveDragOptions } from '#lib/utils/index.js';
 	import { defaultSlides } from '../fixtures.js';
 	import { getLayoutState } from '../states.svelte.js';
-	import '$lib/styles.css';
+	import '#lib/styles.css';
 	import '../playground.css';
 
 	const layout = getLayoutState();
@@ -121,7 +121,9 @@
 				</select>
 			</label>
 			{#each sliders as { key, label, max, step, unit } (key)}
-				{@const display = `${unit === '%' ? Math.round(options[key] * 100) : options[key]}${unit}`}
+				{const display = $derived(
+					`${unit === '%' ? Math.round(options[key] * 100) : options[key]}${unit}`
+				)}
 				<label>
 					{label}
 					<b>{display}</b>

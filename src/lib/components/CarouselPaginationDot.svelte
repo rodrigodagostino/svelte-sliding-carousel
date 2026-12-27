@@ -23,9 +23,9 @@ Renders a page button inside the `dot` snippet of `<Carousel.Pagination>`. Pagin
 
 <script lang="ts">
 	import { scale } from 'svelte/transition';
-	import { getCarouselPaginationState } from '$lib/states/pagination.svelte.js';
-	import type { CarouselPaginationDotProps } from '$lib/types/props.js';
-	import { getAccessibleTextAttributes } from '$lib/utils/index.js';
+	import { getCarouselPaginationState } from '#lib/states/pagination.svelte.js';
+	import type { CarouselPaginationDotProps } from '#lib/types/props.js';
+	import { getAccessibleTextAttributes } from '#lib/utils/index.js';
 
 	let {
 		ref = $bindable(null),

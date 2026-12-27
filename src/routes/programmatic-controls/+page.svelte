@@ -1,9 +1,9 @@
 <script lang="ts">
-	import { Carousel } from '$lib/index.js';
-	import AutoplayButton from '$lib/fixtures/AutoplayButton.svelte';
+	import { Carousel } from '#lib/index.js';
+	import AutoplayButton from '#lib/fixtures/AutoplayButton.svelte';
 	import { defaultSlides as slides } from '../fixtures.js';
 	import { getLayoutState } from '../states.svelte.js';
-	import '$lib/styles.css';
+	import '#lib/styles.css';
 
 	const layout = getLayoutState();
 	let api = $state.raw<Carousel.API | null>(null);
@@ -37,8 +37,10 @@
 			type="button"
 			class="button"
 			disabled={!api?.canGoToPrev}
-			onclick={() => api?.goToPrev()}>Previous</button
+			onclick={() => api?.goToPrev()}
 		>
+			Previous
+		</button>
 		<label>
 			Position
 			<select
@@ -57,8 +59,10 @@
 			type="button"
 			class="button"
 			disabled={!api?.canGoToNext}
-			onclick={() => api?.goToNext()}>Next</button
+			onclick={() => api?.goToNext()}
 		>
+			Next
+		</button>
 	</div>
 	<p>Visible slides: {api?.visibleSlideIndexes.map((index) => index + 1).join(', ') || '—'}</p>
 </section>

@@ -1,7 +1,7 @@
 import { SvelteMap } from 'svelte/reactivity';
 import { getContext, setContext } from 'svelte';
 import { getScrollOffset, getScrollPosition } from '../utils/scroll.js';
-import type { CarouselAPI, CarouselRootProps as RootProps } from '$lib/types/index.js';
+import type { CarouselAPI, CarouselRootProps as RootProps } from '#lib/types/index.js';
 
 class CarouselRootState {
 	/* Configuration and slide registration */

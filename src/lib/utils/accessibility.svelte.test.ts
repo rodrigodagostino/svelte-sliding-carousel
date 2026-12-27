@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
-import AccessibleText from '$lib/fixtures/AccessibleText.svelte';
+import AccessibleText from '#lib/fixtures/AccessibleText.svelte';
 import { announce } from './accessibility.js';
 
 it('announces the one-based slide position and total for either input device', () => {

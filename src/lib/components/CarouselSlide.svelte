@@ -24,14 +24,14 @@ Serves as an individual slide within `<Carousel.Track>`.
 -->
 
 <script lang="ts">
-	import { getCarouselRootState } from '$lib/states/carousel.svelte.js';
+	import { getCarouselRootState } from '#lib/states/carousel.svelte.js';
 	import {
 		getAccessibleTextAttributes,
 		getCardStyles,
 		getCoverflowTransform,
 		getStackPosition,
-	} from '$lib/utils/index.js';
-	import type { CarouselSlideProps } from '$lib/types/props.js';
+	} from '#lib/utils/index.js';
+	import type { CarouselSlideProps } from '#lib/types/props.js';
 
 	let {
 		ref = $bindable(null),
@@ -54,7 +54,11 @@ Serves as an individual slide within `<Carousel.Track>`.
 		};
 	});
 
-	const classes = $derived(['ssc-slide', restProps.class]);
+	const classes = $derived([
+		'ssc-slide',
+		{ 'ssc-slide--fixed': rootState.isStacked || rootState.props.slidesPerView !== 'auto' },
+		restProps.class,
+	]);
 	const isCurrent = $derived(rootState.currentSlideIndex === index);
 	const isVisible = $derived(rootState.visibleSlideIndexes.includes(index));
 
@@ -120,7 +124,6 @@ Serves as an individual slide within `<Carousel.Track>`.
 	bind:this={ref}
 	{id}
 	class={classes}
-	class:ssc-slide--fixed={rootState.isStacked || rootState.props.slidesPerView !== 'auto'}
 	style:translate={styleTranslate}
 	style:transform={styleTransform}
 	style:opacity={styleOpacity}

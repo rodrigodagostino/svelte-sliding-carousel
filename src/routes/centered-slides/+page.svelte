@@ -1,9 +1,9 @@
 <script lang="ts">
-	import { Carousel } from '$lib/index.js';
+	import { Carousel } from '#lib/index.js';
 	import { defaultSlides } from '../fixtures.js';
 	import { getLayoutState } from '../states.svelte.js';
 	import type { PageProps } from './$types.js';
-	import '$lib/styles.css';
+	import '#lib/styles.css';
 	import '../playground.css';
 
 	let { data }: PageProps = $props();

@@ -1,9 +1,9 @@
 <script lang="ts">
-	import { Carousel } from '$lib/index.js';
-	import { resolveWheelOptions } from '$lib/utils/index.js';
+	import { Carousel } from '#lib/index.js';
+	import { resolveWheelOptions } from '#lib/utils/index.js';
 	import { defaultSlides } from '../fixtures.js';
 	import { getLayoutState } from '../states.svelte.js';
-	import '$lib/styles.css';
+	import '#lib/styles.css';
 	import '../playground.css';
 
 	const layout = getLayoutState();

@@ -1,7 +1,7 @@
 import { expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
-import type { Carousel } from '$lib/index.js';
-import Fixture from '$lib/fixtures/Carousel.svelte';
+import type { Carousel } from '#lib/index.js';
+import Fixture from '#lib/fixtures/Carousel.svelte';
 
 async function setup(options: Carousel.RootProps = {}) {
 	const screen = await render(Fixture, { options: { transition: { duration: 0 }, ...options } });

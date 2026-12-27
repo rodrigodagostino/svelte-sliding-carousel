@@ -1,6 +1,6 @@
 <script lang="ts">
-	import { Carousel } from '$lib/index.js';
-	import '$lib/styles.css';
+	import { Carousel } from '#lib/index.js';
+	import '#lib/styles.css';
 
 	let {
 		onclick,

@@ -1,9 +1,9 @@
 <script lang="ts">
-	import { Carousel } from '$lib/index.js';
-	import AutoplayButton from '$lib/fixtures/AutoplayButton.svelte';
+	import { Carousel } from '#lib/index.js';
+	import AutoplayButton from '#lib/fixtures/AutoplayButton.svelte';
 	import { defaultSlides } from '../fixtures.js';
 	import { getLayoutState } from '../states.svelte.js';
-	import '$lib/styles.css';
+	import '#lib/styles.css';
 	import '../playground.css';
 
 	const layout = getLayoutState();

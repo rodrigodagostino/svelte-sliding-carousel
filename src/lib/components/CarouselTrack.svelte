@@ -20,9 +20,9 @@ Serves as the viewport inside `<Carousel.Root>`. Measures the slides and moves t
 -->
 
 <script lang="ts">
-	import { getCarouselRootState } from '$lib/states/carousel.svelte.js';
-	import type { CarouselTrackProps } from '$lib/types/props.js';
-	import { readPosition } from '$lib/utils/index.js';
+	import { getCarouselRootState } from '#lib/states/carousel.svelte.js';
+	import type { CarouselTrackProps } from '#lib/types/props.js';
+	import { readPosition } from '#lib/utils/index.js';
 
 	let {
 		ref = $bindable(null),

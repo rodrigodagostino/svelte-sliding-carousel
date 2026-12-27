@@ -1,6 +1,6 @@
 <script lang="ts">
-	import { Carousel } from '$lib/index.js';
-	import type { AccessibleTextProps } from '$lib/types/props.js';
+	import { Carousel } from '#lib/index.js';
+	import type { AccessibleTextProps } from '#lib/types/props.js';
 
 	let { text, details }: { text: AccessibleTextProps; details?: string } = $props();
 </script>

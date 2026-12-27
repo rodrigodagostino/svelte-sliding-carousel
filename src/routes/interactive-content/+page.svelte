@@ -1,8 +1,8 @@
 <script lang="ts">
-	import { Carousel } from '$lib/index.js';
+	import { Carousel } from '#lib/index.js';
 	import { defaultSlides } from '../fixtures.js';
 	import { getLayoutState } from '../states.svelte.js';
-	import '$lib/styles.css';
+	import '#lib/styles.css';
 
 	const layoutState = getLayoutState();
 	const defaults = { caption: '', brightness: 100, monochrome: false };
@@ -16,7 +16,7 @@
 <Carousel.Root {...layoutState.props} class="interactive" aria-label="Photo editor">
 	<Carousel.Track>
 		{#each slides as slide, index (slide.id)}
-			{@const title = `Photo ${index + 1}`}
+			{const title = $derived(`Photo ${index + 1}`)}
 			<Carousel.Slide id="slide-{slide.id}" {index} aria-label={title}>
 				<div class="editor">
 					<figure>

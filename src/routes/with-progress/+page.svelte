@@ -1,8 +1,8 @@
 <script lang="ts">
-	import { Carousel } from '$lib/index.js';
+	import { Carousel } from '#lib/index.js';
 	import { defaultSlides as slides } from '../fixtures.js';
 	import { getLayoutState } from '../states.svelte.js';
-	import '$lib/styles.css';
+	import '#lib/styles.css';
 
 	const layoutState = getLayoutState();
 	let api = $state.raw<Carousel.API | null>(null);

@@ -1,10 +1,10 @@
 <script lang="ts">
 	import { tick } from 'svelte';
-	import { Carousel } from '$lib/index.js';
-	import AutoplayButton from '$lib/fixtures/AutoplayButton.svelte';
+	import { Carousel } from '#lib/index.js';
+	import AutoplayButton from '#lib/fixtures/AutoplayButton.svelte';
 	import { defaultSlides as slides } from '../fixtures.js';
 	import { getLayoutState } from '../states.svelte.js';
-	import '$lib/styles.css';
+	import '#lib/styles.css';
 
 	const layoutState = getLayoutState();
 	let api = $state.raw<Carousel.API | null>(null);
@@ -78,7 +78,7 @@
 			aria-label="Choose a slide"
 		>
 			{#each slides as { id, imgSrc }, index (id)}
-				{@const isCurrent = index === api?.currentSlideIndex}
+				{const isCurrent = $derived(index === api?.currentSlideIndex)}
 				<li role="presentation">
 					<button
 						type="button"

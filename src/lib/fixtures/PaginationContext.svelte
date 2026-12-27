@@ -4,7 +4,7 @@
 		type CarouselPaginationState,
 		getCarouselPaginationState,
 		setCarouselPaginationState,
-	} from '$lib/states/pagination.svelte.js';
+	} from '#lib/states/pagination.svelte.js';
 
 	const { state }: { state?: CarouselPaginationState } = $props();
 
