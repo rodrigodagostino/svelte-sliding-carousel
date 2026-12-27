@@ -11,10 +11,13 @@ import {
 test.beforeEach(async ({ page }) => openCarouselPage(page, '/transitions'));
 
 test('coverflow restores slide width when the gap control returns to zero', async ({ page }) => {
-	const first = slide(page, 1);
-	const initialWidth = await first.evaluate((el) => getComputedStyle(el).width);
 	await page.getByRole('button', { name: 'Show controls' }).click();
 	const gap = page.getByLabel('gap', { exact: true });
+	await gap.fill('0');
+	await expect(page.locator('.ssc-track__inner')).toHaveCSS('column-gap', '0px');
+
+	const first = slide(page, 1);
+	const initialWidth = await first.evaluate((el) => getComputedStyle(el).width);
 	await gap.fill('12');
 	await expect(first).not.toHaveCSS('width', initialWidth);
 	await gap.fill('0');
