@@ -10,64 +10,76 @@ export interface NavigationOptions {
 	announce?: boolean;
 }
 
-/**
- * Reactive state and controls exposed by `bind:api` on `Carousel.Root`.
- * Navigation methods return true when a move is accepted. Use `onsnap` to detect completion.
- */
-export interface CarouselAPI {
-	/* Configuration and slide registration */
-	/** All registered slide elements in index order. */
-	readonly slides: readonly HTMLLIElement[];
-	/** Number of registered slides, including those outside the viewport. */
-	readonly slideCount: number;
+interface CarouselRootAPI {
+	/** Whether the track has a positive size and measurements for the current slides. */
+	readonly isReady: boolean;
 	/** Whether the track's resolved reading direction is right-to-left. */
 	readonly isRTL: boolean;
+}
 
-	/* Interaction */
+interface CarouselTrackAPI {
+	/** Size of one full sequence along the carousel axis in CSS pixels, including the trailing gap. */
+	readonly size: number;
+	/** Visible width or height of the track in CSS pixels. */
+	readonly sizeInView: number;
+	/** Track position between the first and last page (0–1). Wraps once per loop. Zero without travel. */
+	readonly progress: number;
+}
+
+interface CarouselSlidesAPI {
+	/** All registered slide elements in index order. */
+	readonly elements: readonly HTMLLIElement[];
+	/** Number of registered slides, including those outside the viewport. */
+	readonly count: number;
+	/** Slide widths or heights in CSS pixels, in slide index order. */
+	readonly sizes: readonly number[];
+	/** Offset from the top or inline start in CSS pixels. Stacked slides are spaced one logical viewport apart. */
+	readonly offsets: readonly number[];
+	/** Indices of slides at least 1% visible, or just the current index for fade and cards. Updates asynchronously. */
+	readonly indexesInView: readonly number[];
+	/** The current slide. */
+	readonly current: {
+		/** Zero-based index of the current slide, including drag previews when enabled. */
+		readonly index: number;
+		/** The current slide element, or null when there are no slides. */
+		readonly element: HTMLLIElement | null;
+	};
+	/** The previous slide. */
+	readonly previous: {
+		/** The previous slide index, or null before the first change. */
+		readonly index: number | null;
+		/** Slide element before the latest index change, or null before the first change. */
+		readonly element: HTMLLIElement | null;
+	};
+}
+
+interface CarouselPagesAPI {
+	/** One-based page number, or zero until the carousel is ready. */
+	readonly current: number;
+	/** Number of reachable positions. This can be less than `slides.count` when multiple slides fit. */
+	readonly count: number;
+	/** Track offsets in CSS pixels for each reachable page, in page order. */
+	readonly offsets: readonly number[];
+	/** `pages.current` divided by `pages.count`, or zero until ready. */
+	readonly progress: number;
+}
+
+interface CarouselMotionAPI {
 	/** Current phase of dragging, snapping or continuous scrolling. */
-	readonly motionState: 'idle' | 'drag-starting' | 'dragging' | 'snapping' | 'scrolling';
+	readonly state: 'idle' | 'drag-starting' | 'dragging' | 'snapping' | 'scrolling';
 	/** Direction of the most recent index change, including drag previews. Initially forward. */
 	readonly direction: 'forward' | 'backward';
 	/** Whether a drag gesture is in progress, including the press before the drag threshold. */
 	readonly isDragging: boolean;
+}
 
-	/* Track and slide geometry */
-	/** Size of one full sequence along the carousel axis in CSS pixels, including the trailing gap. */
-	readonly trackSize: number;
-	/** Visible width or height of the track in CSS pixels. */
-	readonly visibleTrackSize: number;
-	/** Slide widths or heights in CSS pixels, in slide index order. */
-	readonly slideSizes: readonly number[];
-	/** Offset from the top or inline start in CSS pixels. Stacked slides are spaced one logical viewport apart. */
-	readonly slideOffsets: readonly number[];
-	/** Indices of slides at least 1% visible, or just the current index for fade and cards. Updates asynchronously. */
-	readonly visibleSlideIndexes: readonly number[];
-	/** Whether the track has a positive size and measurements for the current slides. */
-	readonly isReady: boolean;
-
-	/* Current and previous slides */
-	/** Zero-based index of the current slide, including drag previews when enabled. */
-	readonly currentSlideIndex: number;
-	/** The current slide element, or null when there are no slides. */
-	readonly currentSlide: HTMLLIElement | null;
-	/** The previous slide index, or null before the first change. */
-	readonly previousSlideIndex: number | null;
-	/** Slide element before the latest index change, or null before the first change. */
-	readonly previousSlide: HTMLLIElement | null;
-
-	/* Navigation limits */
-	/** Whether continuous looping is configured and the measured slides allow it. */
-	readonly isLoopEnabled: boolean;
-	/** Whether rewind is configured and there are at least two reachable pages. */
-	readonly isRewindEnabled: boolean;
-	/** Track offsets in CSS pixels for each reachable page, in page order. */
-	readonly pageOffsets: readonly number[];
+interface CarouselNavigationAPI {
+	/** Effective loop behavior for the measured layout. */
+	readonly loop: boolean | 'rewind';
 	/** Whether a move to the previous page is currently available. */
 	readonly canGoToPrev: boolean;
 	/** Whether a move to the next page is currently available. */
 	readonly canGoToNext: boolean;
-
-	/* Slide navigation */
 	/** Move to a zero-based slide index. Indices wrap in continuous loop mode and clamp otherwise. */
 	goTo(index: number, options?: NavigationOptions): boolean;
 	/** Move to the first slide. */
@@ -78,28 +90,40 @@ export interface CarouselAPI {
 	goToNext(options?: NavigationOptions): boolean;
 	/** Move to the last reachable page, which may start before the final slide. */
 	goToLast(options?: NavigationOptions): boolean;
+}
 
-	/* Pagination */
-	/** Number of reachable positions. This can be less than `slideCount` when multiple slides fit. */
-	readonly pageCount: number;
-	/** One-based page number, or zero until the carousel is ready. */
-	readonly currentPage: number;
-	/** `currentPage` divided by `pageCount`, or zero until ready. */
-	readonly pageProgress: number;
-	/** Track position between the first and last page (0–1). Wraps once per loop. Zero without travel. */
-	readonly progress: number;
-
-	/* Autoplay */
-	/** Whether autoplay is configured, even when paused or stopped. */
-	readonly isAutoplayEnabled: boolean;
-	/** Whether a pause action, keyboard focus or reduced motion requires an explicit resume. */
-	readonly isAutoplayPausedUntilResume: boolean;
+interface CarouselAutoplayAPI {
 	/** Effective playback state, including temporary pauses from hover, dragging or a hidden page. */
-	readonly autoplayState: 'stopped' | 'playing' | 'paused';
+	readonly state: 'stopped' | 'playing' | 'paused';
+	/** Whether autoplay is configured, even when paused or stopped. */
+	readonly isEnabled: boolean;
+	/** Whether a pause action, keyboard focus or reduced motion requires an explicit resume. */
+	readonly isPausedUntilResume: boolean;
 	/** Elapsed fraction of the delay before the next page (0–1). Zero in continuous mode or while paused or stopped. */
-	readonly autoplayDelayProgress: number;
+	readonly delayProgress: number;
 	/** Pause until explicitly resumed. Pass the click event to preserve the input source. */
-	pauseAutoplay(event?: MouseEvent): void;
+	pause(event?: MouseEvent): void;
 	/** Resume playback, restarting from the opposite end if needed. Pass the click event to preserve the input source. */
-	resumeAutoplay(event?: MouseEvent): void;
+	resume(event?: MouseEvent): void;
+}
+
+/**
+ * Reactive state and controls exposed by `bind:api` on `Carousel.Root`.
+ * Navigation methods return true when a move is accepted. Use `onsnap` to detect completion.
+ */
+export interface CarouselAPI {
+	/** The carousel as a whole. */
+	readonly root: CarouselRootAPI;
+	/** Geometry and physical position. */
+	readonly track: CarouselTrackAPI;
+	/** Registered slides and their selection. */
+	readonly slides: CarouselSlidesAPI;
+	/** Reachable positions and pagination. */
+	readonly pages: CarouselPagesAPI;
+	/** Movement and interaction state. */
+	readonly motion: CarouselMotionAPI;
+	/** Movement capabilities and commands. */
+	readonly navigation: CarouselNavigationAPI;
+	/** Automatic playback and its controls. */
+	readonly autoplay: CarouselAutoplayAPI;
 }

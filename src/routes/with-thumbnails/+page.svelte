@@ -23,10 +23,12 @@
 			return;
 
 		let moved: boolean;
-		if (event.key === (api.isRTL ? 'ArrowRight' : 'ArrowLeft')) moved = api.goToPrev();
-		else if (event.key === (api.isRTL ? 'ArrowLeft' : 'ArrowRight')) moved = api.goToNext();
-		else if (event.key === 'Home') moved = api.goToFirst();
-		else if (event.key === 'End') moved = api.goToLast();
+		if (event.key === (api.root.isRTL ? 'ArrowRight' : 'ArrowLeft'))
+			moved = api.navigation.goToPrev();
+		else if (event.key === (api.root.isRTL ? 'ArrowLeft' : 'ArrowRight'))
+			moved = api.navigation.goToNext();
+		else if (event.key === 'Home') moved = api.navigation.goToFirst();
+		else if (event.key === 'End') moved = api.navigation.goToLast();
 		else return;
 
 		event.preventDefault();
@@ -36,11 +38,11 @@
 	}
 
 	$effect(() => {
-		if (!api?.isReady) return;
+		if (!api?.root.isReady) return;
 		// Recalculate offsets when the reading direction changes.
-		void api.isRTL;
+		void api.root.isRTL;
 		const strip = thumbnails;
-		const current = strip.children[api.currentSlideIndex];
+		const current = strip.children[api.slides.current.index];
 		if (!(current instanceof HTMLElement)) return;
 
 		// Scroll only the strip, so autoplay never moves the surrounding page.
@@ -78,18 +80,18 @@
 			aria-label="Choose a slide"
 		>
 			{#each slides as { id, imgSrc }, index (id)}
-				{const isCurrent = $derived(index === api?.currentSlideIndex)}
+				{const isCurrent = $derived(index === api?.slides.current.index)}
 				<li role="presentation">
 					<button
 						type="button"
 						class="ssc-pagination-thumbnail"
 						data-is-current={isCurrent}
-						tabindex={index === (focusedIndex ?? api?.currentSlideIndex) ? 0 : -1}
+						tabindex={index === (focusedIndex ?? api?.slides.current.index) ? 0 : -1}
 						aria-current={isCurrent ? 'true' : undefined}
-						aria-disabled={!api?.isReady ||
-							Math.min(index, api.pageCount - 1) === api.currentSlideIndex}
+						aria-disabled={!api?.root.isReady ||
+							Math.min(index, api.pages.count - 1) === api.slides.current.index}
 						aria-label="Go to slide {index + 1}"
-						onclick={() => api?.goTo(index)}
+						onclick={() => api?.navigation.goTo(index)}
 						onkeydown={handleKeyDown}
 						onfocus={() => (focusedIndex = index)}
 						onblur={() => (focusedIndex = null)}

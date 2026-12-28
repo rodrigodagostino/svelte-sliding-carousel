@@ -5,7 +5,7 @@ Serves as the primary container. Coordinates the track, slides, navigation butto
 
 ### Props
 - `ref`: reference to the carousel element (HTMLDivElement). `[$bindable]` Default: `null`.
-- `api`: bind to a `Carousel.API | null` for programmatic controls and live data. Wait for `api?.isReady` before calling `api.goTo(index)`. `[$bindable]` Default: `null`.
+- `api`: bind to a `Carousel.API | null` for programmatic controls and live data. Wait for `api?.root.isReady` before calling `api.navigation.goTo(index)`. `[$bindable]` Default: `null`.
 - `loop`: set to `true` for continuous looping when there are enough slides to fill the track, or `rewind` to travel back across the track when navigating past either end. Default: `false`.
 - `slidesPerView`: number of visible slides (positive integer). Use `auto` to let each slide define its own size. Default: `1`.
 - `align`: where the current slide snaps within the viewport (`start`, `center` or `end`). Default: `start`.

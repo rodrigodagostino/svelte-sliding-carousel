@@ -17,8 +17,8 @@ class CarouselRootState {
 	isRTL: boolean = $state(false);
 
 	/* Interaction */
-	motionState: CarouselAPI['motionState'] = $state('idle');
-	direction: CarouselAPI['direction'] = $state('forward');
+	motionState: CarouselAPI['motion']['state'] = $state('idle');
+	direction: CarouselAPI['motion']['direction'] = $state('forward');
 	transitionOverride: RootProps['transition'] = $state.raw(undefined);
 	pointerId: number | undefined;
 	isHovered: boolean = $state(false);
@@ -225,7 +225,7 @@ class CarouselRootState {
 			(autoplay.pauseOnVisibilityChange && !this.isVisible)
 		);
 	});
-	autoplayState: CarouselAPI['autoplayState'] = $derived.by(() => {
+	autoplayState: CarouselAPI['autoplay']['state'] = $derived.by(() => {
 		if (!this.props.autoplay || this.isStopped || this.pageOffsets.length < 2) return 'stopped';
 		// Previewing the last slide during a drag only pauses autoplay.
 		if (!this.isDragging && !this.canAutoplay) return 'stopped';

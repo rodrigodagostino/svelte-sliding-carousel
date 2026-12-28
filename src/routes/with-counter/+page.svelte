@@ -26,11 +26,11 @@
 				{/each}
 			</Carousel.Track>
 			<div class="ssc-navigation">
-				{#if api?.slideCount}
+				{#if api?.slides.count}
 					<div class="ssl-pagination-counter" role="group" aria-label="Slide counter">
-						{api.currentSlideIndex + 1}
+						{api.slides.current.index + 1}
 						{separator}
-						{api.slideCount}
+						{api.slides.count}
 					</div>
 				{/if}
 				<Carousel.ButtonFirst />

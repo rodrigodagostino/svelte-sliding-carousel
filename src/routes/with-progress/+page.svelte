@@ -22,19 +22,19 @@
 			{/each}
 		</Carousel.Track>
 	</div>
-	{#if api?.pageCount}
+	{#if api?.pages.count}
 		<div
 			class="ssc-pagination-progress"
 			role="progressbar"
 			aria-label="Carousel progress"
 			aria-valuemin="0"
-			aria-valuenow={Math.round(api.progress * 100)}
+			aria-valuenow={Math.round(api.track.progress * 100)}
 			aria-valuemax="100"
 		>
 			<div
 				class="ssc-pagination-progress__fill"
-				style:scale={api.isRTL ? '-1 1' : undefined}
-				style:transform="translate3d({(api.progress - 1) * 100}%, 0, 0)"
+				style:scale={api.root.isRTL ? '-1 1' : undefined}
+				style:transform="translate3d({(api.track.progress - 1) * 100}%, 0, 0)"
 			></div>
 		</div>
 	{/if}

@@ -17,7 +17,7 @@
 	] as const;
 
 	const autoplay = $derived(layout.props.autoplay);
-	const progress = $derived(api?.autoplayDelayProgress ?? 0);
+	const progress = $derived(api?.autoplay.delayProgress ?? 0);
 	let previous = $state(defaultAutoplay);
 	const options = $derived(
 		autoplay === true || (autoplay && autoplay.mode === 'continuous')
@@ -86,7 +86,7 @@
 			>
 				<div
 					class="ssc-autoplay-progress__fill"
-					style:scale={api?.isRTL ? '-1 1' : undefined}
+					style:scale={api?.root.isRTL ? '-1 1' : undefined}
 					style:transform="translate3d({(progress - 1) * 100}%, 0, 0)"
 				></div>
 			</div>

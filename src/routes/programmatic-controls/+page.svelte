@@ -10,9 +10,9 @@
 	let initialized = false;
 
 	$effect(() => {
-		if (!api?.isReady || initialized) return;
+		if (!api?.root.isReady || initialized) return;
 		initialized = true;
-		api.goTo(1, { animate: false, announce: false });
+		api.navigation.goTo(1, { animate: false, announce: false });
 	});
 </script>
 
@@ -36,35 +36,38 @@
 		<button
 			type="button"
 			class="button"
-			disabled={!api?.canGoToPrev}
-			onclick={() => api?.goToPrev()}
+			disabled={!api?.navigation.canGoToPrev}
+			onclick={() => api?.navigation.goToPrev()}
 		>
 			Previous
 		</button>
 		<label>
 			Position
 			<select
-				disabled={!api?.isReady || api.isDragging}
-				value={api?.currentSlideIndex}
+				disabled={!api?.root.isReady || api.motion.isDragging}
+				value={api?.slides.current.index}
 				onchange={(event) =>
-					api?.goTo(Number(event.currentTarget.value), { duration: 300, easing: 'ease-out' })}
+					api?.navigation.goTo(Number(event.currentTarget.value), {
+						duration: 300,
+						easing: 'ease-out',
+					})}
 			>
-				{#each Array(api?.pageCount ?? 0).keys() as index (index)}
+				{#each Array(api?.pages.count ?? 0).keys() as index (index)}
 					<option value={index}>{index + 1}</option>
 				{/each}
 			</select>
-			of {api?.pageCount ?? 0}
+			of {api?.pages.count ?? 0}
 		</label>
 		<button
 			type="button"
 			class="button"
-			disabled={!api?.canGoToNext}
-			onclick={() => api?.goToNext()}
+			disabled={!api?.navigation.canGoToNext}
+			onclick={() => api?.navigation.goToNext()}
 		>
 			Next
 		</button>
 	</div>
-	<p>Visible slides: {api?.visibleSlideIndexes.map((index) => index + 1).join(', ') || '—'}</p>
+	<p>Visible slides: {api?.slides.indexesInView.map((index) => index + 1).join(', ') || '—'}</p>
 </section>
 
 <style>

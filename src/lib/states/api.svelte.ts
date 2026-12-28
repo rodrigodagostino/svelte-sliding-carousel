@@ -9,8 +9,8 @@ interface Controller {
 	state: Root;
 	startSnap: (options: NavigationOptions) => void;
 	readonly isAutoplayEnabled: boolean;
-	pause: CarouselAPI['pauseAutoplay'];
-	resume: CarouselAPI['resumeAutoplay'];
+	pause: CarouselAPI['autoplay']['pause'];
+	resume: CarouselAPI['autoplay']['resume'];
 }
 
 const empty = Object.freeze([]);
@@ -69,20 +69,78 @@ export function createCarouselAPI(controller: Controller) {
 		});
 	}
 
-	const api: CarouselAPI = Object.freeze({
-		/* Configuration and slide registration */
-		get slides() {
-			return current?.state.slides ?? empty;
-		},
-		get slideCount() {
-			return current?.state.slideCount ?? 0;
+	const root = Object.freeze({
+		get isReady() {
+			return !!measured();
 		},
 		get isRTL() {
 			return current?.state.isRTL ?? false;
 		},
+	});
 
-		/* Interaction */
-		get motionState() {
+	const track = Object.freeze({
+		get size() {
+			return measured()?.trackSize ?? 0;
+		},
+		get sizeInView() {
+			return measured()?.visibleTrackSize ?? 0;
+		},
+		get progress() {
+			return measured()?.progress ?? 0;
+		},
+	});
+
+	const slides = Object.freeze({
+		get elements() {
+			return current?.state.slides ?? empty;
+		},
+		get count() {
+			return current?.state.slideCount ?? 0;
+		},
+		get sizes() {
+			return measured() ? slideSizes : empty;
+		},
+		get offsets() {
+			return measured() ? slideOffsets : empty;
+		},
+		get indexesInView() {
+			return measured()?.visibleSlideIndexes ?? empty;
+		},
+		current: Object.freeze({
+			get index() {
+				return current?.state.currentSlideIndex ?? 0;
+			},
+			get element() {
+				return current?.state.currentSlide ?? null;
+			},
+		}),
+		previous: Object.freeze({
+			get index() {
+				return current?.state.previousSlideIndex ?? null;
+			},
+			get element() {
+				return current?.state.previousSlide ?? null;
+			},
+		}),
+	});
+
+	const pages = Object.freeze({
+		get current() {
+			return measured()?.currentPage ?? 0;
+		},
+		get count() {
+			return measured()?.pageCount ?? 0;
+		},
+		get offsets() {
+			return measured() ? pageOffsets : empty;
+		},
+		get progress() {
+			return measured()?.pageProgress ?? 0;
+		},
+	});
+
+	const motion = Object.freeze({
+		get state() {
 			return current?.state.motionState ?? 'idle';
 		},
 		get direction() {
@@ -91,83 +149,40 @@ export function createCarouselAPI(controller: Controller) {
 		get isDragging() {
 			return current?.state.isDragging ?? false;
 		},
+	});
 
-		/* Track, page and slide geometry */
-		get trackSize() {
-			return measured()?.trackSize ?? 0;
+	const navigation = Object.freeze({
+		get loop() {
+			const state = measured();
+			return state?.isRewindEnabled ? ('rewind' as const) : (state?.isLoopEnabled ?? false);
 		},
-		get visibleTrackSize() {
-			return measured()?.visibleTrackSize ?? 0;
-		},
-		get pageOffsets() {
-			return measured() ? pageOffsets : empty;
-		},
-		get slideSizes() {
-			return measured() ? slideSizes : empty;
-		},
-		get slideOffsets() {
-			return measured() ? slideOffsets : empty;
-		},
-		get visibleSlideIndexes() {
-			return measured()?.visibleSlideIndexes ?? empty;
-		},
-		get isReady() {
-			return !!measured();
-		},
-
-		/* Navigation */
-		get currentSlide() {
-			return current?.state.currentSlide ?? null;
-		},
-		get currentSlideIndex() {
-			return current?.state.currentSlideIndex ?? 0;
-		},
-		get previousSlide() {
-			return current?.state.previousSlide ?? null;
-		},
-		get previousSlideIndex() {
-			return current?.state.previousSlideIndex ?? null;
-		},
-		goTo,
-		goToFirst: (options?: NavigationOptions) => goTo(0, options),
 		get canGoToPrev() {
 			return enabled() && !!current?.state.canGoToPrev;
 		},
-		goToPrev: (options?: NavigationOptions) => navigate((root) => root.goToPrev(), options),
 		get canGoToNext() {
 			return enabled() && !!current?.state.canGoToNext;
 		},
+		goTo,
+		goToFirst: (options?: NavigationOptions) => goTo(0, options),
+		goToPrev: (options?: NavigationOptions) => navigate((root) => root.goToPrev(), options),
 		goToNext: (options?: NavigationOptions) => navigate((root) => root.goToNext(), options),
 		goToLast: (options?: NavigationOptions) =>
 			navigate((root) => {
 				if (root.currentSlideIndex !== root.lastNavigableIndex) root.goTo(root.lastNavigableIndex);
 			}, options),
-		get isLoopEnabled() {
-			return measured()?.isLoopEnabled ?? false;
-		},
-		get isRewindEnabled() {
-			return measured()?.isRewindEnabled ?? false;
-		},
+	});
 
-		/* Pagination */
-		get pageCount() {
-			return measured()?.pageCount ?? 0;
-		},
-		get currentPage() {
-			return measured()?.currentPage ?? 0;
-		},
-		get pageProgress() {
-			return measured()?.pageProgress ?? 0;
-		},
-		get progress() {
-			return measured()?.progress ?? 0;
-		},
-
-		/* Autoplay */
-		get autoplayState() {
+	const autoplay = Object.freeze({
+		get state() {
 			return current?.state.autoplayState ?? 'stopped';
 		},
-		get autoplayDelayProgress() {
+		get isEnabled() {
+			return current?.isAutoplayEnabled ?? false;
+		},
+		get isPausedUntilResume() {
+			return current?.state.isAutoplayPausedUntilResume ?? false;
+		},
+		get delayProgress() {
 			const state = current?.state;
 			const timer = state?.autoplayTimer;
 			if (
@@ -179,14 +194,18 @@ export function createCarouselAPI(controller: Controller) {
 				return 0;
 			return Math.max(0, Math.min(1, (clock.current - timer.start) / timer.delay));
 		},
-		pauseAutoplay: (event?: MouseEvent) => playback('pause', event),
-		resumeAutoplay: (event?: MouseEvent) => playback('resume', event),
-		get isAutoplayEnabled() {
-			return current?.isAutoplayEnabled ?? false;
-		},
-		get isAutoplayPausedUntilResume() {
-			return current?.state.isAutoplayPausedUntilResume ?? false;
-		},
+		pause: (event?: MouseEvent) => playback('pause', event),
+		resume: (event?: MouseEvent) => playback('resume', event),
+	});
+
+	const api: CarouselAPI = Object.freeze({
+		root,
+		track,
+		slides,
+		pages,
+		motion,
+		navigation,
+		autoplay,
 	});
 
 	return {

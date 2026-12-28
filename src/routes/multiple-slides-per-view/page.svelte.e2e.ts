@@ -35,15 +35,15 @@ test.describe('Carousel - Multiple slides per view', () => {
 	});
 
 	test('marks all visible slides as the track moves', async ({ page }) => {
-		const visible = page.locator('.ssc-slide[data-is-visible="true"]');
+		const visible = page.locator('.ssc-slide[data-is-in-view="true"]');
 		await expect(visible).toHaveCount(3);
-		await expect(slide(page, 1)).toHaveAttribute('data-is-visible', 'true');
-		await expect(slide(page, 4)).toHaveAttribute('data-is-visible', 'false');
+		await expect(slide(page, 1)).toHaveAttribute('data-is-in-view', 'true');
+		await expect(slide(page, 4)).toHaveAttribute('data-is-in-view', 'false');
 
 		await dot(page, 1).press('ArrowRight');
 		await expectSettled(page, 2);
-		await expect(slide(page, 1)).toHaveAttribute('data-is-visible', 'false');
-		await expect(slide(page, 4)).toHaveAttribute('data-is-visible', 'true');
+		await expect(slide(page, 1)).toHaveAttribute('data-is-in-view', 'false');
+		await expect(slide(page, 4)).toHaveAttribute('data-is-in-view', 'true');
 		await expect(visible).toHaveCount(3);
 	});
 

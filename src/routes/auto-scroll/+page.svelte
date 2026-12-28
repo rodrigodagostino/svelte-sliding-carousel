@@ -10,7 +10,7 @@
 	let api = $state.raw<Carousel.API | null>(null);
 
 	const autoplay = $derived(layout.props.autoplay);
-	const progress = $derived(api?.progress ?? 0);
+	const progress = $derived(api?.track.progress ?? 0);
 	const options = $derived(
 		typeof autoplay === 'object' && autoplay.mode === 'continuous' ? autoplay : null
 	);
@@ -45,7 +45,7 @@
 			>
 				<div
 					class="ssc-autoplay-progress__fill"
-					style:scale={api?.isRTL ? '-1 1' : undefined}
+					style:scale={api?.root.isRTL ? '-1 1' : undefined}
 					style:transform="translate3d({(progress - 1) * 100}%, 0, 0)"
 				></div>
 			</div>

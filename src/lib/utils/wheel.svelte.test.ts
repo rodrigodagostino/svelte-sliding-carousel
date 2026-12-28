@@ -6,7 +6,7 @@ import Fixture from '#lib/fixtures/Carousel.svelte';
 async function setup(options: Carousel.RootProps = {}) {
 	const screen = await render(Fixture, { options: { transition: { duration: 0 }, ...options } });
 	const api = screen.component.getAPI()!;
-	await vi.waitFor(() => expect(api.isReady).toBe(true));
+	await vi.waitFor(() => expect(api.root.isReady).toBe(true));
 	const track = screen.container.querySelector('.ssc-track')!;
 	return { screen, api, track };
 }
@@ -22,16 +22,16 @@ it('enables wheel navigation independently of dragging and cleans up the listene
 	expect(wheel(track, { deltaX: 80 })).toBe(false);
 	await screen.rerender({ options: { wheel: true, draggable: false } });
 	expect(wheel(track, { deltaX: 20 })).toBe(true);
-	expect(api.currentPage).toBe(1);
+	expect(api.pages.current).toBe(1);
 	expect(wheel(track, { deltaX: 20 })).toBe(true);
-	expect(api.currentPage).toBe(2);
+	expect(api.pages.current).toBe(2);
 	expect(wheel(track, { deltaX: 60 })).toBe(true);
-	expect(api.currentPage).toBe(2);
+	expect(api.pages.current).toBe(2);
 	await screen.rerender({ options: { wheel: false } });
 	expect(wheel(track, { deltaX: -80 })).toBe(false);
 	await screen.rerender({ options: { wheel: true } });
 	expect(wheel(track, { deltaX: 80 })).toBe(true);
-	expect(api.currentPage).toBe(3);
+	expect(api.pages.current).toBe(3);
 	await screen.unmount();
 	expect(wheel(track, { deltaX: -80 })).toBe(false);
 });
@@ -61,23 +61,23 @@ it('discards partial movement when reversing at a blocked edge', async () => {
 	expect(wheel(track, { deltaX: 30 })).toBe(true);
 	expect(wheel(track, { deltaX: -20 })).toBe(false);
 	expect(wheel(track, { deltaX: 20 })).toBe(true);
-	expect(api.currentPage).toBe(1);
+	expect(api.pages.current).toBe(1);
 	expect(wheel(track, { deltaX: 20 })).toBe(true);
-	expect(api.currentPage).toBe(2);
+	expect(api.pages.current).toBe(2);
 });
 
 it('respects reachable edges and never captures a single page', async () => {
 	const { track, screen, api } = await setup({ wheel: true, slidesPerView: 4 });
 	expect(wheel(track, { deltaX: -80 })).toBe(false);
 	expect(wheel(track, { deltaX: 80 })).toBe(true);
-	expect(api.currentPage).toBe(2);
+	expect(api.pages.current).toBe(2);
 	expect(wheel(track, { deltaX: 80 })).toBe(false);
 	const options = { wheel: { releaseOnEdges: false }, slidesPerView: 4 };
 	await screen.rerender({ options });
 	expect(wheel(track, { deltaX: 80 })).toBe(true);
-	expect(api.currentPage).toBe(2);
+	expect(api.pages.current).toBe(2);
 	await screen.rerender({ options: { ...options, slidesPerView: 5 } });
-	await vi.waitFor(() => expect(api.pageCount).toBe(1));
+	await vi.waitFor(() => expect(api.pages.count).toBe(1));
 	expect(wheel(track, { deltaX: 80 })).toBe(false);
 });
 
@@ -86,9 +86,9 @@ it.each([true, 'rewind'] as const)(
 	async (loop) => {
 		const { track, api } = await setup({ wheel: { axis: 'both' }, loop, dir: 'rtl' });
 		expect(wheel(track, { deltaX: 50 })).toBe(true);
-		expect(api.currentPage).toBe(5);
+		expect(api.pages.current).toBe(5);
 		expect(wheel(track, { deltaY: 50 })).toBe(true);
-		expect(api.currentPage).toBe(1);
+		expect(api.pages.current).toBe(1);
 	}
 );
 
@@ -96,7 +96,7 @@ it('preserves zoom, canceled events, controls, nested carousels and scrollable c
 	const { track, api } = await setup({ wheel: { axis: 'both' } });
 	expect(wheel(track, { deltaX: 80, ctrlKey: true })).toBe(false);
 	expect(wheel(track, { deltaY: 80, metaKey: true })).toBe(false);
-	const slide = api.currentSlide!;
+	const slide = api.slides.current.element!;
 	slide.addEventListener('wheel', (e) => e.preventDefault(), { once: true });
 	wheel(slide, { deltaX: 80 });
 	const input = document.createElement('input');
@@ -111,19 +111,19 @@ it('preserves zoom, canceled events, controls, nested carousels and scrollable c
 	for (const target of [input, nested, content]) {
 		expect(wheel(target, { deltaY: 80 })).toBe(false);
 	}
-	expect(api.currentPage).toBe(1);
+	expect(api.pages.current).toBe(1);
 });
 
 it('defaults to vertical input on a vertical track and respects an explicit axis in RTL', async () => {
 	const options = { orientation: 'vertical', dir: 'rtl' } as const;
 	const { api, track, screen } = await setup({ ...options, wheel: true });
 	(track as HTMLElement).style.height = '200px';
-	await vi.waitFor(() => expect(api.visibleTrackSize).toBe(200));
+	await vi.waitFor(() => expect(api.track.sizeInView).toBe(200));
 	expect(wheel(track, { deltaX: 80 })).toBe(false);
 	expect(wheel(track, { deltaY: 80 })).toBe(true);
-	expect(api.currentPage).toBe(2);
+	expect(api.pages.current).toBe(2);
 	await screen.rerender({ options: { ...options, wheel: { axis: 'x' } } });
 	expect(wheel(track, { deltaY: 80 })).toBe(false);
 	expect(wheel(track, { deltaX: 80 })).toBe(true);
-	expect(api.currentPage).toBe(1);
+	expect(api.pages.current).toBe(1);
 });

@@ -60,7 +60,7 @@ Serves as an individual slide within `<Carousel.Track>`.
 		restProps.class,
 	]);
 	const isCurrent = $derived(rootState.currentSlideIndex === index);
-	const isVisible = $derived(rootState.visibleSlideIndexes.includes(index));
+	const isInView = $derived(rootState.visibleSlideIndexes.includes(index));
 
 	// The total is only known once the slides have mounted.
 	const slideCount = $derived(rootState.slideCount);
@@ -131,7 +131,7 @@ Serves as an individual slide within `<Carousel.Track>`.
 	data-slide-id={id}
 	data-slide-index={index}
 	data-is-current={isCurrent}
-	data-is-visible={isVisible}
+	data-is-in-view={isInView}
 	aria-roledescription={roleDescription?.trim() || 'slide'}
 	aria-details={restProps['aria-details']?.trim() || undefined}
 	{...getAccessibleTextAttributes(restProps, position)}

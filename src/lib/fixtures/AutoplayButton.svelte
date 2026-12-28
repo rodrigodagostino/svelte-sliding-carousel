@@ -4,9 +4,9 @@
 	let { api }: { api: Carousel.API | null } = $props();
 </script>
 
-{#if api?.isAutoplayEnabled && api.pageCount > 1}
-	{const paused = $derived(api.isAutoplayPausedUntilResume || api.autoplayState === 'stopped')}
-	<button type="button" class="button" onclick={paused ? api.resumeAutoplay : api.pauseAutoplay}>
+{#if api?.autoplay.isEnabled && api.pages.count > 1}
+	{const paused = $derived(api.autoplay.isPausedUntilResume || api.autoplay.state === 'stopped')}
+	<button type="button" class="button" onclick={paused ? api.autoplay.resume : api.autoplay.pause}>
 		{paused ? 'Resume autoplay' : 'Pause autoplay'}
 	</button>
 {/if}
