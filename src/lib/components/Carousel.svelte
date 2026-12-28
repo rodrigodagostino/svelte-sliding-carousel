@@ -170,6 +170,12 @@ Serves as the primary container. Coordinates the track, slides, navigation butto
 		api = controls.api;
 		handleVisibilityChange();
 		onmounted?.(null);
+		if (!ref) return;
+		const observer = new IntersectionObserver(([entry]) => {
+			rootState.isInView = entry.isIntersecting;
+		});
+		observer.observe(ref);
+		return () => observer.disconnect();
 	});
 
 	onDestroy(() => {
@@ -352,7 +358,7 @@ Serves as the primary container. Coordinates the track, slides, navigation butto
 		if (!rootState.isPlaying || typeof autoplay !== 'object' || autoplay.mode === 'continuous')
 			return;
 
-		const delay = autoplay.delay ?? 4000;
+		const delay = rootState.autoplayDelay!;
 		rootState.autoplayTimer = { position, start: performance.now(), delay };
 		const timeout = setTimeout(() => {
 			if (rootState.currentAbsoluteIndex !== position) return;
@@ -717,7 +723,7 @@ Serves as the primary container. Coordinates the track, slides, navigation butto
 
 	function handleVisibilityChange() {
 		autoplayDeviceType = 'programmatic';
-		rootState.isVisible = document.visibilityState === 'visible';
+		rootState.isDocumentInView = document.visibilityState === 'visible';
 	}
 
 	function pauseAutoplay(e?: MouseEvent) {
@@ -730,8 +736,8 @@ Serves as the primary container. Coordinates the track, slides, navigation butto
 		rootState.isAutoplayPausedUntilResume = false;
 		rootState.isStopped = false;
 		// Explicitly resuming takes precedence until the next hover or focus.
-		rootState.isHovered = false;
-		rootState.isFocused = false;
+		rootState.ignoreHover = rootState.isHovered;
+		rootState.ignoreFocus = rootState.isFocused;
 		if (!rootState.canAutoplay) {
 			rootState.goTo(scrollStartIndex);
 			handleSnapStart(autoplayDeviceType);
@@ -740,6 +746,7 @@ Serves as the primary container. Coordinates the track, slides, navigation butto
 
 	function handlePointerEnter() {
 		autoplayDeviceType = 'pointer';
+		rootState.ignoreHover = false;
 		rootState.isHovered = true;
 	}
 
@@ -754,6 +761,7 @@ Serves as the primary container. Coordinates the track, slides, navigation butto
 
 		const isKeyboardFocus = target.matches(':focus-visible');
 		autoplayDeviceType = isKeyboardFocus ? 'keyboard' : 'pointer';
+		rootState.ignoreFocus = false;
 		rootState.isFocused = true;
 
 		// Pointer focus precedes a click and must not reverse the control's action.

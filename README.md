@@ -671,7 +671,7 @@ Set `autoplay` to advance every four seconds or pass an object to change the def
 <Carousel.Root bind:api aria-label="Destinations" loop="rewind" autoplay={{ delay: 6000 }}>
 	{#if api?.autoplay.isEnabled && api.pages.count > 1}
 		{@const paused = api.autoplay.isPausedUntilResume || api.autoplay.state === 'stopped'}
-		<button type="button" onclick={paused ? api.autoplay.resume : api.autoplay.pause}>
+		<button type="button" onclick={api.autoplay.toggle}>
 			{paused ? 'Resume autoplay' : 'Pause autoplay'}
 		</button>
 		<progress aria-label="Time elapsed before the next page" value={api.autoplay.delayProgress}
@@ -694,7 +694,7 @@ In interval mode, `api.autoplay.delayProgress` updates each animation frame whil
 
 Use `autoplay.isPausedUntilResume` to keep the button labeled **Pause** during temporary pauses from hovering, dragging or hiding the page. Show **Resume** when playback stops at the last position. Resuming at the end of a non-looping track starts again at the first slide.
 
-Passing the methods directly to `onclick` forwards the `MouseEvent` and preserves pointer or keyboard attribution in autoplay callbacks. Calling either method without an event uses `'programmatic'`.
+Passing the methods directly to `onclick` forwards the `MouseEvent` and preserves pointer or keyboard attribution in autoplay callbacks. Calling a method without an event uses `'programmatic'`.
 
 ### Auto scroll
 
@@ -817,12 +817,17 @@ $effect(() => {
 
 ### Methods
 
-| Method                                                            | Behavior                                                                                               |
-| ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| `navigation.goTo(index, options?)`                                | Move to a zero-based slide index.                                                                      |
-| `navigation.goToFirst(options?)`, `navigation.goToLast(options?)` | Move to the first or last reachable position.                                                          |
-| `navigation.goToPrev(options?)`, `navigation.goToNext(options?)`  | Move one position using the same loop, rewind and direction rules as the navigation buttons.           |
-| `autoplay.pause(event?)`, `autoplay.resume(event?)`               | Pause or resume enabled autoplay. Pass a click event to preserve its input source. Both return `void`. |
+| Method                                                            | Behavior                                                                                                        |
+| ----------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `navigation.goTo(index, options?)`                                | Move to a zero-based slide index.                                                                               |
+| `navigation.goToFirst(options?)`, `navigation.goToLast(options?)` | Move to the first or last reachable position.                                                                   |
+| `navigation.goToPrev(options?)`, `navigation.goToNext(options?)`  | Move one position using the same loop, rewind and direction rules as the navigation buttons.                    |
+| `autoplay.pause(event?)`, `autoplay.resume(event?)`               | Pause or resume enabled autoplay. Pass a click event to preserve its input source. Both return `void`.          |
+| `slides.get(index)`                                               | Return the registered element at a zero-based index, or null. Never wraps or clamps.                            |
+| `slides.getById(id)`                                              | Return the registered element with this HTML ID, or null.                                                       |
+| `navigation.canGoTo(index)`                                       | Check whether goTo would accept this index without moving.                                                      |
+| `navigation.goToId(id, options?)`                                 | Move to a registered slide by HTML ID using the same options and clamping as goTo. Unknown IDs return false.    |
+| `autoplay.toggle(event?)`                                         | Resume stopped or explicitly paused playback. Otherwise pause until resumed, including during temporary pauses. |
 
 Navigation returns `true` immediately when a move is accepted. It returns `false` for an unchanged destination, a blocked direction, an invalid index, a press or drag in progress, or an unready or destroyed carousel. A new move can interrupt a transition. Use `onchange` for the index change and `onsnap` for the final settled destination, including instant moves. Both receive `deviceType: 'programmatic'` for API navigation.
 
@@ -843,36 +848,67 @@ Each property of `Carousel.NavigationOptions` applies to one move. Omitted or in
 
 Read these properties in markup or `$derived` expressions to follow changes. Each namespace is a stable, frozen object. You can destructure namespaces from the bound API. Destructuring individual values captures a snapshot. All properties are read-only. Arrays are frozen and the HTML elements they contain are live.
 
-| Property                       | Meaning                                                                                                                  |
-| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------ |
-| `root.isRTL`                   | Whether the track’s reading direction is right-to-left.                                                                  |
-| `root.isReady`                 | The track has a positive size and measurements for its current slides.                                                   |
-| `track.size`                   | Length of the full slide sequence in CSS pixels, including the trailing gap.                                             |
-| `track.sizeInView`             | Width or height of the visible part of the track in CSS pixels.                                                          |
-| `track.progress`               | Track position (0–1), logical for stacked slides. Updates during movement and wraps once per loop.                       |
-| `slides.elements`              | All registered slide elements in index order.                                                                            |
-| `slides.count`                 | Number of registered slides, including those outside the visible track.                                                  |
-| `slides.sizes`                 | Width or height of each slide in CSS pixels, in slide index order. Empty until ready.                                    |
-| `slides.offsets`               | Offset from the top or inline start in CSS pixels, in slide index order. Empty until ready.                              |
-| `slides.indexesInView`         | Slides at least 1% visible, or just the current slide for fade and cards. Updates asynchronously.                        |
-| `slides.current.element`       | The current slide element, or `null` when there are no slides.                                                           |
-| `slides.current.index`         | Zero-based index of the current slide, including drag previews when enabled.                                             |
-| `slides.previous.element`      | Slide element before the latest index change. Starts at `null` and resets to `null` when all slides are removed.         |
-| `slides.previous.index`        | Zero-based index of the previous slide, or `null` before the first change.                                               |
-| `pages.offsets`                | Track offset of each reachable page in CSS pixels, in page order. Empty until ready.                                     |
-| `pages.count`                  | Number of reachable pages. This can be less than `slides.count` when multiple slides fit.                                |
-| `pages.current`                | One-based page number, or zero until the carousel is ready.                                                              |
-| `pages.progress`               | `pages.current` divided by `pages.count`, or zero until ready.                                                           |
-| `motion.state`                 | Current motion phase, either `'idle'`, `'drag-starting'`, `'dragging'`, `'snapping'` or `'scrolling'`.                   |
-| `motion.direction`             | Direction of the most recent slide index change, either `'forward'` (initial value) or `'backward'`.                     |
-| `motion.isDragging`            | Whether a drag is in progress, including the initial press before the drag threshold.                                    |
-| `navigation.canGoToPrev`       | Whether the carousel can move to the previous page.                                                                      |
-| `navigation.canGoToNext`       | Whether the carousel can move to the next page.                                                                          |
-| `navigation.loop`              | Effective behavior after measurement. Returns `true` for continuous looping, `'rewind'` for rewind or `false` otherwise. |
-| `autoplay.state`               | `'playing'`, `'paused'` or `'stopped'`, including temporary pauses.                                                      |
-| `autoplay.delayProgress`       | Elapsed fraction of the interval delay (0–1). Zero unless interval autoplay is playing.                                  |
-| `autoplay.isEnabled`           | Whether the `autoplay` prop is enabled, including while paused or stopped.                                               |
-| `autoplay.isPausedUntilResume` | Whether playback needs an explicit resume after a pause action, keyboard focus or a reduced-motion preference.           |
+| Property                                              | Meaning                                                                                                                     |
+| ----------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `root.element`                                        | The carousel root element, or null after teardown.                                                                          |
+| `root.isReady`                                        | The track has a positive size and measurements for its current slides.                                                      |
+| `root.isRTL`                                          | Whether the track’s reading direction is right-to-left.                                                                     |
+| `root.orientation`                                    | The carousel axis.                                                                                                          |
+| `root.isInView`                                       | Whether the root intersects the browser viewport. Updates asynchronously.                                                   |
+| `root.isDocumentInView`                               | Whether the browser reports the document as visible.                                                                        |
+| `root.isHovered`                                      | Whether the pointer is over the root.                                                                                       |
+| `root.isFocused`                                      | Whether the root or a descendant has focus.                                                                                 |
+| `track.element`                                       | The outer track viewport, or null when unmounted.                                                                           |
+| `track.size`                                          | Length of the full slide sequence in CSS pixels, including the trailing gap.                                                |
+| `track.sizeInView`                                    | Width or height of the visible part of the track in CSS pixels.                                                             |
+| `track.position`                                      | Rendered position in CSS pixels along the logical axis. Includes overdrag and wraps at the first alignment point in a loop. |
+| `track.progress`                                      | Track position (0–1), logical for stacked slides. Updates during movement and wraps once per loop.                          |
+| `track.minScroll`                                     | First reachable page offset in CSS pixels.                                                                                  |
+| `track.maxScroll`                                     | Last reachable page offset in CSS pixels.                                                                                   |
+| `track.gap`                                           | Measured gap in CSS pixels. Zero for stacked slides.                                                                        |
+| `track.align`                                         | Resolved slide alignment.                                                                                                   |
+| `slides.elements`                                     | All registered slide elements in index order.                                                                               |
+| `slides.elementsInView`                               | Frozen array of slides in view, in slide order.                                                                             |
+| `slides.count`                                        | Number of registered slides, including those outside the visible track.                                                     |
+| `slides.countInView`                                  | Number of slides in view.                                                                                                   |
+| `slides.sizes`                                        | Width or height of each slide in CSS pixels, in slide index order. Empty until ready.                                       |
+| `slides.offsets`                                      | Offset from the top or inline start in CSS pixels, in slide index order. Empty until ready.                                 |
+| `slides.indexesInView`                                | Slides at least 1% visible, or just the current slide for fade and cards. Updates asynchronously.                           |
+| `slides.current.element`                              | The current slide element, or `null` when there are no slides.                                                              |
+| `slides.current.index`                                | Zero-based index of the current slide, including drag previews when enabled.                                                |
+| `slides.current.id`, `slides.previous.id`             | HTML ID, or `null` when unavailable.                                                                                        |
+| `slides.current.size`, `slides.previous.size`         | Live size in CSS pixels.                                                                                                    |
+| `slides.current.offset`, `slides.previous.offset`     | Live offset in CSS pixels.                                                                                                  |
+| `slides.current.isInView`, `slides.previous.isInView` | Whether the element is in view.                                                                                             |
+| `slides.previous.element`                             | Slide element before the latest index change. Starts at `null` and resets to `null` when all slides are removed.            |
+| `slides.previous.index`                               | Zero-based index of the previous slide, or `null` before the first change.                                                  |
+| `pages.current`                                       | One-based page number, or zero until the carousel is ready.                                                                 |
+| `pages.previous`                                      | Previous one-based page number, or null before the first change.                                                            |
+| `pages.count`                                         | Number of reachable pages. This can be less than `slides.count` when multiple slides fit.                                   |
+| `pages.offsets`                                       | Track offset of each reachable page in CSS pixels, in page order. Empty until ready.                                        |
+| `pages.progress`                                      | `pages.current` divided by `pages.count`, or zero until ready.                                                              |
+| `pages.isFirst`                                       | Whether the first page is selected.                                                                                         |
+| `pages.isLast`                                        | Whether the last page is selected.                                                                                          |
+| `motion.state`                                        | Current motion phase, either `'idle'`, `'drag-starting'`, `'dragging'`, `'snapping'` or `'scrolling'`.                      |
+| `motion.direction`                                    | Direction of the most recent slide index change, either `'forward'` (initial value) or `'backward'`.                        |
+| `motion.transition`                                   | The selected transition type.                                                                                               |
+| `motion.isDraggable`                                  | Whether the measured layout and configuration allow dragging.                                                               |
+| `motion.isDragging`                                   | Whether a drag is in progress, including the initial press before the drag threshold.                                       |
+| `motion.isTransitioning`                              | Whether a snap is in progress, including instant moves until they settle.                                                   |
+| `motion.isScrolling`                                  | Whether continuous autoplay is moving the track.                                                                            |
+| `navigation.loop`                                     | Effective behavior after measurement. Returns `true` for continuous looping, `'rewind'` for rewind or `false` otherwise.    |
+| `navigation.canGoToFirst`                             | Whether a move to the first page is currently available.                                                                    |
+| `navigation.canGoToPrev`                              | Whether the carousel can move to the previous page.                                                                         |
+| `navigation.canGoToNext`                              | Whether the carousel can move to the next page.                                                                             |
+| `navigation.canGoToLast`                              | Whether a move to the last page is currently available.                                                                     |
+| `autoplay.state`                                      | `'playing'`, `'paused'` or `'stopped'`, including temporary pauses.                                                         |
+| `autoplay.mode`                                       | Configured playback mode, or null when disabled.                                                                            |
+| `autoplay.isEnabled`                                  | Whether the `autoplay` prop is enabled, including while paused or stopped.                                                  |
+| `autoplay.isPausedUntilResume`                        | Whether playback needs an explicit resume after a pause action, keyboard focus or a reduced-motion preference.              |
+| `autoplay.delay`                                      | Interval delay in milliseconds, or null outside interval mode.                                                              |
+| `autoplay.delayProgress`                              | Elapsed fraction of the interval delay (0–1). Zero unless interval autoplay is playing.                                     |
+
+The previous index records the selection before the change. Measurements follow the element across reordering and resizing. A removed element has zero size and offset and is no longer in view.
 
 Sizes and offsets follow the carousel axis. Horizontal carousels measure widths and vertical carousels measure heights.
 

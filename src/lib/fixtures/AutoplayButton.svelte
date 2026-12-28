@@ -6,7 +6,7 @@
 
 {#if api?.autoplay.isEnabled && api.pages.count > 1}
 	{const paused = $derived(api.autoplay.isPausedUntilResume || api.autoplay.state === 'stopped')}
-	<button type="button" class="button" onclick={paused ? api.autoplay.resume : api.autoplay.pause}>
+	<button type="button" class="button" onclick={api.autoplay.toggle}>
 		{paused ? 'Resume autoplay' : 'Pause autoplay'}
 	</button>
 {/if}

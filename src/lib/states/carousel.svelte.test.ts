@@ -183,11 +183,11 @@ describe('autoplay', () => {
 		expect(state.isPlaying).toBe(true);
 		state.isHovered = true;
 		expect(state.autoplayState).toBe('paused');
-		state.isVisible = false;
+		state.isDocumentInView = false;
 		state.isHovered = false;
 		expect(state.autoplayState).toBe('paused');
 		state.isAutoplayPausedUntilResume = true;
-		state.isVisible = true;
+		state.isDocumentInView = true;
 		expect(state.autoplayState).toBe('paused');
 		state.isAutoplayPausedUntilResume = false;
 		expect(state.isPlaying).toBe(true);

@@ -50,52 +50,156 @@ export function createCarouselAPI(controller: Controller) {
 		});
 	}
 
+	function getTarget(state: Root, index: number) {
+		const length = state.slideCount;
+		return state.isLoopEnabled
+			? ((index % length) + length) % length
+			: Math.max(0, Math.min(index, state.lastNavigableIndex));
+	}
+
+	function canGoTo(index: number) {
+		const state = measured();
+		return (
+			!!state &&
+			!state.isDragging &&
+			Number.isSafeInteger(index) &&
+			getTarget(state, index) !== state.currentSlideIndex
+		);
+	}
+
 	function goTo(index: number, options?: NavigationOptions) {
 		if (!Number.isSafeInteger(index)) return false;
-		return navigate((root) => {
-			const length = root.slideCount;
-			const target = root.isLoopEnabled
-				? ((index % length) + length) % length
-				: Math.max(0, Math.min(index, root.lastNavigableIndex));
-			if (target !== root.currentSlideIndex) root.goTo(target);
+		return navigate((state) => {
+			const target = getTarget(state, index);
+			if (target !== state.currentSlideIndex) state.goTo(target);
 		}, options);
 	}
 
-	function playback(action: 'pause' | 'resume', event?: MouseEvent) {
+	function getIndexById(id: string) {
+		return current?.state.slides.findIndex((slide) => slide.id === id) ?? -1;
+	}
+
+	function goToId(id: string, options?: NavigationOptions) {
+		return untrack(() => {
+			const index = getIndexById(id);
+			return index >= 0 && goTo(index, options);
+		});
+	}
+
+	function playback(action: 'pause' | 'resume' | 'toggle', event?: MouseEvent) {
 		untrack(() => {
 			if (!current?.isAutoplayEnabled || (measured()?.pageCount ?? 0) < 2) return;
+			if (action === 'toggle') {
+				action =
+					current.state.isAutoplayPausedUntilResume || current.state.autoplayState === 'stopped'
+						? 'resume'
+						: 'pause';
+			}
 			if (action === 'resume' && current.state.isDragging) return;
 			current[action](event);
 		});
 	}
 
 	const root = Object.freeze({
+		get element() {
+			return current?.state.ref ?? null;
+		},
 		get isReady() {
 			return !!measured();
 		},
 		get isRTL() {
 			return current?.state.isRTL ?? false;
 		},
+		get orientation() {
+			return current?.state.props.orientation ?? 'horizontal';
+		},
+		get isInView() {
+			return current?.state.isInView ?? false;
+		},
+		get isDocumentInView() {
+			return current?.state.isDocumentInView ?? false;
+		},
+		get isHovered() {
+			return current?.state.isHovered ?? false;
+		},
+		get isFocused() {
+			return current?.state.isFocused ?? false;
+		},
 	});
 
 	const track = Object.freeze({
+		get element() {
+			return current?.state.track ?? null;
+		},
 		get size() {
 			return measured()?.trackSize ?? 0;
 		},
 		get sizeInView() {
 			return measured()?.visibleTrackSize ?? 0;
 		},
+		get position() {
+			return measured()?.position ?? 0;
+		},
 		get progress() {
 			return measured()?.progress ?? 0;
 		},
+		get minScroll() {
+			return measured()?.pageOffsets[0] ?? 0;
+		},
+		get maxScroll() {
+			return measured()?.pageOffsets.at(-1) ?? 0;
+		},
+		get gap() {
+			return measured()?.trackGap ?? 0;
+		},
+		get align() {
+			return current?.state.props.align ?? 'start';
+		},
 	});
+
+	function createSlide<T extends number | null>(
+		element: () => HTMLLIElement | null,
+		index: () => T
+	) {
+		// Previous indexes are historical. Read measurements by identity after keyed reorders.
+		const liveIndex = $derived.by(() => {
+			const slide = element();
+			return slide ? (measured()?.slides.indexOf(slide) ?? -1) : -1;
+		});
+		return Object.freeze({
+			get element() {
+				return element();
+			},
+			get index() {
+				return index();
+			},
+			get id() {
+				return element()?.id ?? null;
+			},
+			get size() {
+				return measured()?.slideSizes[liveIndex] ?? 0;
+			},
+			get offset() {
+				return measured()?.slideOffsets[liveIndex] ?? 0;
+			},
+			get isInView() {
+				return measured()?.visibleSlideIndexes.includes(liveIndex) ?? false;
+			},
+		});
+	}
 
 	const slides = Object.freeze({
 		get elements() {
 			return current?.state.slides ?? empty;
 		},
+		get elementsInView() {
+			return measured()?.slideElementsInView ?? empty;
+		},
 		get count() {
 			return current?.state.slideCount ?? 0;
+		},
+		get countInView() {
+			return measured()?.visibleSlideIndexes.length ?? 0;
 		},
 		get sizes() {
 			return measured() ? slideSizes : empty;
@@ -106,27 +210,32 @@ export function createCarouselAPI(controller: Controller) {
 		get indexesInView() {
 			return measured()?.visibleSlideIndexes ?? empty;
 		},
-		current: Object.freeze({
-			get index() {
-				return current?.state.currentSlideIndex ?? 0;
-			},
-			get element() {
-				return current?.state.currentSlide ?? null;
-			},
-		}),
-		previous: Object.freeze({
-			get index() {
-				return current?.state.previousSlideIndex ?? null;
-			},
-			get element() {
-				return current?.state.previousSlide ?? null;
-			},
-		}),
+		current: createSlide(
+			() => current?.state.currentSlide ?? null,
+			() => current?.state.currentSlideIndex ?? 0
+		),
+		previous: createSlide(
+			() => current?.state.previousSlide ?? null,
+			() => current?.state.previousSlideIndex ?? null
+		),
+		get(index: number) {
+			return Number.isSafeInteger(index) && index >= 0
+				? (current?.state.slides[index] ?? null)
+				: null;
+		},
+		getById(id: string) {
+			return current?.state.slides[getIndexById(id)] ?? null;
+		},
 	});
 
 	const pages = Object.freeze({
 		get current() {
 			return measured()?.currentPage ?? 0;
+		},
+		get previous() {
+			return current?.state.previousSlideIndex == null
+				? null
+				: current.state.previousSlideIndex + 1;
 		},
 		get count() {
 			return measured()?.pageCount ?? 0;
@@ -137,6 +246,12 @@ export function createCarouselAPI(controller: Controller) {
 		get progress() {
 			return measured()?.pageProgress ?? 0;
 		},
+		get isFirst() {
+			return measured()?.currentPage === 1;
+		},
+		get isLast() {
+			return !!measured() && current?.state.currentPage === current?.state.pageCount;
+		},
 	});
 
 	const motion = Object.freeze({
@@ -146,8 +261,20 @@ export function createCarouselAPI(controller: Controller) {
 		get direction() {
 			return current?.state.direction ?? 'forward';
 		},
+		get transition() {
+			return current?.state.transitionType ?? 'slide';
+		},
+		get isDraggable() {
+			return measured()?.isDraggable ?? false;
+		},
 		get isDragging() {
 			return current?.state.isDragging ?? false;
+		},
+		get isTransitioning() {
+			return current?.state.motionState === 'snapping';
+		},
+		get isScrolling() {
+			return current?.state.motionState === 'scrolling';
 		},
 	});
 
@@ -156,13 +283,21 @@ export function createCarouselAPI(controller: Controller) {
 			const state = measured();
 			return state?.isRewindEnabled ? ('rewind' as const) : (state?.isLoopEnabled ?? false);
 		},
+		canGoTo,
+		get canGoToFirst() {
+			return canGoTo(0);
+		},
 		get canGoToPrev() {
 			return enabled() && !!current?.state.canGoToPrev;
 		},
 		get canGoToNext() {
 			return enabled() && !!current?.state.canGoToNext;
 		},
+		get canGoToLast() {
+			return enabled() && current?.state.currentSlideIndex !== current?.state.lastNavigableIndex;
+		},
 		goTo,
+		goToId,
 		goToFirst: (options?: NavigationOptions) => goTo(0, options),
 		goToPrev: (options?: NavigationOptions) => navigate((root) => root.goToPrev(), options),
 		goToNext: (options?: NavigationOptions) => navigate((root) => root.goToNext(), options),
@@ -176,11 +311,17 @@ export function createCarouselAPI(controller: Controller) {
 		get state() {
 			return current?.state.autoplayState ?? 'stopped';
 		},
+		get mode() {
+			return current?.state.autoplayMode ?? null;
+		},
 		get isEnabled() {
 			return current?.isAutoplayEnabled ?? false;
 		},
 		get isPausedUntilResume() {
 			return current?.state.isAutoplayPausedUntilResume ?? false;
+		},
+		get delay() {
+			return current?.state.autoplayDelay ?? null;
 		},
 		get delayProgress() {
 			const state = current?.state;
@@ -196,6 +337,7 @@ export function createCarouselAPI(controller: Controller) {
 		},
 		pause: (event?: MouseEvent) => playback('pause', event),
 		resume: (event?: MouseEvent) => playback('resume', event),
+		toggle: (event?: MouseEvent) => playback('toggle', event),
 	});
 
 	const api: CarouselAPI = Object.freeze({

@@ -88,8 +88,7 @@
 						data-is-current={isCurrent}
 						tabindex={index === (focusedIndex ?? api?.slides.current.index) ? 0 : -1}
 						aria-current={isCurrent ? 'true' : undefined}
-						aria-disabled={!api?.root.isReady ||
-							Math.min(index, api.pages.count - 1) === api.slides.current.index}
+						aria-disabled={!api?.navigation.canGoTo(index)}
 						aria-label="Go to slide {index + 1}"
 						onclick={() => api?.navigation.goTo(index)}
 						onkeydown={handleKeyDown}

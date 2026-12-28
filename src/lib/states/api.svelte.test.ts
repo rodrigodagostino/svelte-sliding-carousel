@@ -332,6 +332,9 @@ it('scrolls backward from the last finite page and resumes after a manual snap',
 	api.autoplay.resume();
 	expect(api.slides.current.index).toBe(4);
 	await expect.poll(() => api.motion.state).toBe('scrolling');
+	expect(api.motion.isScrolling).toBe(true);
+	expect(api.autoplay.mode).toBe('continuous');
+	expect(api.autoplay.delay).toBeNull();
 	expect(api.navigation.goToPrev()).toBe(true);
 	expect(api.motion.state).toBe('snapping');
 	await expect.poll(() => api.motion.state).toBe('scrolling');
@@ -504,4 +507,125 @@ it('tracks vertical snap progress and reveals focused controls below the viewpor
 	await expect.poll(() => api.track.progress).toBeCloseTo(225 / 350);
 	transition.finish();
 	await expect.poll(() => api.track.progress).toBe(1);
+});
+
+it('keeps live slide details attached to elements through reordering, resizing and removal', async () => {
+	const { api, ready, fixture, target } = render({ slidesPerView: 2 });
+	const { slides, navigation, pages } = api;
+	const { current, previous } = slides;
+	expect(pages.isFirst).toBe(false);
+	expect(pages.isLast).toBe(false);
+	expect(navigation.canGoTo(1)).toBe(false);
+	await ready();
+	await expect.poll(() => slides.countInView).toBe(2);
+	expect(slides.elementsInView).toEqual(slides.elements.slice(0, 2));
+	expect(Object.isFrozen(slides.elementsInView)).toBe(true);
+	expect(slides.getById('a')).toBe(current.element);
+	expect(slides.get(0)).toBe(current.element);
+	expect(current.isInView).toBe(true);
+	expect(previous.id).toBeNull();
+	expect(pages.previous).toBeNull();
+	expect(navigation.canGoToFirst).toBe(false);
+	expect(navigation.canGoToLast).toBe(true);
+	expect(navigation.canGoTo(1)).toBe(true);
+	expect(navigation.goToId('b', { animate: false })).toBe(true);
+	expect(pages.previous).toBe(1);
+	expect(current.id).toBe('b');
+	expect(current.size).toBe(150);
+	expect(current.offset).toBe(150);
+	expect(previous.id).toBe('a');
+	flushSync(() => fixture.replace(['c', 'b', 'a', 'd', 'e']));
+	await ready();
+	expect(previous.index).toBe(0);
+	expect(previous.element).toBe(slides.get(2));
+	expect(previous.offset).toBe(300);
+	await expect.poll(() => previous.isInView).toBe(true);
+	target.style.width = '400px';
+	await expect.poll(() => previous.size).toBe(200);
+	expect(previous.offset).toBe(400);
+	flushSync(() => fixture.replace(['c', 'b', 'd', 'e']));
+	await ready();
+	expect(previous.size).toBe(0);
+	expect(previous.offset).toBe(0);
+	expect(previous.isInView).toBe(false);
+	expect(slides.getById('a')).toBeNull();
+	expect(navigation.goToId('e')).toBe(true);
+	expect(pages.isLast).toBe(true);
+	expect(navigation.canGoToLast).toBe(false);
+	expect(navigation.canGoTo(3)).toBe(false);
+	expect(navigation.canGoToFirst).toBe(true);
+});
+
+it('keeps lookup local and exact even when direct navigation wraps', async () => {
+	const { api, ready, fixture } = render({ loop: true });
+	const { slides, navigation, root, track } = api;
+	await ready();
+	for (const index of [-1, 5, 0.5, NaN]) expect(slides.get(index)).toBeNull();
+	expect(navigation.canGoTo(0.5)).toBe(false);
+	expect(navigation.canGoTo(5)).toBe(false);
+	expect(navigation.canGoTo(-1)).toBe(true);
+	expect(navigation.goToId('missing')).toBe(false);
+	expect(navigation.goToPrev({ animate: false })).toBe(true);
+	await expect.poll(() => track.position).toBe(1200);
+	flushSync(() => fixture.hide());
+	expect(root.element).toBeNull();
+	expect(track.element).toBeNull();
+	expect(slides.get(0)).toBeNull();
+	expect(slides.getById('a')).toBeNull();
+	expect(navigation.goToId('a')).toBe(false);
+	expect(navigation.canGoToLast).toBe(false);
+});
+
+it('exposes aligned bounds and rendered motion on the logical axis', async () => {
+	const { api, ready, target } = render({
+		slidesPerView: 'auto',
+		align: 'center',
+		gap: 10,
+		dir: 'rtl',
+	});
+	await ready();
+	const { root, track, motion } = api;
+	expect(root.element).toBe(target.querySelector('.ssc-root'));
+	expect(track.element).toBe(target.querySelector('.ssc-track'));
+	expect(root.orientation).toBe('horizontal');
+	expect(track.align).toBe('center');
+	expect(track.gap).toBe(10);
+	expect(track.minScroll).toBe(-90);
+	expect(track.maxScroll).toBe(430);
+	expect(track.position).toBe(-90);
+	expect(motion.isDraggable).toBe(true);
+	expect(motion.transition).toBe('slide');
+	api.navigation.goToNext({ animate: false });
+	expect(motion.isTransitioning).toBe(true);
+	await expect.poll(() => motion.isTransitioning).toBe(false);
+	expect(track.position).toBe(40);
+});
+
+it('resumes playback without discarding actual hover, focus or viewport state', async () => {
+	const { api, ready } = render({ autoplay: true });
+	await ready();
+	const { root, autoplay } = api;
+	expect(autoplay.mode).toBe('interval');
+	expect(autoplay.delay).toBe(4000);
+	expect(root.isDocumentInView).toBe(document.visibilityState === 'visible');
+	root.element!.scrollIntoView();
+	await expect.poll(() => root.isInView).toBe(true);
+	const button = document.createElement('button');
+	root.element!.append(button);
+	root.element!.dispatchEvent(new PointerEvent('pointerenter'));
+	autoplay.toggle();
+	expect(autoplay.isPausedUntilResume).toBe(true);
+	button.focus();
+	autoplay.toggle();
+	expect(autoplay.state).toBe('playing');
+	expect(root.isHovered).toBe(true);
+	expect(root.isFocused).toBe(true);
+	button.blur();
+	expect(root.isFocused).toBe(false);
+	root.element!.dispatchEvent(new PointerEvent('pointerleave'));
+	expect(root.isHovered).toBe(false);
+	root.element!.dispatchEvent(new PointerEvent('pointerenter'));
+	expect(autoplay.state).toBe('paused');
+	root.element!.style.display = 'none';
+	await expect.poll(() => root.isInView).toBe(false);
 });

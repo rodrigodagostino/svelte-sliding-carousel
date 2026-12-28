@@ -71,6 +71,7 @@ Serves as the viewport inside `<Carousel.Root>`. Measures the slides and moves t
 			rootState.visibleTrackSize = visibleTrackSize;
 			rootState.slideSizes = sizes;
 			rootState.slideOffsets = offsets;
+			rootState.trackGap = gap;
 			rootState.trackSize = last < 0 ? 0 : offsets[last] + sizes[last] - offsets[0] + gap;
 		}
 

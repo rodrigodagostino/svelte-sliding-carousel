@@ -49,9 +49,9 @@
 			Autoplay is paused.
 		{:else if carousel.isDragging}
 			Paused while dragging.
-		{:else if typeof autoplayOptions === 'object' && autoplayOptions.pauseOnHover && carousel.isHovered}
+		{:else if typeof autoplayOptions === 'object' && autoplayOptions.pauseOnHover && carousel.isHovered && !carousel.ignoreHover}
 			Paused while the pointer is over the carousel.
-		{:else if typeof autoplayOptions === 'object' && autoplayOptions.pauseOnFocus && carousel.isFocused}
+		{:else if typeof autoplayOptions === 'object' && autoplayOptions.pauseOnFocus && carousel.isFocused && !carousel.ignoreFocus}
 			Paused while the carousel has focus.
 		{:else if carousel.isPaused}
 			Paused while the tab is hidden.

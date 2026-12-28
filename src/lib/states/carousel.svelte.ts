@@ -21,9 +21,10 @@ class CarouselRootState {
 	direction: CarouselAPI['motion']['direction'] = $state('forward');
 	transitionOverride: RootProps['transition'] = $state.raw(undefined);
 	pointerId: number | undefined;
+	isInView = $state(false);
 	isHovered: boolean = $state(false);
 	isFocused: boolean = $state(false);
-	isVisible: boolean = $state(true);
+	isDocumentInView: boolean = $state(true);
 	isDragging: boolean = $derived(
 		this.motionState === 'drag-starting' || this.motionState === 'dragging'
 	);
@@ -32,11 +33,15 @@ class CarouselRootState {
 	isVertical = $derived(this.props.orientation === 'vertical');
 	transitionType = $derived(this.props.transition?.type ?? 'slide');
 	isStacked = $derived(this.transitionType === 'fade' || this.transitionType === 'cards');
+	trackGap = $state(0);
 	trackSize: number = $state(0);
 	visibleTrackSize: number = $state(0);
 	slideSizes: number[] = $state([]);
 	slideOffsets: number[] = $state([]);
 	visibleSlideIndexes: readonly number[] = $state.raw(Object.freeze([]));
+	slideElementsInView = $derived(
+		Object.freeze(this.visibleSlideIndexes.map((index) => this.slides[index]).filter(Boolean))
+	);
 	measuredSlides: readonly HTMLLIElement[] | null = $state.raw(null);
 	isReady = $derived.by(
 		() =>
@@ -186,15 +191,18 @@ class CarouselRootState {
 	pageCount = $derived.by(() => (this.slideCount ? this.lastNavigableIndex + 1 : 0));
 	currentPage = $derived(Math.min(this.currentSlideIndex + 1, this.pageCount));
 	pageProgress = $derived(this.pageCount ? this.currentPage / this.pageCount : 0);
+	position = $derived.by(() => {
+		const position = this.renderedPosition - this.trackOffset;
+		if (!this.isLoopEnabled) return position;
+		const start = this.pageOffsets[0];
+		const distance = (position - start) % this.trackSize;
+		return start + (distance < 0 ? distance + this.trackSize : distance);
+	});
 	progress = $derived.by(() => {
 		const offsets = this.pageOffsets;
 		if (offsets.length < 2) return 0;
-		const distance = this.renderedPosition - this.trackOffset - offsets[0];
-		if (this.isLoopEnabled) {
-			// Wrap negative positions too when moving backward across the first page.
-			const cycle = distance / this.trackSize;
-			return cycle - Math.floor(cycle);
-		}
+		const distance = this.position - offsets[0];
+		if (this.isLoopEnabled) return distance / this.trackSize;
 		const range = offsets.at(-1)! - offsets[0];
 		return range > 0 ? Math.max(0, Math.min(1, distance / range)) : 0;
 	});
@@ -214,15 +222,29 @@ class CarouselRootState {
 	});
 	autoplayTimer = $state.raw<{ position: number; start: number; delay: number } | null>(null);
 	isStopped: boolean = $state(false);
+	ignoreHover = $state(false);
+	ignoreFocus = $state(false);
+	autoplayMode = $derived(
+		this.props.autoplay
+			? this.continuousAutoplay
+				? ('continuous' as const)
+				: ('interval' as const)
+			: null
+	);
+	autoplayDelay = $derived.by(() => {
+		const { autoplay } = this.props;
+		if (!autoplay || (typeof autoplay === 'object' && autoplay.mode === 'continuous')) return null;
+		return autoplay === true ? 4000 : (autoplay.delay ?? 4000);
+	});
 	isAutoplayPausedUntilResume: boolean = $state(false);
 	isPaused: boolean = $derived.by(() => {
 		if (this.isDragging || this.isAutoplayPausedUntilResume) return true;
 		const { autoplay } = this.props;
 		if (typeof autoplay !== 'object') return false;
 		return !!(
-			(autoplay.pauseOnHover && this.isHovered) ||
-			(autoplay.pauseOnFocus && this.isFocused) ||
-			(autoplay.pauseOnVisibilityChange && !this.isVisible)
+			(autoplay.pauseOnHover && this.isHovered && !this.ignoreHover) ||
+			(autoplay.pauseOnFocus && this.isFocused && !this.ignoreFocus) ||
+			(autoplay.pauseOnVisibilityChange && !this.isDocumentInView)
 		);
 	});
 	autoplayState: CarouselAPI['autoplay']['state'] = $derived.by(() => {
