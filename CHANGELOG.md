@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.15.0] (2026-12-28)
+
+### Added
+
+- Expose live carousel measurements, interaction state, slide lookup and playback controls.
+
+### Refactored
+
+- [BREAKING] Group carousel API into reactive namespaces and rename in-view selector.
+- Mirror public API namespaces in shared carousel state.
+
 ## [0.14.0] (2026-12-27)
 
 ### Chores
@@ -292,7 +303,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Add **“Basic”** demo page.
 - Add base project info to README.
 
-[unreleased]: https://github.com/rodrigodagostino/svelte-draggable-drawer/compare/v0.14.0...HEAD
+[unreleased]: https://github.com/rodrigodagostino/svelte-draggable-drawer/compare/v0.15.0...HEAD
+[0.15.0]: https://github.com/rodrigodagostino/svelte-sortable-list/compare/v0.14.0...v0.15.0
 [0.14.0]: https://github.com/rodrigodagostino/svelte-sortable-list/compare/v0.13.0...v0.14.0
 [0.13.0]: https://github.com/rodrigodagostino/svelte-sortable-list/compare/v0.12.0...v0.13.0
 [0.12.0]: https://github.com/rodrigodagostino/svelte-sortable-list/compare/v0.11.1...v0.12.0
