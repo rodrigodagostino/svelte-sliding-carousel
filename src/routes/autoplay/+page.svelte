@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { Carousel } from '#lib/index.js';
 	import AutoplayButton from '#lib/fixtures/AutoplayButton.svelte';
-	import { getCarouselRootState } from '#lib/states/carousel.svelte.js';
+	import { getCarouselState } from '#lib/states/carousel.svelte.js';
 	import { defaultAutoplay, defaultSlides } from '../fixtures.js';
 	import { getLayoutState } from '../states.svelte.js';
 	import '#lib/styles.css';
@@ -38,22 +38,22 @@
 </svelte:head>
 
 {#snippet autoplayStatus()}
-	{const carousel = $derived(getCarouselRootState())}
-	{const autoplayOptions = $derived(carousel.props.autoplay)}
+	{const carousel = $derived(getCarouselState())}
+	{const autoplayOptions = $derived(carousel.root.props.autoplay)}
 	<p aria-live="polite">
 		{#if !autoplayOptions}
 			Autoplay is off.
-		{:else if carousel.isStopped || !carousel.canGoToNext}
+		{:else if carousel.autoplay.isStopped || !carousel.navigation.canGoToNext}
 			Stopped at the last slide.
-		{:else if carousel.isAutoplayPausedUntilResume}
+		{:else if carousel.autoplay.isPausedUntilResume}
 			Autoplay is paused.
-		{:else if carousel.isDragging}
+		{:else if carousel.motion.isDragging}
 			Paused while dragging.
-		{:else if typeof autoplayOptions === 'object' && autoplayOptions.pauseOnHover && carousel.isHovered && !carousel.ignoreHover}
+		{:else if typeof autoplayOptions === 'object' && autoplayOptions.pauseOnHover && carousel.root.isHovered && !carousel.autoplay.ignoreHover}
 			Paused while the pointer is over the carousel.
-		{:else if typeof autoplayOptions === 'object' && autoplayOptions.pauseOnFocus && carousel.isFocused && !carousel.ignoreFocus}
+		{:else if typeof autoplayOptions === 'object' && autoplayOptions.pauseOnFocus && carousel.root.isFocused && !carousel.autoplay.ignoreFocus}
 			Paused while the carousel has focus.
-		{:else if carousel.isPaused}
+		{:else if carousel.autoplay.isPaused}
 			Paused while the tab is hidden.
 		{:else}
 			Playing automatically.

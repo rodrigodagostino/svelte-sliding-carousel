@@ -22,23 +22,23 @@ Serves as a button that moves the track to the first slide within `<Carousel.Roo
 
 <script lang="ts">
 	import CarouselIcon from '#lib/components/CarouselIcon.svelte';
-	import { getCarouselRootState } from '#lib/states/carousel.svelte.js';
+	import { getCarouselState } from '#lib/states/carousel.svelte.js';
 	import type { CarouselButtonProps } from '#lib/types/props.js';
 	import { getAccessibleTextAttributes, dispatch, getClickDeviceType } from '#lib/utils/index.js';
 
 	let { ref = $bindable(null), children, onclick, ...restProps }: CarouselButtonProps = $props();
 
-	const rootState = getCarouselRootState();
+	const { navigation } = getCarouselState();
 
 	const classes = $derived(['ssc-button-first', restProps.class]);
 
-	const isDisabled = $derived(rootState.currentSlideIndex === 0 || !!restProps.disabled);
+	const isDisabled = $derived(!navigation.canGoToFirst || !!restProps.disabled);
 
 	function handleClick(e: MouseEvent & { currentTarget: HTMLButtonElement }) {
 		if (isDisabled) return;
 		onclick?.(e);
 		if (e.defaultPrevented) return;
-		rootState.goTo(0);
+		navigation.goToFirst();
 		dispatch(e.currentTarget, 'snapstart', { deviceType: getClickDeviceType(e) });
 	}
 </script>
@@ -55,7 +55,7 @@ Serves as a button that moves the track to the first slide within `<Carousel.Roo
 	{#if children}
 		{@render children()}
 	{:else}
-		<CarouselIcon name={`chevrons-${rootState.prevArrow}`} />
+		<CarouselIcon name={`chevrons-${navigation.prevArrow}`} />
 	{/if}
 </button>
 

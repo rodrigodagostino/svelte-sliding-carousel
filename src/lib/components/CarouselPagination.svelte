@@ -24,7 +24,7 @@ Shows a dot for each navigable page within `<Carousel.Root>`. Select a page with
 	import CarouselPaginationDot from './CarouselPaginationDot.svelte';
 	import {
 		createPaginationPages,
-		getCarouselRootState,
+		getCarouselState,
 		setCarouselPaginationState,
 	} from '#lib/states/index.js';
 	import type { CarouselPaginationProps } from '#lib/types/props.js';
@@ -43,12 +43,12 @@ Shows a dot for each navigable page within `<Carousel.Root>`. Select a page with
 		...restProps
 	}: CarouselPaginationProps & { class?: string } = $props();
 
-	const rootState = getCarouselRootState();
+	const { root, slides, pages, motion, navigation } = getCarouselState();
 
-	const isVertical = $derived(rootState.isVertical);
-	const pageCount = $derived(rootState.pageCount);
+	const isVertical = $derived(root.isVertical);
+	const pageCount = $derived(pages.count);
 	const { start, end } = $derived(
-		getDotRange(pageCount, rootState.currentSlideIndex, maxDots, rootState.direction)
+		getDotRange(pageCount, slides.current.index, maxDots, motion.direction)
 	);
 	const isCapped = $derived(end - start < pageCount);
 	const classes = $derived([
@@ -56,10 +56,10 @@ Shows a dot for each navigable page within `<Carousel.Root>`. Select a page with
 		{ 'ssc-pagination--capped': isCapped, 'ssc-pagination--vertical': isVertical },
 		restProps.class,
 	]);
-	const items = $derived(rootState.slides.slice(start, end));
+	const items = $derived(slides.elements.slice(start, end));
 	const { registerPage, getPage } = createPaginationPages();
 	let focusedId = $state<string | null>(null);
-	const tabStopId = $derived(focusedId ?? rootState.currentSlide?.id);
+	const tabStopId = $derived(focusedId ?? slides.current.element?.id);
 
 	setCarouselPaginationState({
 		getPage,
@@ -76,24 +76,26 @@ Shows a dot for each navigable page within `<Carousel.Root>`. Select a page with
 	});
 
 	function handleClick(e: MouseEvent, target: number) {
-		rootState.goTo(target);
+		navigation.goTo(target);
 		dispatch(ref!, 'snapstart', { deviceType: getClickDeviceType(e) });
 	}
 
 	function handleKeyDown(e: KeyboardEvent) {
 		if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
 
-		const { currentSlideIndex, lastNavigableIndex, isRTL } = rootState;
+		const currentSlideIndex = slides.current.index;
+		const lastNavigableIndex = navigation.lastNavigableIndex;
+		const isRTL = root.isRTL;
 		if (e.key === (isVertical ? 'ArrowUp' : isRTL ? 'ArrowRight' : 'ArrowLeft'))
-			rootState.goToPrev();
+			navigation.goToPrev();
 		else if (e.key === (isVertical ? 'ArrowDown' : isRTL ? 'ArrowLeft' : 'ArrowRight'))
-			rootState.goToNext();
-		else if (e.key === 'Home') rootState.goTo(0);
-		else if (e.key === 'End') rootState.goTo(lastNavigableIndex);
+			navigation.goToNext();
+		else if (e.key === 'Home') navigation.goTo(0);
+		else if (e.key === 'End') navigation.goTo(lastNavigableIndex);
 		else return;
 
 		e.preventDefault();
-		if (currentSlideIndex === rootState.currentSlideIndex) return;
+		if (currentSlideIndex === slides.current.index) return;
 		dispatch(ref!, 'snapstart', { deviceType: 'keyboard' });
 		focusCurrentButton();
 	}
@@ -115,7 +117,7 @@ Shows a dot for each navigable page within `<Carousel.Root>`. Select a page with
 	function dotDuration() {
 		if (
 			!isCapped ||
-			rootState.motionState === 'idle' ||
+			motion.state === 'idle' ||
 			matchMedia('(prefers-reduced-motion: reduce)').matches
 		) {
 			return 0;
@@ -124,10 +126,7 @@ Shows a dot for each navigable page within `<Carousel.Root>`. Select a page with
 		// Keep short rows responsive when several pages pass during one track transition.
 		return Math.max(
 			0,
-			Math.min(
-				rootState.transitionOverride?.duration ?? rootState.props.transition?.duration ?? 0,
-				240
-			)
+			Math.min(motion.transitionOverride?.duration ?? root.props.transition?.duration ?? 0, 240)
 		);
 	}
 </script>
@@ -142,8 +141,8 @@ Shows a dot for each navigable page within `<Carousel.Root>`. Select a page with
 >
 	{#each items as { id }, offset (id)}
 		{const index = $derived(start + offset)}
-		{const isCurrent = $derived(index === rootState.currentSlideIndex)}
-		{const page = $derived({ id, index, isCurrent, pageCount, slideCount: rootState.slideCount })}
+		{const isCurrent = $derived(index === slides.current.index)}
+		{const page = $derived({ id, index, isCurrent, pageCount, slideCount: slides.count })}
 		<li
 			{@attach (item) => registerPage(item, () => page)}
 			style:grid-column={isCapped ? (isVertical ? 1 : offset + 1) : undefined}

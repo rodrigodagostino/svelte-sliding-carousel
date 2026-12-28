@@ -20,7 +20,7 @@ Serves as the viewport inside `<Carousel.Root>`. Measures the slides and moves t
 -->
 
 <script lang="ts">
-	import { getCarouselRootState } from '#lib/states/carousel.svelte.js';
+	import { getCarouselState } from '#lib/states/carousel.svelte.js';
 	import type { CarouselTrackProps } from '#lib/types/props.js';
 	import { readPosition } from '#lib/utils/index.js';
 
@@ -32,47 +32,49 @@ Serves as the viewport inside `<Carousel.Root>`. Measures the slides and moves t
 
 	let innerRef: HTMLUListElement | null = $state(null);
 
-	const rootState = getCarouselRootState();
+	const carousel = getCarouselState();
 
 	$effect(() => {
-		rootState.track = ref;
-		rootState.trackInner = innerRef;
+		carousel.track.element = ref;
+		carousel.track.innerElement = innerRef;
 		return () => {
-			rootState.track = null;
-			rootState.trackInner = null;
+			carousel.track.element = null;
+			carousel.track.innerElement = null;
 		};
 	});
 
-	const gap = $derived(rootState.props.gap);
+	const gap = $derived(carousel.root.props.gap);
 	$effect(() => {
 		void gap;
-		const { slides, isStacked, isVertical } = rootState;
+		const slides = carousel.slides.elements;
+		const isStacked = carousel.motion.isStacked;
+		const isVertical = carousel.root.isVertical;
 		if (!innerRef) return;
 		const track = innerRef;
 		let observing = true;
 
 		function measure() {
 			if (!observing) return;
-			rootState.measuredSlides = slides;
+			carousel.slides.measuredElements = slides;
 			const { columnGap, rowGap, direction } = getComputedStyle(track);
 			const isRTL = direction === 'rtl';
 			const gap = isStacked ? 0 : parseFloat(isVertical ? rowGap : columnGap) || 0;
 			const size = isVertical ? 'offsetHeight' : 'offsetWidth';
-			const visibleTrackSize = track[size];
+			const sizeInView = track[size];
 			// A stack occupies one grid cell but still has one logical viewport per page.
-			const sizes = slides.map((slide) => (isStacked ? visibleTrackSize : slide[size]));
+			const sizes = slides.map((slide) => (isStacked ? sizeInView : slide[size]));
 			const offsets = slides.map((slide, index) => {
-				if (isStacked) return index * visibleTrackSize;
+				if (isStacked) return index * sizeInView;
 				if (isVertical) return slide.offsetTop;
-				return isRTL ? visibleTrackSize - slide.offsetLeft - sizes[index] : slide.offsetLeft;
+				return isRTL ? sizeInView - slide.offsetLeft - sizes[index] : slide.offsetLeft;
 			});
 			const last = slides.length - 1;
-			rootState.isRTL = isRTL;
-			rootState.visibleTrackSize = visibleTrackSize;
-			rootState.slideSizes = sizes;
-			rootState.slideOffsets = offsets;
-			rootState.trackGap = gap;
-			rootState.trackSize = last < 0 ? 0 : offsets[last] + sizes[last] - offsets[0] + gap;
+			carousel.root.isRTL = isRTL;
+			carousel.track.sizeInView = sizeInView;
+			carousel.slides.sizes = sizes;
+			carousel.slides.offsets = offsets;
+			carousel.track.gap = gap;
+			carousel.track.size = last < 0 ? 0 : offsets[last] + sizes[last] - offsets[0] + gap;
 		}
 
 		const resizeObserver = new ResizeObserver(measure);
@@ -86,14 +88,14 @@ Serves as the viewport inside `<Carousel.Root>`. Measures the slides and moves t
 
 		return () => {
 			observing = false;
-			rootState.measuredSlides = null;
+			carousel.slides.measuredElements = null;
 			resizeObserver.disconnect();
 			directionObserver.disconnect();
 		};
 	});
 
 	function setInactive(slide: HTMLLIElement, inactive: boolean) {
-		const root = rootState.ref;
+		const root = carousel.root.element;
 		if (inactive && root && slide.contains(document.activeElement)) {
 			// Keep focus in the carousel without making the root a permanent click target.
 			root.tabIndex = -1;
@@ -106,18 +108,18 @@ Serves as the viewport inside `<Carousel.Root>`. Measures the slides and moves t
 	$effect(() => {
 		if (!ref) return;
 
-		const slides = rootState.slides;
+		const slides = carousel.slides.elements;
 		// All stacked items intersect the viewport. Only the current page is interactive.
-		if (rootState.isStacked) {
-			const current = rootState.currentSlideIndex;
+		if (carousel.motion.isStacked) {
+			const current = carousel.slides.current.index;
 			slides.forEach((slide, index) => setInactive(slide, index !== current));
-			rootState.visibleSlideIndexes = Object.freeze(slides.length ? [current] : []);
+			carousel.slides.indexesInView = Object.freeze(slides.length ? [current] : []);
 			return;
 		}
 
 		// A neighboring slide can touch the track edge without being visible.
 		const threshold = 0.01;
-		const visible = new WeakSet<HTMLLIElement>();
+		const elementsInView = new WeakSet<HTMLLIElement>();
 		let observing = true;
 		const observer = new IntersectionObserver(
 			(entries) => {
@@ -126,11 +128,11 @@ Serves as the viewport inside `<Carousel.Root>`. Measures the slides and moves t
 					const slide = entry.target as HTMLLIElement;
 					const isOffscreen = entry.intersectionRatio < threshold;
 					setInactive(slide, isOffscreen);
-					if (isOffscreen) visible.delete(slide);
-					else visible.add(slide);
+					if (isOffscreen) elementsInView.delete(slide);
+					else elementsInView.add(slide);
 				}
-				rootState.visibleSlideIndexes = Object.freeze(
-					slides.flatMap((slide, index) => (visible.has(slide) ? [index] : []))
+				carousel.slides.indexesInView = Object.freeze(
+					slides.flatMap((slide, index) => (elementsInView.has(slide) ? [index] : []))
 				);
 			},
 			{ root: ref, threshold }
@@ -138,29 +140,29 @@ Serves as the viewport inside `<Carousel.Root>`. Measures the slides and moves t
 		for (const slide of slides) observer.observe(slide);
 		return () => {
 			observing = false;
-			rootState.visibleSlideIndexes = Object.freeze([]);
+			carousel.slides.indexesInView = Object.freeze([]);
 			observer.disconnect();
 		};
 	});
 
 	$effect(() => {
-		if (rootState.isDragging || rootState.usesScrollPosition) return;
+		if (carousel.motion.isDragging || carousel.autoplay.usesScrollPosition) return;
 
-		const target = rootState.targetOffset;
+		const target = carousel.track.targetOffset;
 		// During a CSS transition the rendered transform can be between page offsets.
-		if (rootState.motionState !== 'snapping' || !innerRef) {
-			rootState.trackPosition = target;
+		if (!carousel.motion.isTransitioning || !innerRef) {
+			carousel.track.measuredPosition = target;
 			return;
 		}
 
 		const track = innerRef;
 		let frame = requestAnimationFrame(function sync() {
-			const position = readPosition(track, rootState);
+			const position = readPosition(track, carousel.track.positionOptions);
 			if (Math.abs(position - target) < 0.5) {
-				rootState.trackPosition = target;
+				carousel.track.measuredPosition = target;
 				return;
 			}
-			rootState.trackPosition = position;
+			carousel.track.measuredPosition = position;
 			frame = requestAnimationFrame(sync);
 		});
 
@@ -169,23 +171,23 @@ Serves as the viewport inside `<Carousel.Root>`. Measures the slides and moves t
 
 	// Consume only the click generated by the drag. Keyboard and scripted clicks have detail 0.
 	function handleClickCapture(e: MouseEvent) {
-		if (rootState.pointerId === undefined || e.detail === 0) return;
-		if ('pointerId' in e && e.pointerId !== rootState.pointerId) return;
+		if (carousel.motion.pointerId === undefined || e.detail === 0) return;
+		if ('pointerId' in e && e.pointerId !== carousel.motion.pointerId) return;
 
-		rootState.pointerId = undefined;
+		carousel.motion.pointerId = undefined;
 		e.preventDefault();
 		e.stopImmediatePropagation();
 	}
 
 	function handleDragStart(e: DragEvent) {
-		if (rootState.isDraggable) e.preventDefault();
+		if (carousel.motion.isDraggable) e.preventDefault();
 	}
 
 	const classes = $derived(['ssc-track', restProps.class]);
 	const styleTransform = $derived.by(() => {
-		if (rootState.isStacked) return;
-		const offset = -rootState.displayPosition * rootState.directionStep;
-		return rootState.isVertical
+		if (carousel.motion.isStacked) return;
+		const offset = -carousel.track.displayPosition * carousel.track.directionStep;
+		return carousel.root.isVertical
 			? `translate3d(0, ${offset}px, 0)`
 			: `translate3d(${offset}px, 0, 0)`;
 	});
@@ -195,11 +197,11 @@ Serves as the viewport inside `<Carousel.Root>`. Measures the slides and moves t
 	bind:this={ref}
 	class={classes}
 	role="presentation"
-	data-motion-state={rootState.motionState}
-	data-orientation={rootState.props.orientation}
-	data-transition={rootState.transitionType}
-	data-draggable={rootState.isDraggable}
-	onpointerdowncapture={() => (rootState.pointerId = undefined)}
+	data-motion-state={carousel.motion.state}
+	data-orientation={carousel.root.orientation}
+	data-transition={carousel.motion.transition}
+	data-draggable={carousel.motion.isDraggable}
+	onpointerdowncapture={() => (carousel.motion.pointerId = undefined)}
 	onclickcapture={handleClickCapture}
 	ondragstart={handleDragStart}
 >
@@ -209,7 +211,9 @@ Serves as the viewport inside `<Carousel.Root>`. Measures the slides and moves t
 		class="ssc-track__inner"
 		role="list"
 		style:transform={styleTransform}
-		style:--ssc-stack-position={rootState.isStacked ? rootState.displayPosition : undefined}
+		style:--ssc-stack-position={carousel.motion.isStacked
+			? carousel.track.displayPosition
+			: undefined}
 	>
 		{@render children?.()}
 	</ul>

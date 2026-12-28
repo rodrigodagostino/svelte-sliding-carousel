@@ -22,23 +22,23 @@ Serves as a button that moves the track to the previous slide within `<Carousel.
 
 <script lang="ts">
 	import CarouselIcon from '#lib/components/CarouselIcon.svelte';
-	import { getCarouselRootState } from '#lib/states/carousel.svelte.js';
+	import { getCarouselState } from '#lib/states/carousel.svelte.js';
 	import type { CarouselButtonProps } from '#lib/types/props.js';
 	import { getAccessibleTextAttributes, dispatch, getClickDeviceType } from '#lib/utils/index.js';
 
 	let { ref = $bindable(null), children, onclick, ...restProps }: CarouselButtonProps = $props();
 
-	const rootState = getCarouselRootState();
+	const { navigation } = getCarouselState();
 
 	const classes = $derived(['ssc-button-prev', restProps.class]);
 
-	const isDisabled = $derived(!rootState.canGoToPrev || !!restProps.disabled);
+	const isDisabled = $derived(!navigation.canGoToPrev || !!restProps.disabled);
 
 	function handleClick(e: MouseEvent & { currentTarget: HTMLButtonElement }) {
 		if (isDisabled) return;
 		onclick?.(e);
 		if (e.defaultPrevented) return;
-		rootState.goToPrev();
+		navigation.goToPrev();
 		dispatch(e.currentTarget, 'snapstart', { deviceType: getClickDeviceType(e) });
 	}
 </script>
@@ -55,7 +55,7 @@ Serves as a button that moves the track to the previous slide within `<Carousel.
 	{#if children}
 		{@render children()}
 	{:else}
-		<CarouselIcon name={`chevron-${rootState.prevArrow}`} />
+		<CarouselIcon name={`chevron-${navigation.prevArrow}`} />
 	{/if}
 </button>
 

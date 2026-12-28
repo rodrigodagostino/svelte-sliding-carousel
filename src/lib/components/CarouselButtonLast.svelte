@@ -22,25 +22,23 @@ Serves as a button that moves the track to the last navigable position within `<
 
 <script lang="ts">
 	import CarouselIcon from '#lib/components/CarouselIcon.svelte';
-	import { getCarouselRootState } from '#lib/states/carousel.svelte.js';
+	import { getCarouselState } from '#lib/states/carousel.svelte.js';
 	import type { CarouselButtonProps } from '#lib/types/props.js';
 	import { getAccessibleTextAttributes, dispatch, getClickDeviceType } from '#lib/utils/index.js';
 
 	let { ref = $bindable(null), children, onclick, ...restProps }: CarouselButtonProps = $props();
 
-	const rootState = getCarouselRootState();
+	const { navigation } = getCarouselState();
 
 	const classes = $derived(['ssc-button-last', restProps.class]);
 
-	const isDisabled = $derived(
-		rootState.currentSlideIndex === rootState.lastNavigableIndex || !!restProps.disabled
-	);
+	const isDisabled = $derived(!navigation.canGoToLast || !!restProps.disabled);
 
 	function handleClick(e: MouseEvent & { currentTarget: HTMLButtonElement }) {
 		if (isDisabled) return;
 		onclick?.(e);
 		if (e.defaultPrevented) return;
-		rootState.goTo(rootState.lastNavigableIndex);
+		navigation.goToLast();
 		dispatch(e.currentTarget, 'snapstart', { deviceType: getClickDeviceType(e) });
 	}
 </script>
@@ -57,7 +55,7 @@ Serves as a button that moves the track to the last navigable position within `<
 	{#if children}
 		{@render children()}
 	{:else}
-		<CarouselIcon name={`chevrons-${rootState.nextArrow}`} />
+		<CarouselIcon name={`chevrons-${navigation.nextArrow}`} />
 	{/if}
 </button>
 
