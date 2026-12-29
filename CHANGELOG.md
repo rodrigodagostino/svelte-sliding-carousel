@@ -7,6 +7,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.15.1] (2026-12-29)
+
+### Refactored
+
+- Move motion, autoplay and input handling out of `Carousel.Root`.
+- Extract track observers and slide positioning.
+- Share `CarouselState` across internal modules and tests.
+
+### Style
+
+- Separate guard clauses and cleanup callbacks with blank lines
+
+### Tests
+
+- Cover drag callback order, cancellation and teardown.
+- Consolidate carousel tests and strengthen pointer and reduced motion coverage.
+
+### Docs
+
+- Explain carousel state, motion and cleanup.
+
 ## [0.15.0] (2026-12-28)
 
 ### Added
@@ -303,7 +324,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Add **“Basic”** demo page.
 - Add base project info to README.
 
-[unreleased]: https://github.com/rodrigodagostino/svelte-draggable-drawer/compare/v0.15.0...HEAD
+[unreleased]: https://github.com/rodrigodagostino/svelte-draggable-drawer/compare/v0.15.1...HEAD
+[0.15.1]: https://github.com/rodrigodagostino/svelte-sortable-list/compare/v0.15.0...v0.15.1
 [0.15.0]: https://github.com/rodrigodagostino/svelte-sortable-list/compare/v0.14.0...v0.15.0
 [0.14.0]: https://github.com/rodrigodagostino/svelte-sortable-list/compare/v0.13.0...v0.14.0
 [0.13.0]: https://github.com/rodrigodagostino/svelte-sortable-list/compare/v0.12.0...v0.13.0
