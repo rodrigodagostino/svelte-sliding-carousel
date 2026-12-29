@@ -24,13 +24,9 @@ Serves as an individual slide within `<Carousel.Track>`.
 -->
 
 <script lang="ts">
+	import { createSlidePosition } from '#lib/core/positioning/slide.svelte.js';
 	import { getCarouselState } from '#lib/states/carousel.svelte.js';
-	import {
-		getAccessibleTextAttributes,
-		getCardStyles,
-		getCoverflowTransform,
-		getStackPosition,
-	} from '#lib/utils/index.js';
+	import { getAccessibleTextAttributes } from '#lib/utils/index.js';
 	import type { CarouselSlideProps } from '#lib/types/props.js';
 
 	let {
@@ -42,13 +38,16 @@ Serves as an individual slide within `<Carousel.Track>`.
 		...restProps
 	}: CarouselSlideProps & { class?: string } = $props();
 
-	const { root, track, slides, motion, navigation } = getCarouselState();
+	const carousel = getCarouselState();
+	const { root, slides, motion } = carousel;
 
 	// Keyed slides can move without remounting. Keep registration in index order.
 	$effect(() => {
 		const slide = ref;
 		if (!slide) return;
+
 		slides.indices.set(slide, index);
+
 		return () => {
 			slides.indices.delete(slide);
 		};
@@ -68,65 +67,17 @@ Serves as an individual slide within `<Carousel.Track>`.
 		slideCount > index ? `${index + 1} of ${slideCount}` : String(index + 1)
 	);
 
-	const loopOffset = $derived.by(() => {
-		if (motion.isStacked) return 0;
-		const slideOffsets = slides.offsets;
-		const trackSize = track.size;
-		if (!trackSize) return 0;
-		const offset = slideOffsets[index] ?? 0;
-		// Perspective can pull an offscreen slide back into view. Recycle the
-		// farthest slide instead of one that has just crossed the track edge.
-		if (motion.transition === 'coverflow' && navigation.isLoopEnabled) {
-			const center = track.renderedPosition + track.sizeInView / 2;
-			return Math.round((center - offset - slides.sizes[index] / 2) / trackSize) * trackSize;
-		}
-		return Math.ceil((track.windowStart - offset) / trackSize - 1e-6) * trackSize;
-	});
-
-	const stackOffset = $derived.by(() => {
-		// Fade interpolates the endpoints in CSS. Cards follow the live position
-		// so they can exchange stacking order halfway through a move.
-		const type = motion.transition;
-		const sizeInView = track.sizeInView;
-		const isLoopEnabled = navigation.isLoopEnabled;
-		const offset = type === 'cards' ? track.renderedPosition : track.displayPosition;
-		const page = sizeInView ? offset / sizeInView : 0;
-		return getStackPosition(index, page, slideCount, isLoopEnabled);
-	});
-
-	const cardStyles = $derived(
-		motion.transition === 'cards'
-			? getCardStyles(stackOffset, track.directionStep, root.isVertical)
-			: undefined
-	);
-
-	const styleTranslate = $derived.by(() => {
-		if (!loopOffset) return;
-		return root.isVertical ? `0 ${loopOffset}px` : `${loopOffset * track.directionStep}px`;
-	});
-	const styleTransform = $derived.by(() => {
-		if (motion.transition !== 'coverflow') return cardStyles?.transform;
-		// Measure before transforms and include the same loop shift applied to the slide.
-		const size = slides.sizes[index];
-		if (!size) return;
-		const center = slides.offsets[index] + loopOffset + size / 2;
-		const distance = center - track.renderedPosition - track.sizeInView / 2;
-		return getCoverflowTransform((track.directionStep * distance) / size, root.isVertical);
-	});
-	const styleOpacity = $derived(
-		motion.transition === 'fade' ? Math.max(0, 1 - Math.abs(stackOffset)) : cardStyles?.opacity
-	);
-	const styleZIndex = $derived(cardStyles?.zIndex);
+	const slideStyles = createSlidePosition(carousel, () => index);
 </script>
 
 <li
 	bind:this={ref}
 	{id}
 	class={classes}
-	style:translate={styleTranslate}
-	style:transform={styleTransform}
-	style:opacity={styleOpacity}
-	style:z-index={styleZIndex}
+	style:translate={slideStyles.translate}
+	style:transform={slideStyles.transform}
+	style:opacity={slideStyles.opacity}
+	style:z-index={slideStyles.zIndex}
 	data-slide-id={id}
 	data-slide-index={index}
 	data-is-current={isCurrent}
