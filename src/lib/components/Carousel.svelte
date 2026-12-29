@@ -80,33 +80,15 @@ Serves as the primary container. Coordinates the track, slides, navigation butto
 
 <script lang="ts">
 	import { onDestroy, onMount, untrack } from 'svelte';
+	import { createMotionLifecycle } from '#lib/core/motion/lifecycle.svelte.js';
+	import { createAutoplay } from '#lib/core/motion/autoplay.svelte.js';
+	import { createPointer } from '#lib/core/interactions/pointer.svelte.js';
+	import { createFocusHandlers } from '#lib/core/interactions/focus.js';
+	import { setupWheel } from '#lib/core/interactions/wheel.svelte.js';
 	import { setCarouselState } from '#lib/states/carousel.svelte.js';
 	import { createCarouselAPI } from '#lib/states/api.svelte.js';
-	import type {
-		CarouselRootProps,
-		ChangeEvent,
-		SnapEvent,
-		NavigationOptions,
-	} from '#lib/types/index.js';
-	import {
-		getAccessibleTextAttributes,
-		announce,
-		applyResistance,
-		createVelocityTracker,
-		createWheelTracker,
-		endPointerSession,
-		getClickDeviceType,
-		getDragIndex,
-		getWheelDelta,
-		hasNativeWheelTarget,
-		isActivePointer,
-		readPosition,
-		removeResistance,
-		resolveDragOptions,
-		resolveWheelOptions,
-		startAutoScroll,
-		startPointerSession,
-	} from '#lib/utils/index.js';
+	import type { CarouselRootProps } from '#lib/types/index.js';
+	import { getAccessibleTextAttributes } from '#lib/utils/index.js';
 
 	let {
 		ref = $bindable(null),
@@ -121,20 +103,10 @@ Serves as the primary container. Coordinates the track, slides, navigation butto
 		draggable = true,
 		autoplay = false,
 		wheel = false,
-		announcements = announce,
 		role = 'group',
 		'aria-roledescription': roleDescription,
 		children,
 		onmounted,
-		ondragstart,
-		ondrag,
-		onrelease,
-		onchange,
-		onsnap,
-		onautoplaystart,
-		onautoplaypause,
-		onautoplayresume,
-		onautoplaystop,
 		ondestroyed,
 		...restProps
 	}: CarouselRootProps & { class?: string } = $props();
@@ -144,28 +116,10 @@ Serves as the primary container. Coordinates the track, slides, navigation butto
 	carousel.root.props = untrack(() => ({ slidesPerView, orientation, transition }));
 	carousel.root.isRTL = untrack(() => dir === 'rtl');
 
-	let finalizeSnap = $state.raw<(() => void) | null>(null);
-	const isAutoplayEnabled = $derived(!!autoplay);
-	const controls = createCarouselAPI({
-		state: carousel,
-		startSnap: (options) => handleSnapStart('programmatic', options),
-		pause: pauseAutoplay,
-		resume: resumeAutoplay,
-	});
-	let pointerSession: AbortController | null = null;
-	let pointerMoveRafId: number | null = null;
-	let cancelDrag: (() => void) | undefined;
-	let currentSlide: HTMLLIElement | null = null;
-	let currentSlideIndex = 0;
-	let settledSlideIndex = 0;
-	let previousSlideId: string | null = null;
-	let autoplayDeviceType: ChangeEvent['deviceType'] = 'programmatic';
-	let announcement = $state('');
-
 	onMount(() => {
 		carousel.root.element = ref;
 		api = controls.api;
-		handleVisibilityChange();
+		playback.handleVisibilityChange();
 		onmounted?.(null);
 		if (!ref) return;
 		const observer = new IntersectionObserver(([entry]) => {
@@ -176,10 +130,8 @@ Serves as the primary container. Coordinates the track, slides, navigation butto
 	});
 
 	onDestroy(() => {
-		pointerSession = endPointerSession(pointerSession);
-		if (pointerMoveRafId !== null) cancelAnimationFrame(pointerMoveRafId);
-		cancelDrag = undefined;
-		finalizeSnap = null;
+		pointer.destroy();
+		lifecycle.interruptSnap();
 		carousel.root.element = null;
 		controls.destroy();
 		if (api === controls.api) api = null;
@@ -219,199 +171,23 @@ Serves as the primary container. Coordinates the track, slides, navigation butto
 				...(autoplay === true ? {} : autoplay),
 			},
 			wheel,
-			onmounted,
-			ondragstart,
-			ondrag,
-			onrelease,
-			onchange,
-			onsnap,
-			onautoplaystart,
-			onautoplaypause,
-			onautoplayresume,
-			onautoplaystop,
-			ondestroyed,
 		};
+	});
+
+	const lifecycle = createMotionLifecycle(carousel, () => restProps);
+	const playback = createAutoplay(carousel, lifecycle, () => autoplay);
+	const pointer = createPointer(carousel, lifecycle);
+	const focus = createFocusHandlers(carousel, lifecycle);
+	setupWheel(carousel, lifecycle);
+
+	const controls = createCarouselAPI({
+		state: carousel,
+		startSnap: (options) => lifecycle.startSnap('programmatic', options),
+		pause: playback.pause,
+		resume: playback.resume,
 	});
 
 	const classes = $derived(['ssc-root', restProps.class]);
-
-	// Slide registration and removal can also change the current slide index.
-	$effect(() => {
-		if (
-			carousel.slides.current.element !== currentSlide ||
-			carousel.slides.current.index !== currentSlideIndex
-		)
-			untrack(() => handleSnapStart('programmatic'));
-	});
-
-	// The total can change without moving the current slide.
-	$effect(() => {
-		void carousel.slides.count;
-		announcement = '';
-	});
-
-	$effect(() => {
-		autoplayDeviceType = 'programmatic';
-		if (autoplay) carousel.autoplay.isStopped = false;
-	});
-
-	$effect(() => {
-		if (!isAutoplayEnabled) {
-			carousel.autoplay.isPausedUntilResume = false;
-			return;
-		}
-
-		const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-		function handleMotionChange() {
-			if (reducedMotion.matches) pauseAutoplay();
-		}
-
-		handleMotionChange();
-		reducedMotion.addEventListener('change', handleMotionChange);
-		return () => reducedMotion.removeEventListener('change', handleMotionChange);
-	});
-
-	$effect(() => {
-		if (
-			!carousel.navigation.isLoopEnabled &&
-			carousel.slides.committedIndex > carousel.navigation.lastIndex
-		) {
-			untrack(() => {
-				carousel.navigation.goTo(carousel.navigation.lastIndex);
-				handleSnapStart('programmatic');
-			});
-		}
-	});
-
-	// Start a finite backward run at its far end, only on initial measurement.
-	const scrollStartIndex = $derived(
-		carousel.autoplay.continuous?.direction === 'backward' ? carousel.navigation.lastIndex : 0
-	);
-	let scrollInitialized = false;
-	$effect(() => {
-		if (!carousel.autoplay.continuous) {
-			carousel.autoplay.scrollFraction = 0;
-			scrollInitialized = false;
-			return;
-		}
-		if (scrollInitialized || !carousel.root.isReady || carousel.pages.count < 2) return;
-		scrollInitialized = true;
-		if (
-			scrollStartIndex &&
-			!carousel.navigation.isLoopEnabled &&
-			carousel.slides.currentAbsoluteIndex === 0
-		) {
-			carousel.slides.currentAbsoluteIndex = scrollStartIndex;
-			untrack(() => handleSnapStart('autoplay'));
-		}
-	});
-
-	const scrollVelocity = $derived.by(() => {
-		if (
-			!carousel.autoplay.usesScrollPosition ||
-			!carousel.root.isReady ||
-			!carousel.autoplay.isPlaying
-		)
-			return 0;
-		const { speed = 40, direction } = carousel.autoplay.continuous!;
-		const magnitude = Number.isFinite(speed) && speed > 0 ? speed : 40;
-		return direction === 'backward' ? -magnitude : magnitude;
-	});
-	$effect(() => {
-		if (!scrollVelocity) return;
-		carousel.motion.state = 'scrolling';
-		const stop = startAutoScroll(scrollVelocity, (delta) => {
-			carousel.autoplay.advanceScroll(delta);
-			if (currentSlideIndex === carousel.slides.current.index) return;
-			autoplayDeviceType = 'autoplay';
-			updateAnnouncement('autoplay');
-			handleChange('autoplay');
-		});
-		return () => {
-			stop();
-			if (carousel.motion.state === 'scrolling') carousel.motion.state = 'idle';
-		};
-	});
-
-	let autoplayState: typeof carousel.autoplay.state = 'stopped';
-	$effect(() => {
-		const next = carousel.autoplay.state;
-		if (next === autoplayState || (autoplayState === 'stopped' && next === 'paused')) return;
-
-		const wasPaused = autoplayState === 'paused';
-		autoplayState = next;
-		if (!carousel.track.element || !currentSlide) return;
-
-		const event = {
-			deviceType: autoplayDeviceType,
-			root: ref!,
-			track: carousel.track.element,
-			currentSlide,
-			currentSlideId: currentSlide.id,
-			currentSlideIndex,
-			previousSlide: carousel.slides.previous.element,
-			previousSlideId,
-			previousSlideIndex: carousel.slides.previous.index,
-		};
-		untrack(() => {
-			if (next === 'stopped') onautoplaystop?.(event);
-			else if (next === 'paused') onautoplaypause?.(event);
-			else if (wasPaused) onautoplayresume?.(event);
-			else onautoplaystart?.(event);
-		});
-	});
-
-	$effect(() => {
-		const position = carousel.slides.currentAbsoluteIndex;
-		const { autoplay } = carousel.root.props;
-		if (
-			!carousel.autoplay.isPlaying ||
-			typeof autoplay !== 'object' ||
-			autoplay.mode === 'continuous'
-		)
-			return;
-
-		const delay = carousel.autoplay.delay!;
-		carousel.autoplay.timer = { position, start: performance.now(), delay };
-		const timeout = setTimeout(() => {
-			if (carousel.slides.currentAbsoluteIndex !== position) return;
-			carousel.navigation.goToNext();
-			handleSnapStart('autoplay');
-			if (
-				autoplay.stopOnLastSlide &&
-				carousel.slides.current.index === carousel.navigation.lastIndex
-			)
-				carousel.autoplay.isStopped = true;
-		}, delay);
-
-		return () => {
-			clearTimeout(timeout);
-			carousel.autoplay.timer = null;
-		};
-	});
-
-	// Restart the fallback when a new destination interrupts a transition.
-	$effect(() => {
-		void carousel.track.targetOffset;
-		if (carousel.motion.state !== 'snapping' || !carousel.track.innerElement) return;
-
-		const duration =
-			parseFloat(getComputedStyle(carousel.track.innerElement).transitionDuration) * 1000 || 0;
-		const finish = finalizeSnap;
-		const timeout = setTimeout(
-			() => {
-				if (finish === finalizeSnap) finish?.();
-			},
-			duration ? duration + 50 : 0
-		);
-
-		return () => clearTimeout(timeout);
-	});
-
-	$effect(() => {
-		if (!carousel.motion.isDraggable || !carousel.track.element) return;
-		return () => cancelDrag?.();
-	});
 
 	// Finish the current gesture before switching coordinate systems.
 	$effect.pre(() => {
@@ -419,422 +195,13 @@ Serves as the primary container. Coordinates the track, slides, navigation butto
 		void orientation;
 		void transitionType;
 		untrack(() => {
-			cancelDrag?.();
-			finalizeSnap?.();
+			pointer.cancel();
+			lifecycle.finishSnap();
 		});
 	});
-
-	$effect(() => {
-		const track = carousel.track.element;
-		if (
-			!wheel ||
-			!track ||
-			!carousel.root.isReady ||
-			carousel.pages.count < 2 ||
-			carousel.motion.isDragging
-		)
-			return;
-
-		const options = resolveWheelOptions(wheel, carousel.root.isVertical ? 'y' : 'x');
-		const isRTL = carousel.root.isRTL;
-		const shouldNavigate = createWheelTracker(options.threshold);
-
-		const handleWheel = (e: WheelEvent) => {
-			if (e.defaultPrevented || e.ctrlKey || e.metaKey || !(e.target instanceof Element)) return;
-
-			const movement = getWheelDelta(e, options.axis, track);
-			if (
-				!movement ||
-				e.target.closest('.ssc-root') !== ref ||
-				hasNativeWheelTarget(e.target, track, movement.axis)
-			)
-				return;
-
-			const { axis, delta } = movement;
-			const distance = delta * (axis === 'x' && isRTL ? -1 : 1) * (options.invert ? -1 : 1);
-			const forward = distance > 0;
-			const canMove = forward ? carousel.navigation.canGoToNext : carousel.navigation.canGoToPrev;
-			if (canMove || !options.releaseOnEdges) e.preventDefault();
-
-			// A reversal resets the accumulated distance even when the page takes over at an edge.
-			if (!shouldNavigate(distance, axis, e.timeStamp) || !canMove) return;
-			if (forward) carousel.navigation.goToNext();
-			else carousel.navigation.goToPrev();
-			handleSnapStart('wheel');
-		};
-
-		track.addEventListener('wheel', handleWheel, { passive: false });
-		return () => track.removeEventListener('wheel', handleWheel);
-	});
-
-	function handlePointerDown(e: PointerEvent) {
-		const track = carousel.track.element;
-		const trackInner = carousel.track.innerElement;
-		if (
-			!carousel.motion.isDraggable ||
-			!track ||
-			!trackInner ||
-			!currentSlide ||
-			cancelDrag ||
-			!e.isPrimary ||
-			e.button !== 0 ||
-			e.defaultPrevented
-		)
-			return;
-
-		if (
-			!(e.target instanceof Element) ||
-			e.target.closest('.ssc-root') !== ref ||
-			e.target.closest('.ssc-track') !== track
-		)
-			return;
-
-		const { pointerId, target } = e;
-		// Leave text selection, native pickers and slider gestures to their controls.
-		if (
-			(target instanceof HTMLElement && target.isContentEditable) ||
-			target.closest('textarea, select') ||
-			(target instanceof HTMLInputElement &&
-				!['button', 'submit', 'reset', 'image', 'checkbox', 'radio'].includes(target.type))
-		)
-			return;
-
-		finalizeSnap = null;
-		carousel.motion.transitionOverride = undefined;
-		autoplayDeviceType = 'pointer';
-		target.setPointerCapture(pointerId);
-		const trackOffset = carousel.track.cycleOffset;
-		const pageOffsets = carousel.pages.offsets;
-		const isLoopEnabled = carousel.navigation.isLoopEnabled;
-		const trackSize = carousel.track.size;
-		const directionStep = carousel.track.directionStep;
-		const isVertical = carousel.root.isVertical;
-		const options = resolveDragOptions(carousel.root.props.draggable);
-		const pressedDuringScroll = carousel.autoplay.usesScrollPosition;
-		const position = readPosition(trackInner, carousel.track.positionOptions);
-		const min = pageOffsets[0];
-		const max = pageOffsets.at(-1)!;
-		const origin = isLoopEnabled
-			? position - trackOffset
-			: removeResistance(position - trackOffset, min, max, options.maxOverdrag);
-		const coordinate = isVertical ? 'clientY' : 'clientX';
-		const crossCoordinate = isVertical ? 'clientX' : 'clientY';
-		const start = e[coordinate];
-		const crossStart = e[crossCoordinate];
-		const velocity = createVelocityTracker(e, coordinate);
-		carousel.track.measuredPosition = position;
-		carousel.motion.state = 'drag-starting';
-
-		pointerSession = startPointerSession(pointerSession);
-		const { signal } = pointerSession;
-		const handleBlur = () => handlePointerEnd();
-		cancelDrag = handleBlur;
-		track.addEventListener('pointermove', handlePointerMove, { signal });
-		track.addEventListener('pointerup', handlePointerEnd, { signal });
-		track.addEventListener('pointercancel', handlePointerEnd, { signal });
-		track.addEventListener('lostpointercapture', handlePointerEnd, { signal });
-		window.addEventListener('blur', handleBlur, { signal });
-
-		ondragstart?.({
-			deviceType: 'pointer',
-			root: ref!,
-			track,
-			currentSlide,
-			currentSlideId: currentSlide.id,
-			currentSlideIndex,
-			previousSlide: carousel.slides.previous.element,
-			previousSlideId,
-			previousSlideIndex: carousel.slides.previous.index,
-		});
-
-		function dragIndex(position: number, speed: number) {
-			return getDragIndex(
-				position,
-				speed,
-				pageOffsets,
-				isLoopEnabled ? trackSize : 0,
-				carousel.navigation.isRewindEnabled ? carousel.slides.committedIndex : undefined,
-				options,
-				origin
-			);
-		}
-
-		function getDistance(e: PointerEvent) {
-			return (start - e[coordinate]) * directionStep;
-		}
-
-		let distance = 0;
-		function handlePointerMove(e: PointerEvent) {
-			if (!isActivePointer(e, pointerId) || !carousel.motion.isDragging) return;
-			distance = getDistance(e);
-			velocity(e);
-			if (carousel.motion.state === 'drag-starting') {
-				if (!distance || Math.abs(distance) < options.startThreshold) return;
-				if (Math.abs(e[crossCoordinate] - crossStart) > Math.abs(distance))
-					return handlePointerEnd();
-				carousel.motion.state = 'dragging';
-			}
-			if (pointerMoveRafId === null) pointerMoveRafId = requestAnimationFrame(updateDrag);
-		}
-
-		function updateDrag() {
-			pointerMoveRafId = null;
-			if (carousel.motion.state !== 'dragging' || !currentSlide) return;
-
-			const raw = origin + distance;
-			carousel.track.measuredPosition =
-				trackOffset + (isLoopEnabled ? raw : applyResistance(raw, min, max, options.maxOverdrag));
-			if (options.updateCurrentSlideIndex === 'drag') {
-				carousel.navigation.previewDrag(dragIndex(raw, 0));
-				handleChange('pointer');
-			}
-
-			ondrag?.({
-				deviceType: 'pointer',
-				root: ref!,
-				track: track!,
-				currentSlide,
-				currentSlideId: currentSlide.id,
-				currentSlideIndex,
-				previousSlide: carousel.slides.previous.element,
-				previousSlideId,
-				previousSlideIndex: carousel.slides.previous.index,
-			});
-		}
-
-		function handlePointerEnd(e?: PointerEvent) {
-			if (e && !isActivePointer(e, pointerId)) return;
-			pointerSession = endPointerSession(pointerSession);
-			cancelDrag = undefined;
-			if (target.hasPointerCapture(pointerId)) target.releasePointerCapture(pointerId);
-			if (pointerMoveRafId !== null) {
-				cancelAnimationFrame(pointerMoveRafId);
-				updateDrag();
-			}
-
-			const wasDragging = carousel.motion.state === 'dragging';
-			const isCanceled = e?.type !== 'pointerup' || !carousel.motion.isDragging;
-			if (carousel.motion.isDragging) {
-				if (wasDragging && !isCanceled) {
-					carousel.motion.pointerId = pointerId;
-					carousel.navigation.goTo(dragIndex(origin + getDistance(e), velocity(e) * directionStep));
-				} else if (!wasDragging && pressedDuringScroll && carousel.autoplay.continuous) {
-					carousel.motion.state = 'idle';
-				} else {
-					carousel.navigation.goTo(carousel.slides.committedIndex);
-				}
-				handleSnapStart('pointer');
-			}
-
-			if (!currentSlide) return;
-			onrelease?.({
-				deviceType: 'pointer',
-				root: ref!,
-				track: track!,
-				currentSlide,
-				currentSlideId: currentSlide.id,
-				currentSlideIndex,
-				previousSlide: carousel.slides.previous.element,
-				previousSlideId,
-				previousSlideIndex: carousel.slides.previous.index,
-				isCanceled,
-			});
-
-			// Releasing exactly at a snap point leaves no transform to animate.
-			if (wasDragging && carousel.motion.state === 'idle') handleSnapEnd('pointer');
-		}
-	}
-
-	function handleChange(deviceType: ChangeEvent['deviceType']) {
-		const slide = carousel.slides.current.element;
-		const index = carousel.slides.current.index;
-		const track = carousel.track.element;
-		if (!slide) {
-			carousel.slides.previousElement = null;
-			previousSlideId = null;
-			carousel.slides.previousIndex = null;
-		}
-		if (!slide || !currentSlide || currentSlideIndex === index) {
-			currentSlide = slide;
-			currentSlideIndex = index;
-			return;
-		}
-
-		carousel.slides.previousElement = currentSlide;
-		previousSlideId = currentSlide.id;
-		carousel.slides.previousIndex = currentSlideIndex;
-		currentSlide = slide;
-		currentSlideIndex = index;
-		if (!track) return;
-
-		onchange?.({
-			deviceType,
-			root: ref!,
-			track,
-			currentSlide,
-			currentSlideId: currentSlide.id,
-			currentSlideIndex,
-			previousSlide: carousel.slides.previous.element,
-			previousSlideId,
-			previousSlideIndex: carousel.slides.previous.index,
-		});
-	}
-
-	function resolveTransition({ animate, duration, easing }: NavigationOptions) {
-		if (animate === false) duration = 0;
-		else if (typeof duration !== 'number' || !Number.isFinite(duration) || duration < 0)
-			duration = undefined;
-		if (typeof easing !== 'string' || !CSS.supports('transition-timing-function', easing))
-			easing = undefined;
-		return { duration, easing };
-	}
-
-	function handleSnapStart(deviceType: SnapEvent['deviceType'], options?: NavigationOptions) {
-		autoplayDeviceType = deviceType;
-		// Only explicit API calls carry options. Layout corrections share their device type.
-		carousel.motion.transitionOverride = options && resolveTransition(options);
-		const shouldAnnounce = !!options && options.announce !== false;
-		if (options) carousel.motion.state = 'snapping';
-		if (carousel.motion.state === 'snapping')
-			finalizeSnap = () => handleSnapEnd(deviceType, shouldAnnounce);
-		else if (carousel.motion.state === 'idle') updateAnnouncement(deviceType);
-		handleChange(deviceType);
-	}
-
-	function handleTransitionEnd({ target, propertyName }: TransitionEvent) {
-		const trackInner = carousel.track.innerElement;
-		const targetOffset = carousel.track.targetOffset;
-		if (
-			target !== trackInner ||
-			!trackInner ||
-			propertyName !== (carousel.motion.isStacked ? '--ssc-stack-position' : 'transform')
-		)
-			return;
-		// An interrupted transition may have queued its end event before the new move.
-		if (Math.abs(readPosition(trackInner, carousel.track.positionOptions) - targetOffset) < 0.5)
-			finalizeSnap?.();
-	}
-
-	function handleSnapEnd(deviceType: SnapEvent['deviceType'], shouldAnnounce = false) {
-		carousel.motion.transitionOverride = undefined;
-		finalizeSnap = null;
-		carousel.motion.state = 'idle';
-		if (!carousel.track.element || !currentSlide) return;
-		updateAnnouncement(deviceType, shouldAnnounce);
-		onsnap?.({
-			deviceType,
-			root: ref!,
-			track: carousel.track.element,
-			currentSlide,
-			currentSlideId: currentSlide.id,
-			currentSlideIndex,
-			previousSlide: carousel.slides.previous.element,
-			previousSlideId,
-			previousSlideIndex: carousel.slides.previous.index,
-		});
-	}
-
-	function updateAnnouncement(deviceType: SnapEvent['deviceType'], shouldAnnounce = false) {
-		// Drag previews and interrupted transitions can pass through several slides.
-		const currentSlideIndex = carousel.slides.current.index;
-		const slides = carousel.slides.elements;
-		const hasChanged = currentSlideIndex !== settledSlideIndex;
-		settledSlideIndex = currentSlideIndex;
-
-		if (deviceType === 'autoplay' || (deviceType === 'programmatic' && !shouldAnnounce))
-			announcement = '';
-		else if (hasChanged) {
-			announcement = announcements.changed({
-				deviceType,
-				currentSlide: slides[currentSlideIndex],
-				currentSlideIndex,
-				slideCount: slides.length,
-			});
-		}
-	}
-
-	function handleVisibilityChange() {
-		autoplayDeviceType = 'programmatic';
-		carousel.root.isDocumentInView = document.visibilityState === 'visible';
-	}
-
-	function pauseAutoplay(e?: MouseEvent) {
-		autoplayDeviceType = e ? getClickDeviceType(e) : 'programmatic';
-		carousel.autoplay.isPausedUntilResume = true;
-	}
-
-	function resumeAutoplay(e?: MouseEvent) {
-		autoplayDeviceType = e ? getClickDeviceType(e) : 'programmatic';
-		carousel.autoplay.isPausedUntilResume = false;
-		carousel.autoplay.isStopped = false;
-		// Explicitly resuming takes precedence until the next hover or focus.
-		carousel.autoplay.ignoreHover = carousel.root.isHovered;
-		carousel.autoplay.ignoreFocus = carousel.root.isFocused;
-		if (!carousel.autoplay.canPlay) {
-			carousel.navigation.goTo(scrollStartIndex);
-			handleSnapStart(autoplayDeviceType);
-		}
-	}
-
-	function handlePointerEnter() {
-		autoplayDeviceType = 'pointer';
-		carousel.autoplay.ignoreHover = false;
-		carousel.root.isHovered = true;
-	}
-
-	function handlePointerLeave() {
-		autoplayDeviceType = 'pointer';
-		carousel.root.isHovered = false;
-	}
-
-	function handleFocusIn(e: FocusEvent) {
-		const { target } = e;
-		if (!(target instanceof Element)) return;
-
-		const isKeyboardFocus = target.matches(':focus-visible');
-		autoplayDeviceType = isKeyboardFocus ? 'keyboard' : 'pointer';
-		carousel.autoplay.ignoreFocus = false;
-		carousel.root.isFocused = true;
-
-		// Pointer focus precedes a click and must not reverse the control's action.
-		const { autoplay } = carousel.root.props;
-		if (isKeyboardFocus && typeof autoplay === 'object' && autoplay.pauseOnFocus)
-			carousel.autoplay.isPausedUntilResume = true;
-
-		// A partially visible slide can still have a control entirely outside the track.
-		const track = carousel.track.element;
-		const currentSlideIndex = carousel.slides.current.index;
-		const slides = carousel.slides.elements;
-		const isVertical = carousel.root.isVertical;
-		if (!track || carousel.motion.isDragging) return;
-		if (target.closest('.ssc-track') !== track) return;
-
-		const bounds = track.getBoundingClientRect();
-		const control = target.getBoundingClientRect();
-		const before = isVertical ? control.bottom <= bounds.top : control.right <= bounds.left;
-		const after = isVertical ? control.top >= bounds.bottom : control.left >= bounds.right;
-		if (!before && !after) return;
-
-		const index = slides.findIndex((slide) => slide.contains(target));
-		if (index < 0 || index === currentSlideIndex) return;
-		let destination = Math.min(index, carousel.navigation.lastNavigableIndex);
-		if (carousel.navigation.isLoopEnabled) {
-			const isBefore = carousel.track.directionStep === 1 ? before : after;
-			if (isBefore && index > currentSlideIndex) destination -= slides.length;
-			if (!isBefore && index < currentSlideIndex) destination += slides.length;
-		}
-		carousel.navigation.goTo(destination);
-		handleSnapStart('keyboard');
-	}
-
-	function handleFocusOut(e: FocusEvent) {
-		if (ref?.contains(e.relatedTarget as Node | null)) return;
-		autoplayDeviceType = 'keyboard';
-		carousel.root.isFocused = false;
-	}
 </script>
 
-<svelte:document onvisibilitychange={handleVisibilityChange} />
+<svelte:document onvisibilitychange={playback.handleVisibilityChange} />
 
 <div
 	bind:this={ref}
@@ -853,20 +220,20 @@ Serves as the primary container. Coordinates the track, slides, navigation butto
 	aria-roledescription={roleDescription?.trim() || 'carousel'}
 	aria-details={restProps['aria-details']?.trim() || undefined}
 	{...getAccessibleTextAttributes(restProps, 'Slides')}
-	onpointerdown={handlePointerDown}
+	onpointerdown={pointer.handlePointerDown}
 	onsnapstart={({ target, detail }) => {
 		if (!(target instanceof Element) || target.closest('.ssc-root') !== ref) return;
-		handleSnapStart(detail.deviceType);
+		lifecycle.startSnap(detail.deviceType);
 	}}
-	ontransitionend={handleTransitionEnd}
-	onpointerenter={handlePointerEnter}
-	onpointerleave={handlePointerLeave}
-	onfocusin={handleFocusIn}
-	onfocusout={handleFocusOut}
+	ontransitionend={lifecycle.handleTransitionEnd}
+	onpointerenter={playback.handlePointerEnter}
+	onpointerleave={playback.handlePointerLeave}
+	onfocusin={focus.handleFocusIn}
+	onfocusout={focus.handleFocusOut}
 >
 	{@render children?.()}
 	<div class="ssc-announcement" role="status" aria-live="polite" aria-atomic="true">
-		{announcement}
+		{lifecycle.announcement}
 	</div>
 </div>
 
