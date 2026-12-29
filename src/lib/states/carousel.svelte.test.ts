@@ -1,12 +1,9 @@
-import { describe, expect, it, vi } from 'vitest';
-import { setCarouselState } from './carousel.svelte.js';
+import { describe, expect, it } from 'vitest';
+import { CarouselState } from './carousel.svelte.js';
 import type { CarouselRootProps } from '../types/props.js';
 
-// Keep the reactive state independent of a mounted component tree.
-vi.mock('svelte', () => ({ setContext: (_key: symbol, state: unknown) => state }));
-
 function createState(props: CarouselRootProps = {}) {
-	const state = setCarouselState();
+	const state = new CarouselState();
 	state.root.props = props;
 	state.track.sizeInView = 100;
 	state.slides.offsets = [0, 100, 200, 300];

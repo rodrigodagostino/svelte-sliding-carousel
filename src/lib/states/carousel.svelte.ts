@@ -1,7 +1,7 @@
 import { SvelteMap } from 'svelte/reactivity';
 import { getContext, setContext } from 'svelte';
 import { getScrollOffset, getScrollPosition } from '../utils/scroll.js';
-import type { CarouselAPI, CarouselRootProps as RootProps } from '#lib/types/index.js';
+import type { ChangeEvent, CarouselAPI, CarouselRootProps as RootProps } from '#lib/types/index.js';
 
 class CarouselRootState {
 	private readonly carousel: CarouselState;
@@ -320,6 +320,7 @@ class CarouselAutoplayState {
 		this.carousel = carousel;
 	}
 
+	deviceType: ChangeEvent['deviceType'] = 'programmatic';
 	isEnabled = $derived.by(() => !!this.carousel.root.props.autoplay);
 	continuous = $derived.by(() => {
 		const { autoplay } = this.carousel.root.props;
@@ -419,7 +420,7 @@ class CarouselSlideState<T extends number | null> {
 	isInView = $derived.by(() => this.slides.indexesInView.includes(this.liveIndex));
 }
 
-class CarouselState {
+export class CarouselState {
 	readonly root = new CarouselRootState(this);
 	readonly track = new CarouselTrackState(this);
 	readonly slides = new CarouselSlidesState();

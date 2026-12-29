@@ -1,12 +1,10 @@
 import { untrack } from 'svelte';
 import { fromStore, readable } from 'svelte/store';
 import type { CarouselAPI, NavigationOptions } from '../types/index.js';
-import type { setCarouselState } from './carousel.svelte.js';
-
-type State = ReturnType<typeof setCarouselState>;
+import type { CarouselState } from './carousel.svelte.js';
 
 interface Controller {
-	state: State;
+	state: CarouselState;
 	startSnap: (options: NavigationOptions) => void;
 	pause: CarouselAPI['autoplay']['pause'];
 	resume: CarouselAPI['autoplay']['resume'];
@@ -37,7 +35,7 @@ export function createCarouselAPI(controller: Controller) {
 	const pageOffsets = $derived(Object.freeze(current?.state.pages.offsets.slice() ?? []));
 
 	// Commands invoked inside a consumer's effect must not subscribe it to every slide change.
-	function navigate(move: (state: State) => void, options: NavigationOptions = {}) {
+	function navigate(move: (state: CarouselState) => void, options: NavigationOptions = {}) {
 		return untrack(() => {
 			if (!current || !enabled()) return false;
 			const { state, startSnap } = current;
