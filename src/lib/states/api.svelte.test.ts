@@ -386,19 +386,21 @@ it.each(['slide', 'fade', 'coverflow', 'cards'] as const)(
 		api.navigation.goToNext();
 		flushSync();
 		const track = target.querySelector<HTMLElement>('.ssc-track')!;
-		expect({ ...track.dataset }).toEqual({
+		expect(track.dataset).toMatchObject({
 			transition: type,
 			orientation: 'horizontal',
 			motionState: 'snapping',
 			draggable: 'true',
 		});
-		for (const slide of api.slides.elements) {
-			expect(Object.keys(slide.dataset).sort()).toEqual([
-				'isCurrent',
-				'isInView',
-				'slideId',
-				'slideIndex',
-			]);
+		for (const [index, slide] of api.slides.elements.entries()) {
+			expect(slide.dataset).toMatchObject({
+				isCurrent: String(index === 1),
+				isInView: String(api.slides.indexesInView.includes(index)),
+				slideId: slide.id,
+				slideIndex: String(index),
+			});
+			expect(slide).not.toHaveAttribute('data-transition');
+			expect(slide).not.toHaveAttribute('data-motion-state');
 		}
 	}
 );

@@ -25,19 +25,19 @@ async function startDrag() {
 	const track = api.track.element!;
 	// Synthetic pointers have no native capture. Dispatch directly on the track.
 	track.setPointerCapture = () => {};
-	function send(type: string, fraction: number) {
+	function send(type: string, fraction: number, pointerId = 1) {
 		track.dispatchEvent(
 			new PointerEvent(type, {
 				bubbles: true,
-				pointerId: 1,
-				isPrimary: true,
+				pointerId,
+				isPrimary: pointerId === 1,
 				clientX: api.track.sizeInView * fraction,
 			})
 		);
 	}
 	send('pointerdown', 0.9);
 	send('pointermove', 0.2);
-	return { events, send, screen };
+	return { api, events, send, screen };
 }
 
 it('flushes a pending preview before release and settles once', async () => {
@@ -52,6 +52,19 @@ it('flushes a pending preview before release and settles once', async () => {
 			'snap pointer a -> b',
 		])
 	);
+});
+
+it('ignores movement and release from a second pointer during a drag', async () => {
+	const { api, events, send } = await startDrag();
+	send('pointerdown', 0.5, 2);
+	send('pointermove', 0.9, 2);
+	send('pointerup', 0.9, 2);
+	await new Promise(requestAnimationFrame);
+	expect(api.motion.state).toBe('dragging');
+	expect(api.slides.current.id).toBe('b');
+
+	send('pointerup', 0.2);
+	await vi.waitFor(() => expect(events).toContain('snap pointer a -> b'));
 });
 
 it('restores the committed slide before reporting cancellation and ignores a late release', async () => {

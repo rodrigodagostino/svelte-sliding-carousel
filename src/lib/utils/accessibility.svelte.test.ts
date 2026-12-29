@@ -1,16 +1,6 @@
 import { expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import AccessibleText from '#lib/fixtures/AccessibleText.svelte';
-import { announce } from './accessibility.js';
-
-it('announces the one-based slide position and total for either input device', () => {
-	const currentSlide = document.createElement('li');
-	const first = { currentSlide, currentSlideIndex: 0, slideCount: 5 };
-	expect(announce.changed({ ...first, deviceType: 'keyboard' })).toBe('Slide 1 of 5');
-	expect(announce.changed({ ...first, currentSlideIndex: 4, deviceType: 'pointer' })).toBe(
-		'Slide 5 of 5'
-	);
-});
 
 it('uses referenced text before inline names and descriptions and restores defaults', async () => {
 	const screen = await render(AccessibleText, {

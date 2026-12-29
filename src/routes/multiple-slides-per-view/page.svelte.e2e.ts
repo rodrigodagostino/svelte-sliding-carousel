@@ -17,7 +17,9 @@ test.describe('Carousel - Multiple slides per view', () => {
 		await expectAligned(page, 3, 'right');
 	});
 
-	test('marks one slide and one pagination button as current', async ({ page }) => {
+	test('marks a single current slide and dot while tracking all visible slides', async ({
+		page,
+	}) => {
 		async function expectCurrent(number: number) {
 			await expectSettled(page, number);
 			await expect(page.locator('.ssc-slide[aria-current]')).toHaveCount(1);
@@ -27,21 +29,16 @@ test.describe('Carousel - Multiple slides per view', () => {
 			await expect(dot(page, number)).toHaveAttribute('aria-current', 'true');
 		}
 
-		await expectCurrent(1);
-		await dot(page, 1).press('ArrowRight');
-		await expectCurrent(2);
-		await expect(slide(page, 1)).toHaveAttribute('data-is-current', 'false');
-		await expect(dot(page, 1)).toHaveAttribute('data-is-current', 'false');
-	});
-
-	test('marks all visible slides as the track moves', async ({ page }) => {
 		const visible = page.locator('.ssc-slide[data-is-in-view="true"]');
+		await expectCurrent(1);
 		await expect(visible).toHaveCount(3);
 		await expect(slide(page, 1)).toHaveAttribute('data-is-in-view', 'true');
 		await expect(slide(page, 4)).toHaveAttribute('data-is-in-view', 'false');
 
 		await dot(page, 1).press('ArrowRight');
-		await expectSettled(page, 2);
+		await expectCurrent(2);
+		await expect(slide(page, 1)).toHaveAttribute('data-is-current', 'false');
+		await expect(dot(page, 1)).toHaveAttribute('data-is-current', 'false');
 		await expect(slide(page, 1)).toHaveAttribute('data-is-in-view', 'false');
 		await expect(slide(page, 4)).toHaveAttribute('data-is-in-view', 'true');
 		await expect(visible).toHaveCount(3);

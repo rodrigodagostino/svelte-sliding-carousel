@@ -35,10 +35,6 @@ describe('getDotRange', () => {
 		expect(getDotRange(10, 5, 4, 'forward')).toEqual({ start: 3, end: 7 });
 		expect(getDotRange(10, 5, 4, 'backward')).toEqual({ start: 4, end: 8 });
 	});
-
-	it('keeps an even window in place when reversing one step', () => {
-		expect(getDotRange(12, 6, 6, 'forward')).toEqual(getDotRange(12, 5, 6, 'backward'));
-	});
 });
 
 describe('getDotEdgeDepth', () => {

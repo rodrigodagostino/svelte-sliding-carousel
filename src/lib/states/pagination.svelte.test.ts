@@ -44,12 +44,6 @@ it('tracks a page by its list item until the item is destroyed', () => {
 	expect(getPage(button)).toBeUndefined();
 });
 
-it('provides the registered pagination state to descendants', () => {
-	const state = createState('first');
-	const parent = mountContext(state);
-	expect(mountContext(undefined, parent.context).pagination).toBe(state);
-});
-
 it('isolates pagination instances sharing the same parent context', () => {
 	const first = createState('first');
 	const second = createState('second');

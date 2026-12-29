@@ -1,11 +1,5 @@
 import { expect, it, vi } from 'vitest';
-import {
-	dispatch,
-	endPointerSession,
-	getClickDeviceType,
-	isActivePointer,
-	startPointerSession,
-} from './events.js';
+import { dispatch, endPointerSession, getClickDeviceType, startPointerSession } from './events.js';
 
 it('distinguishes pointer, keyboard and scripted clicks', () => {
 	expect(getClickDeviceType({ detail: 1, isTrusted: true })).toBe('pointer');
@@ -44,11 +38,4 @@ it('removes listeners when a pointer session is replaced or ended', () => {
 	target.dispatchEvent(new PointerEvent('pointerup'));
 	expect(current).toHaveBeenCalledOnce();
 	expect(endPointerSession(null)).toBeNull();
-});
-
-it('accepts only the pointer captured for the current drag', () => {
-	const event = new PointerEvent('pointermove', { pointerId: 3 });
-	expect(isActivePointer(event, 3)).toBe(true);
-	expect(isActivePointer(event, 8)).toBe(false);
-	expect(isActivePointer(event, null)).toBe(false);
 });
