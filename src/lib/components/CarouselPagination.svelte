@@ -96,6 +96,7 @@ Shows a dot for each navigable page within `<Carousel.Root>`. Select a page with
 
 		e.preventDefault();
 		if (currentSlideIndex === slides.current.index) return;
+
 		dispatch(ref!, 'snapstart', { deviceType: 'keyboard' });
 		focusCurrentButton();
 	}
@@ -105,12 +106,14 @@ Shows a dot for each navigable page within `<Carousel.Root>`. Select a page with
 		focusedId = null;
 		await tick();
 		if (document.activeElement !== document.body && !ref?.contains(document.activeElement)) return;
+
 		ref?.querySelector<HTMLButtonElement>('button[aria-current]:not([inert])')?.focus();
 	}
 
 	// Resizing the track or removing slides can also remove the focused button.
 	$effect(() => {
 		if (focusedId === null || items.some(({ id }) => id === focusedId)) return;
+
 		focusCurrentButton();
 	});
 

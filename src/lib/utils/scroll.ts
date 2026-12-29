@@ -47,5 +47,6 @@ export function startAutoScroll(velocity: number, advance: (delta: number) => vo
 		}
 		previous = now;
 	}
+
 	return () => cancelAnimationFrame(frame);
 }

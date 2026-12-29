@@ -36,8 +36,10 @@ Serves as a button that moves the track to the previous slide within `<Carousel.
 
 	function handleClick(e: MouseEvent & { currentTarget: HTMLButtonElement }) {
 		if (isDisabled) return;
+
 		onclick?.(e);
 		if (e.defaultPrevented) return;
+
 		navigation.goToPrev();
 		dispatch(e.currentTarget, 'snapstart', { deviceType: getClickDeviceType(e) });
 	}

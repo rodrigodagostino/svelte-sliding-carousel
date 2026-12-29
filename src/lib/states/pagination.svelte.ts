@@ -20,6 +20,7 @@ export function createPaginationPages() {
 
 	function registerPage(item: HTMLLIElement, getPage: () => CarouselPaginationDotContext) {
 		pages.set(item, getPage);
+
 		return () => {
 			pages.delete(item);
 		};

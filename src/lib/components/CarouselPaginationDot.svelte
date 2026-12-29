@@ -45,6 +45,7 @@ Renders a page button inside the `dot` snippet of `<Carousel.Pagination>`. Pagin
 
 	function handleClick(e: MouseEvent & { currentTarget: HTMLButtonElement }) {
 		if (!page || isCurrent) return;
+
 		onclick?.(e);
 		if (!e.defaultPrevented) pagination.handleClick(e, page.index);
 	}

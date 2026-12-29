@@ -36,8 +36,10 @@ Serves as a button that moves the track to the first slide within `<Carousel.Roo
 
 	function handleClick(e: MouseEvent & { currentTarget: HTMLButtonElement }) {
 		if (isDisabled) return;
+
 		onclick?.(e);
 		if (e.defaultPrevented) return;
+
 		navigation.goToFirst();
 		dispatch(e.currentTarget, 'snapstart', { deviceType: getClickDeviceType(e) });
 	}
