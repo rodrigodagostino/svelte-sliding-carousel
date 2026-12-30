@@ -2,9 +2,6 @@ import type { CarouselState } from '#lib/states/carousel.svelte.js';
 import type { CarouselRootProps, ChangeEvent } from '#lib/types/index.js';
 
 type DeviceType = ChangeEvent['deviceType'];
-type AutoplayCallback =
-	'onautoplaystart' | 'onautoplaypause' | 'onautoplayresume' | 'onautoplaystop';
-
 export function createSlideEvents(carousel: CarouselState, getProps: () => CarouselRootProps) {
 	// Preserve the last reported selection across drag previews and keyed reorders.
 	let currentSlide: HTMLLIElement | null = null;
@@ -50,7 +47,7 @@ export function createSlideEvents(carousel: CarouselState, getProps: () => Carou
 		emit('onchange', deviceType);
 	}
 
-	function emit(name: 'onchange' | 'onsnap' | AutoplayCallback, deviceType: DeviceType) {
+	function emit(name: 'onchange' | 'onsnap', deviceType: DeviceType) {
 		const callback = getProps()[name];
 		if (!callback) return;
 
@@ -81,6 +78,7 @@ export function createSlideEvents(carousel: CarouselState, getProps: () => Carou
 		get currentSlideIndex() {
 			return currentSlideIndex;
 		},
+		getEvent,
 		handleChange,
 		emit,
 		emitDrag,

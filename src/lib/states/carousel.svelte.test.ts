@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { CarouselState } from './carousel.svelte.js';
 import type { CarouselRootProps } from '../types/props.js';
+import { PlaybackState } from '#lib/modules/playback.svelte.js';
+import { ScrollState } from '#lib/modules/auto-scroll.svelte.js';
 
 function createState(props: CarouselRootProps = {}) {
 	const state = new CarouselState();
@@ -161,53 +163,60 @@ describe('navigation', () => {
 
 describe('autoplay', () => {
 	it('pauses during a drag preview and stops only after committing the final slide', () => {
-		const state = createState({ autoplay: true });
-		expect(state.autoplay.state).toBe('playing');
+		const state = createState();
+		const playback = new PlaybackState(state, () => ({}));
+		expect(playback.state).toBe('playing');
 		state.motion.state = 'drag-starting';
-		expect(state.autoplay.state).toBe('paused');
+		expect(playback.state).toBe('paused');
 		state.motion.state = 'dragging';
 		state.navigation.previewDrag(3);
-		expect(state.autoplay.state).toBe('paused');
+		expect(playback.state).toBe('paused');
 		state.navigation.goTo(3);
-		expect(state.autoplay.state).toBe('stopped');
+		expect(playback.state).toBe('stopped');
 	});
 
 	it('resumes only after all enabled pause conditions clear', () => {
-		const state = createState({
-			autoplay: { pauseOnHover: true, pauseOnFocus: false, pauseOnVisibilityChange: true },
-		});
+		const state = createState();
+		const playback = new PlaybackState(state, () => ({
+			pauseOnHover: true,
+			pauseOnFocus: false,
+			pauseOnVisibilityChange: true,
+		}));
 		state.root.isFocused = true;
-		expect(state.autoplay.isPlaying).toBe(true);
+		expect(playback.state).toBe('playing');
 		state.root.isHovered = true;
-		expect(state.autoplay.state).toBe('paused');
+		expect(playback.state).toBe('paused');
 		state.root.isDocumentInView = false;
 		state.root.isHovered = false;
-		expect(state.autoplay.state).toBe('paused');
-		state.autoplay.isPausedUntilResume = true;
+		expect(playback.state).toBe('paused');
+		playback.isPausedUntilResume = true;
 		state.root.isDocumentInView = true;
-		expect(state.autoplay.state).toBe('paused');
-		state.autoplay.isPausedUntilResume = false;
-		expect(state.autoplay.isPlaying).toBe(true);
+		expect(playback.state).toBe('paused');
+		playback.isPausedUntilResume = false;
+		expect(playback.state).toBe('playing');
 	});
 
 	it('stops when all slides fit even with rewind enabled', () => {
-		const state = createState({ autoplay: true, loop: 'rewind' });
+		const state = createState({ loop: 'rewind' });
+		const playback = new PlaybackState(state, () => ({}));
 		state.navigation.goTo(3);
-		expect(state.autoplay.isPlaying).toBe(true);
+		expect(playback.state).toBe('playing');
 		state.track.sizeInView = 400;
-		expect(state.autoplay.state).toBe('stopped');
+		expect(playback.state).toBe('stopped');
 	});
 });
 
 describe('continuous autoplay', () => {
 	it('preserves fractional progress through resizing and takes over from the current position', () => {
-		const state = createState({ autoplay: { mode: 'continuous' } });
-		state.autoplay.advanceScroll(45);
+		const state = createState();
+		const playback = new ScrollState(state, () => ({}));
+		state.motion.scroll = playback;
+		playback.advanceScroll(45);
 		expect(state.track.displayPosition).toBe(45);
 		expect(state.track.progress).toBeCloseTo(45 / 300);
 		expect(state.slides.current.index).toBe(0);
-		state.autoplay.isPausedUntilResume = true;
-		expect(state.autoplay.state).toBe('paused');
+		playback.isPausedUntilResume = true;
+		expect(playback.state).toBe('paused');
 		state.slides.offsets = [0, 200, 400, 600];
 		expect(state.track.displayPosition).toBe(90);
 		expect(state.track.progress).toBeCloseTo(90 / 600);
@@ -218,37 +227,42 @@ describe('continuous autoplay', () => {
 	});
 
 	it('wraps both ways with uneven widths, center alignment and gaps', () => {
-		const state = createState({ autoplay: { mode: 'continuous' }, loop: true, align: 'center' });
+		const state = createState({ loop: true, align: 'center' });
+		const playback = new ScrollState(state, () => ({}));
+		state.motion.scroll = playback;
 		state.slides.sizes = [100, 80, 120, 60];
 		state.slides.offsets = [0, 110, 200, 330];
 		expect(state.pages.offsets).toEqual([0, 100, 210, 310]);
-		state.autoplay.advanceScroll(-95);
+		playback.advanceScroll(-95);
 		expect(state.slides.current.index).toBe(3);
 		expect(state.motion.direction).toBe('backward');
 		expect(state.track.displayPosition).toBeCloseTo(305);
 		expect(state.track.progress).toBeCloseTo(305 / 400);
-		state.autoplay.advanceScroll(400000 + 105);
+		playback.advanceScroll(400000 + 105);
 		expect(state.slides.current.index).toBe(0);
 		expect(state.motion.direction).toBe('forward');
 		expect(state.track.displayPosition).toBeCloseTo(10);
 		expect(state.track.progress).toBeCloseTo(10 / 400);
-		state.autoplay.advanceScroll(220);
+		playback.advanceScroll(220);
 		expect(state.pages.current).toBe(3);
 		expect(state.track.displayPosition).toBeCloseTo(230);
 	});
 
 	it('stops at the actual boundary in either direction with insufficient loop space', () => {
-		const state = createState({ autoplay: { mode: 'continuous' }, loop: true });
+		const state = createState({ loop: true });
+		let direction = $state<'forward' | 'backward'>('forward');
+		const playback = new ScrollState(state, () => ({ direction }));
+		state.motion.scroll = playback;
 		state.track.sizeInView = 250;
-		state.autoplay.advanceScroll(149);
-		expect(state.autoplay.isPlaying).toBe(true);
-		state.autoplay.advanceScroll(5);
+		playback.advanceScroll(149);
+		expect(playback.state).toBe('playing');
+		playback.advanceScroll(5);
 		expect(state.track.displayPosition).toBe(150);
-		expect(state.autoplay.state).toBe('stopped');
-		state.root.props.autoplay = { mode: 'continuous', direction: 'backward' };
-		expect(state.autoplay.isPlaying).toBe(true);
-		state.autoplay.advanceScroll(-151);
+		expect(playback.state).toBe('stopped');
+		direction = 'backward';
+		expect(playback.state).toBe('playing');
+		playback.advanceScroll(-151);
 		expect(state.track.displayPosition).toBe(0);
-		expect(state.autoplay.state).toBe('stopped');
+		expect(playback.state).toBe('stopped');
 	});
 });

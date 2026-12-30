@@ -1,7 +1,7 @@
 <!--
 @component
 ## <Carousel.Root>
-Serves as the primary container. Coordinates the track, slides, navigation buttons and pagination, and handles dragging, autoplay and optional modules.
+Serves as the primary container. Coordinates the track, slides, navigation buttons and pagination, and handles dragging and optional modules.
 
 ### Props
 - `ref`: reference to the carousel element (HTMLDivElement). `[$bindable]` Default: `null`.
@@ -22,15 +22,6 @@ Serves as the primary container. Coordinates the track, slides, navigation butto
   - `updateCurrentSlideIndex`: updates the current slide and pagination during the drag (`drag`) or on release (`release`). Default: `release`.
   - `maxOverdrag`: maximum distance the track can stretch past either end (in pixels). Set to `0` for a hard stop. Default: `120`.
   - `velocitySensitivity`: multiplier for release velocity. Set to `0` to snap based on distance alone. Default: `1`.
-- `autoplay`: advances slides automatically. Use `bind:api` to provide pause and resume controls. Starts paused when the user prefers reduced motion. Pass an object to customize the following options. Default: `false`.
-  - `mode`: `interval` (default) or `continuous` for marquee scrolling.
-  - `speed`: continuous scrolling speed in pixels per second. Default: `40`.
-  - `direction`: continuous scrolling direction (`forward` or `backward`). Default: `forward`.
-  - `delay`: time between interval advances (in milliseconds). Default: `4000`.
-  - `pauseOnHover`: pauses while the pointer is over the carousel. Default: `true`.
-  - `pauseOnFocus`: pauses on keyboard focus until the user resumes autoplay. Default: `true`.
-  - `pauseOnVisibilityChange`: pauses while the page is hidden. Default: `true`.
-  - `stopOnLastSlide`: stops interval autoplay when it reaches the last slide. Default: `false`.
 - `modules`: optional features from `/modules` or custom modules. Default: none.
 - `announcements`: provides a `changed` function that returns the screen reader announcement when manual or explicit API navigation settles on a different slide. Default: the built-in slide announcement.
 - `role`: use `region` to make the carousel a landmark. Default: `group`.
@@ -49,10 +40,6 @@ Serves as the primary container. Coordinates the track, slides, navigation butto
 - `onrelease`: the pointer releases the track or the interaction is canceled.
 - `onchange`: the current slide index changes, including previews and reversals during a drag.
 - `onsnap`: the track settles, even when it snaps back to the same slide.
-- `onautoplaystart`: autoplay starts.
-- `onautoplaypause`: autoplay pauses.
-- `onautoplayresume`: autoplay resumes after a pause.
-- `onautoplaystop`: autoplay stops.
 - `ondestroyed`: the carousel is destroyed.
 
 ### Usage
@@ -77,7 +64,6 @@ Serves as the primary container. Coordinates the track, slides, navigation butto
 <script lang="ts">
 	import { onDestroy, onMount, untrack } from 'svelte';
 	import { createMotionLifecycle } from '#lib/core/motion/lifecycle.svelte.js';
-	import { createAutoplay } from '#lib/core/motion/autoplay.svelte.js';
 	import { setupModules } from '#lib/core/modules.svelte.js';
 	import { createPointer } from '#lib/core/interactions/pointer.svelte.js';
 	import { createFocusHandlers } from '#lib/core/interactions/focus.js';
@@ -97,7 +83,6 @@ Serves as the primary container. Coordinates the track, slides, navigation butto
 		dir,
 		transition = undefined,
 		draggable = true,
-		autoplay = false,
 		modules = [],
 		role = 'group',
 		'aria-roledescription': roleDescription,
@@ -115,7 +100,7 @@ Serves as the primary container. Coordinates the track, slides, navigation butto
 	onMount(() => {
 		carousel.root.element = ref;
 		api = controls.api;
-		playback.handleVisibilityChange();
+		handleVisibilityChange();
 		onmounted?.(null);
 		if (!ref) return;
 		const observer = new IntersectionObserver(([entry]) => {
@@ -161,27 +146,28 @@ Serves as the primary container. Coordinates the track, slides, navigation butto
 			orientation,
 			transition: _transition,
 			draggable,
-			autoplay: autoplay && {
-				pauseOnHover: true,
-				pauseOnFocus: true,
-				pauseOnVisibilityChange: true,
-				...(autoplay === true ? {} : autoplay),
-			},
 		};
 	});
 
 	const lifecycle = createMotionLifecycle(carousel, () => restProps);
-	const playback = createAutoplay(carousel, lifecycle, () => autoplay);
 	const pointer = createPointer(carousel, lifecycle);
 	const focus = createFocusHandlers(carousel, lifecycle);
 
 	const controls = createCarouselAPI({
 		state: carousel,
 		startSnap: (options) => lifecycle.startSnap('programmatic', options),
-		pause: playback.pause,
-		resume: playback.resume,
 	});
 	const destroyModules = setupModules(() => modules, controls.api, carousel, lifecycle);
+
+	function handleVisibilityChange() {
+		carousel.motion.deviceType = 'programmatic';
+		carousel.root.isDocumentInView = document.visibilityState === 'visible';
+	}
+
+	function handleHover(isHovered: boolean) {
+		carousel.motion.deviceType = 'pointer';
+		carousel.root.isHovered = isHovered;
+	}
 
 	const classes = $derived(['ssc-root', restProps.class]);
 
@@ -197,7 +183,7 @@ Serves as the primary container. Coordinates the track, slides, navigation butto
 	});
 </script>
 
-<svelte:document onvisibilitychange={playback.handleVisibilityChange} />
+<svelte:document onvisibilitychange={handleVisibilityChange} />
 
 <div
 	bind:this={ref}
@@ -222,8 +208,8 @@ Serves as the primary container. Coordinates the track, slides, navigation butto
 		lifecycle.startSnap(detail.deviceType);
 	}}
 	ontransitionend={lifecycle.handleTransitionEnd}
-	onpointerenter={playback.handlePointerEnter}
-	onpointerleave={playback.handlePointerLeave}
+	onpointerenter={() => handleHover(true)}
+	onpointerleave={() => handleHover(false)}
 	onfocusin={focus.handleFocusIn}
 	onfocusout={focus.handleFocusOut}
 >

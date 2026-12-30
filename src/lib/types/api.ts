@@ -151,27 +151,6 @@ interface CarouselNavigationAPI {
 	goToLast(options?: NavigationOptions): boolean;
 }
 
-interface CarouselAutoplayAPI {
-	/** Effective playback state, including temporary pauses from hover, dragging or a hidden page. */
-	readonly state: 'stopped' | 'playing' | 'paused';
-	/** Configured playback mode, or null when disabled. */
-	readonly mode: 'interval' | 'continuous' | null;
-	/** Whether autoplay is configured, even when paused or stopped. */
-	readonly isEnabled: boolean;
-	/** Whether a pause action, keyboard focus or reduced motion requires an explicit resume. */
-	readonly isPausedUntilResume: boolean;
-	/** Interval delay in milliseconds, or null outside interval mode. */
-	readonly delay: number | null;
-	/** Elapsed fraction of the delay before the next page (0–1). Zero in continuous mode or while paused or stopped. */
-	readonly delayProgress: number;
-	/** Pause until explicitly resumed. Pass the click event to preserve the input source. */
-	pause(event?: MouseEvent): void;
-	/** Resume playback, restarting from the opposite end if needed. Pass the click event to preserve the input source. */
-	resume(event?: MouseEvent): void;
-	/** Resume stopped or explicitly paused playback. Otherwise pause until resumed, including during temporary pauses. */
-	toggle(event?: MouseEvent): void;
-}
-
 /**
  * Reactive state and controls exposed by `bind:api` on `Carousel.Root`.
  * Navigation methods return true when a move is accepted. Use `onsnap` to detect completion.
@@ -189,6 +168,4 @@ export interface CarouselAPI {
 	readonly motion: CarouselMotionAPI;
 	/** Movement capabilities and commands. */
 	readonly navigation: CarouselNavigationAPI;
-	/** Automatic playback and its controls. */
-	readonly autoplay: CarouselAutoplayAPI;
 }

@@ -21,7 +21,6 @@ export const defaultRootProps: RootProps = {
 		easing: 'cubic-bezier(0.2, 1, 0.1, 1)',
 	},
 	draggable: resolveDragOptions(),
-	autoplay: false,
 };
 
 export const defaultSlides = [

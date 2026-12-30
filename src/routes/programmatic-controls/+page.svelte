@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { Carousel } from '#lib/index.js';
-	import AutoplayButton from '#lib/fixtures/AutoplayButton.svelte';
 	import { defaultSlides as slides } from '../fixtures.js';
 	import { getLayoutState } from '../states.svelte.js';
 	import '#lib/styles.css';
@@ -22,7 +21,6 @@
 
 <section>
 	<Carousel.Root {...layout.props} bind:api aria-label="Photo gallery">
-		<AutoplayButton {api} />
 		<Carousel.Track>
 			{#each slides as { id, imgSrc, alt }, index (id)}
 				<Carousel.Slide {id} {index}>

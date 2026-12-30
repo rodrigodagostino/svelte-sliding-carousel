@@ -5,6 +5,5 @@ export const load: PageLoad = () => ({
 		loop: true,
 		slidesPerView: 3,
 		gap: 12,
-		autoplay: { mode: 'continuous', speed: 40, direction: 'forward' },
 	},
 });

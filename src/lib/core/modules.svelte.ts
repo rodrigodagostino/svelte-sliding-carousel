@@ -28,14 +28,15 @@ export function setupModules(
 		const selected = new SvelteMap<string, CarouselModule>();
 		for (const module of getModules()) {
 			const { kind } = module;
-			if (selected.has(kind)) {
+			const key = kind === 'autoScroll' ? 'autoplay' : kind;
+			if (selected.has(key)) {
 				// eslint-disable-next-line svelte/no-inspect -- Svelte removes this warning in production across bundlers.
 				$inspect(kind).with((_, name) => {
 					console.warn(`Carousel.Root ignored conflicting module "${name}".`);
 				});
 				continue;
 			}
-			selected.set(kind, module);
+			selected.set(key, module);
 		}
 
 		// Keep each instance's effects alive across unrelated prop and module changes.

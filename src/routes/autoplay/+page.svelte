@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { Carousel } from '#lib/index.js';
+	import { autoplay } from '#lib/modules/index.js';
 	import AutoplayButton from '#lib/fixtures/AutoplayButton.svelte';
-	import { getCarouselState } from '#lib/states/carousel.svelte.js';
 	import { defaultAutoplay, defaultSlides } from '../fixtures.js';
 	import { getLayoutState } from '../states.svelte.js';
 	import '#lib/styles.css';
@@ -16,21 +16,10 @@
 		{ key: 'stopOnLastSlide', label: 'Stop on last slide' },
 	] as const;
 
-	const autoplay = $derived(layout.props.autoplay);
-	const progress = $derived(api?.autoplay.delayProgress ?? 0);
-	let previous = $state(defaultAutoplay);
-	const options = $derived(
-		autoplay === true || (autoplay && autoplay.mode === 'continuous')
-			? defaultAutoplay
-			: autoplay
-				? { ...defaultAutoplay, ...autoplay }
-				: previous
-	);
-
-	function toggleAutoplay() {
-		if (autoplay) previous = options;
-		layout.setProp('autoplay', autoplay ? false : previous);
-	}
+	let enabled = $state(true);
+	const options = $state({ ...defaultAutoplay });
+	const playback = autoplay(() => options);
+	const progress = $derived(playback.delayProgress);
 </script>
 
 <svelte:head>
@@ -38,22 +27,20 @@
 </svelte:head>
 
 {#snippet autoplayStatus()}
-	{const carousel = $derived(getCarouselState())}
-	{const autoplayOptions = $derived(carousel.root.props.autoplay)}
 	<p aria-live="polite">
-		{#if !autoplayOptions}
+		{#if !playback.isEnabled}
 			Autoplay is off.
-		{:else if carousel.autoplay.isStopped || !carousel.navigation.canGoToNext}
+		{:else if playback.state === 'stopped'}
 			Stopped at the last slide.
-		{:else if carousel.autoplay.isPausedUntilResume}
+		{:else if playback.isPausedUntilResume}
 			Autoplay is paused.
-		{:else if carousel.motion.isDragging}
+		{:else if api?.motion.isDragging}
 			Paused while dragging.
-		{:else if typeof autoplayOptions === 'object' && autoplayOptions.pauseOnHover && carousel.root.isHovered && !carousel.autoplay.ignoreHover}
+		{:else if playback.state === 'paused' && options.pauseOnHover && api?.root.isHovered}
 			Paused while the pointer is over the carousel.
-		{:else if typeof autoplayOptions === 'object' && autoplayOptions.pauseOnFocus && carousel.root.isFocused && !carousel.autoplay.ignoreFocus}
+		{:else if playback.state === 'paused' && options.pauseOnFocus && api?.root.isFocused}
 			Paused while the carousel has focus.
-		{:else if carousel.autoplay.isPaused}
+		{:else if playback.state === 'paused'}
 			Paused while the tab is hidden.
 		{:else}
 			Playing automatically.
@@ -63,8 +50,8 @@
 
 <div class="playground">
 	<div class="preview">
-		<Carousel.Root {...layout.props} bind:api>
-			<AutoplayButton {api} />
+		<Carousel.Root {...layout.props} modules={enabled ? [playback] : []} bind:api>
+			<AutoplayButton {api} {playback} />
 			<div class="gallery">
 				<Carousel.Track>
 					{#each defaultSlides as { id, imgSrc, alt }, index (id)}
@@ -99,11 +86,11 @@
 		<header>
 			<h1>Autoplay</h1>
 			<label>
-				<input type="checkbox" checked={!!autoplay} onchange={toggleAutoplay} />
+				<input type="checkbox" bind:checked={enabled} />
 				Enabled
 			</label>
 		</header>
-		<fieldset disabled={!autoplay}>
+		<fieldset disabled={!enabled}>
 			<label>
 				Delay <b>{options.delay / 1000}s</b>
 				<input
@@ -113,32 +100,26 @@
 					step="500"
 					aria-label="Delay"
 					aria-valuetext={`${options.delay / 1000} seconds`}
-					bind:value={
-						() => options.delay, (delay) => layout.setProp('autoplay', { ...options, delay })
-					}
+					bind:value={options.delay}
 				/>
 			</label>
 			{#each flags as { key, label } (key)}
 				<label>
 					{label}
-					<input
-						type="checkbox"
-						bind:checked={
-							() => options[key],
-							(value) => layout.setProp('autoplay', { ...options, [key]: value })
-						}
-					/>
+					<input type="checkbox" bind:checked={options[key]} />
 				</label>
 			{/each}
 		</fieldset>
-		<label>
-			Loop
-			<select bind:value={() => layout.props.loop, (value) => layout.setProp('loop', value)}>
-				<option value={false}>Off</option>
-				<option value={true}>Infinite</option>
-				<option value="rewind">Rewind</option>
-			</select>
-		</label>
+		<fieldset>
+			<label>
+				Loop
+				<select bind:value={() => layout.props.loop, (value) => layout.setProp('loop', value)}>
+					<option value={false}>Off</option>
+					<option value={true}>Infinite</option>
+					<option value="rewind">Rewind</option>
+				</select>
+			</label>
+		</fieldset>
 	</section>
 </div>
 

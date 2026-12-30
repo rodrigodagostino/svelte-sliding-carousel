@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { Carousel } from '#lib/index.js';
-	import { wheel } from '#lib/modules/index.js';
+	import { autoScroll, wheel } from '#lib/modules/index.js';
 	import AutoplayButton from '#lib/fixtures/AutoplayButton.svelte';
 	import { defaultSlides } from '../fixtures.js';
 	import { getLayoutState } from '../states.svelte.js';
@@ -8,14 +8,14 @@
 	import '../playground.css';
 
 	const layout = getLayoutState();
-	const modules = [wheel()];
 	let api = $state.raw<Carousel.API | null>(null);
 
-	const autoplay = $derived(layout.props.autoplay);
+	let speed = $state(40);
+	let direction = $state<'forward' | 'backward'>('forward');
+	let pauseOnHover = $state(true);
+	const playback = autoScroll(() => ({ speed, direction, pauseOnHover }));
+	const modules = [playback, wheel()];
 	const progress = $derived(api?.track.progress ?? 0);
-	const options = $derived(
-		typeof autoplay === 'object' && autoplay.mode === 'continuous' ? autoplay : null
-	);
 </script>
 
 <svelte:head>
@@ -25,7 +25,7 @@
 <div class="playground">
 	<div class="preview">
 		<Carousel.Root {...layout.props} {modules} bind:api>
-			<AutoplayButton {api} />
+			<AutoplayButton {api} {playback} />
 			<div class="gallery">
 				<Carousel.Track>
 					{#each defaultSlides as { id, imgSrc, alt }, index (id)}
@@ -60,55 +60,30 @@
 	</div>
 	<section>
 		<h1>Auto scroll</h1>
-		{#if options}
-			<fieldset>
-				<label>
-					Speed <b>{options.speed ?? 40} px/s</b>
-					<input
-						type="range"
-						min="10"
-						max="300"
-						step="10"
-						aria-label="Speed"
-						bind:value={
-							() => options?.speed ?? 40,
-							(speed) => layout.setProp('autoplay', { ...options, mode: 'continuous', speed })
-						}
-					/>
-				</label>
-				<label>
-					Direction
-					<select
-						bind:value={
-							() => options?.direction ?? 'forward',
-							(direction) =>
-								layout.setProp('autoplay', { ...options, mode: 'continuous', direction })
-						}
-					>
-						<option value="forward">Forward</option>
-						<option value="backward">Backward</option>
-					</select>
-				</label>
-				<label>
-					Pause on hover
-					<input
-						type="checkbox"
-						bind:checked={
-							() => options?.pauseOnHover ?? true,
-							(pauseOnHover) =>
-								layout.setProp('autoplay', { ...options, mode: 'continuous', pauseOnHover })
-						}
-					/>
-				</label>
-				<label>
-					Loop
-					<input
-						type="checkbox"
-						bind:checked={() => layout.props.loop === true, (loop) => layout.setProp('loop', loop)}
-					/>
-				</label>
-			</fieldset>
-		{/if}
+		<fieldset>
+			<label>
+				Speed <b>{speed} px/s</b>
+				<input type="range" min="10" max="300" step="10" aria-label="Speed" bind:value={speed} />
+			</label>
+			<label>
+				Direction
+				<select bind:value={direction}>
+					<option value="forward">Forward</option>
+					<option value="backward">Backward</option>
+				</select>
+			</label>
+			<label>
+				Pause on hover
+				<input type="checkbox" bind:checked={pauseOnHover} />
+			</label>
+			<label>
+				Loop
+				<input
+					type="checkbox"
+					bind:checked={() => layout.props.loop === true, (loop) => layout.setProp('loop', loop)}
+				/>
+			</label>
+		</fieldset>
 	</section>
 </div>
 

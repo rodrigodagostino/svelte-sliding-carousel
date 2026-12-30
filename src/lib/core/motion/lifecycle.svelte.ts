@@ -68,7 +68,7 @@ export function createMotionLifecycle(carousel: CarouselState, getProps: () => C
 	}
 
 	function handleSnapStart(deviceType: ChangeEvent['deviceType'], options?: NavigationOptions) {
-		carousel.autoplay.deviceType = deviceType;
+		carousel.motion.deviceType = deviceType;
 		// Only explicit API calls carry options. Layout corrections share their device type.
 		carousel.motion.transitionOverride = options && resolveTransition(options);
 		const shouldAnnounce = !!options && options.announce !== false;
@@ -124,7 +124,7 @@ export function createMotionLifecycle(carousel: CarouselState, getProps: () => C
 
 	function handleScroll() {
 		if (events.currentSlideIndex === carousel.slides.current.index) return;
-		carousel.autoplay.deviceType = 'autoplay';
+		carousel.motion.deviceType = 'autoplay';
 		updateAnnouncement('autoplay');
 		events.handleChange('autoplay');
 	}

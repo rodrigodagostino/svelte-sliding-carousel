@@ -1,29 +1,13 @@
 import { untrack } from 'svelte';
-import { fromStore, readable } from 'svelte/store';
 import type { CarouselAPI, NavigationOptions } from '../types/index.js';
 import type { CarouselState } from './carousel.svelte.js';
 
 interface Controller {
 	state: CarouselState;
 	startSnap: (options: NavigationOptions) => void;
-	pause: CarouselAPI['autoplay']['pause'];
-	resume: CarouselAPI['autoplay']['resume'];
 }
 
 const empty = Object.freeze([]);
-
-// Share one animation frame loop, and only run it while progress has reactive readers.
-const clock = fromStore(
-	readable(0, (set) => {
-		function tick() {
-			set(performance.now());
-			frame = requestAnimationFrame(tick);
-		}
-		let frame: number;
-		tick();
-		return () => cancelAnimationFrame(frame);
-	})
-);
 
 export function createCarouselAPI(controller: Controller) {
 	let current = $state.raw<Controller | null>(controller);
@@ -59,20 +43,6 @@ export function createCarouselAPI(controller: Controller) {
 		return untrack(() => {
 			const index = current?.state.slides.getIndexById(id) ?? -1;
 			return index >= 0 && goTo(index, options);
-		});
-	}
-
-	function playback(action: 'pause' | 'resume' | 'toggle', event?: MouseEvent) {
-		untrack(() => {
-			if (!current?.state.autoplay.isEnabled || (measured()?.pages.count ?? 0) < 2) return;
-			if (action === 'toggle') {
-				action =
-					current.state.autoplay.isPausedUntilResume || current.state.autoplay.state === 'stopped'
-						? 'resume'
-						: 'pause';
-			}
-			if (action === 'resume' && current.state.motion.isDragging) return;
-			current[action](event);
 		});
 	}
 
@@ -265,39 +235,6 @@ export function createCarouselAPI(controller: Controller) {
 			navigate(({ navigation }) => navigation.goToLast(), options),
 	});
 
-	const autoplay = Object.freeze({
-		get state() {
-			return current?.state.autoplay.state ?? 'stopped';
-		},
-		get mode() {
-			return current?.state.autoplay.mode ?? null;
-		},
-		get isEnabled() {
-			return current?.state.autoplay.isEnabled ?? false;
-		},
-		get isPausedUntilResume() {
-			return current?.state.autoplay.isPausedUntilResume ?? false;
-		},
-		get delay() {
-			return current?.state.autoplay.delay ?? null;
-		},
-		get delayProgress() {
-			const state = current?.state;
-			const timer = state?.autoplay.timer;
-			if (
-				!state?.autoplay.isPlaying ||
-				!timer ||
-				timer.position !== state.slides.currentAbsoluteIndex ||
-				!(timer.delay > 0)
-			)
-				return 0;
-			return Math.max(0, Math.min(1, (clock.current - timer.start) / timer.delay));
-		},
-		pause: (event?: MouseEvent) => playback('pause', event),
-		resume: (event?: MouseEvent) => playback('resume', event),
-		toggle: (event?: MouseEvent) => playback('toggle', event),
-	});
-
 	const api: CarouselAPI = Object.freeze({
 		root,
 		track,
@@ -305,7 +242,6 @@ export function createCarouselAPI(controller: Controller) {
 		pages,
 		motion,
 		navigation,
-		autoplay,
 	});
 
 	return {

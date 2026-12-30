@@ -2,6 +2,7 @@ import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, expect, it, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import type { Carousel } from '#lib/index.js';
+import { autoplay, autoScroll } from '#lib/modules/index.js';
 import Fixture from '#lib/fixtures/Carousel.svelte';
 
 const cleanup: (() => void)[] = [];
@@ -237,109 +238,118 @@ it('uses overrides once and preserves defaults for invalid overrides', async () 
 });
 
 it('resets autoplay delay progress on navigation, pause, stop and teardown', async () => {
-	const { api, ready, fixture } = render({ autoplay: { delay: 60000 } });
-	expect(api.autoplay.delayProgress).toBe(0);
+	const playback = autoplay({ delay: 60000 });
+	const { api, ready, fixture } = render({ modules: [playback] });
+	expect(playback.delayProgress).toBe(0);
 	await ready();
-	await expect.poll(() => api.autoplay.delayProgress).toBeGreaterThan(0);
+	await expect.poll(() => playback.delayProgress).toBeGreaterThan(0);
 	api.navigation.goToNext();
-	expect(api.autoplay.delayProgress).toBe(0);
-	await expect.poll(() => api.autoplay.delayProgress).toBeGreaterThan(0);
-	api.autoplay.pause();
-	expect(api.autoplay.delayProgress).toBe(0);
+	expect(playback.delayProgress).toBe(0);
+	await expect.poll(() => playback.delayProgress).toBeGreaterThan(0);
+	playback.pause();
+	expect(playback.delayProgress).toBe(0);
 	flushSync();
-	api.autoplay.resume();
-	await expect.poll(() => api.autoplay.delayProgress).toBeGreaterThan(0);
+	playback.resume();
+	await expect.poll(() => playback.delayProgress).toBeGreaterThan(0);
 	api.navigation.goToLast();
-	expect(api.autoplay.delayProgress).toBe(0);
+	expect(playback.delayProgress).toBe(0);
 	flushSync(() => fixture.hide());
-	expect(api.autoplay.delayProgress).toBe(0);
+	expect(playback.delayProgress).toBe(0);
 });
 
 it('controls enabled playback and leaves a disabled carousel at the last position', async () => {
-	const playing = render({ autoplay: { delay: 60000 } });
+	const playback = autoplay({ delay: 60000 });
+	const playing = render({ modules: [playback] });
+	const detached = autoplay();
 	const disabled = render();
 	await Promise.all([playing.ready(), disabled.ready()]);
 	const { api } = playing;
-	expect(api.autoplay.isEnabled).toBe(true);
-	expect(disabled.api.autoplay.isEnabled).toBe(false);
-	disabled.api.autoplay.pause();
-	expect(disabled.api.autoplay.isPausedUntilResume).toBe(false);
-	api.autoplay.pause();
-	expect(api.autoplay.isPausedUntilResume).toBe(true);
-	expect(api.autoplay.state).toBe('paused');
-	api.autoplay.resume();
-	expect(api.autoplay.isPausedUntilResume).toBe(false);
-	expect(api.autoplay.state).toBe('playing');
+	expect(playback.isEnabled).toBe(true);
+	expect(detached.isEnabled).toBe(false);
+	expect(disabled.api).not.toHaveProperty('autoplay');
+	detached.pause();
+	expect(detached.isPausedUntilResume).toBe(false);
+	playback.pause();
+	expect(playback.isPausedUntilResume).toBe(true);
+	expect(playback.state).toBe('paused');
+	playback.resume();
+	expect(playback.isPausedUntilResume).toBe(false);
+	expect(playback.state).toBe('playing');
 	api.navigation.goToLast();
-	expect(api.autoplay.state).toBe('stopped');
-	expect(api.autoplay.isEnabled).toBe(true);
-	expect(api.autoplay.isPausedUntilResume).toBe(false);
-	api.autoplay.resume();
+	expect(playback.state).toBe('stopped');
+	expect(playback.isEnabled).toBe(true);
+	expect(playback.isPausedUntilResume).toBe(false);
+	playback.resume();
 	expect(api.slides.current.index).toBe(0);
 	disabled.api.navigation.goToLast();
-	disabled.api.autoplay.resume();
+	detached.resume();
 	expect(disabled.api.slides.current.index).toBe(4);
 });
 
 it('keeps temporary autoplay pauses separate from the user’s pause choice', async () => {
-	const { api, ready, target, fixture } = render({ autoplay: { delay: 60000 } });
+	const playback = autoplay({ delay: 60000 });
+	const { ready, target, fixture } = render({ modules: [playback] });
 	await ready();
 	const root = target.querySelector('.ssc-root')!;
 	root.dispatchEvent(new PointerEvent('pointerenter'));
-	expect(api.autoplay.state).toBe('paused');
-	expect(api.autoplay.isPausedUntilResume).toBe(false);
-	api.autoplay.pause();
+	expect(playback.state).toBe('paused');
+	expect(playback.isPausedUntilResume).toBe(false);
+	playback.pause();
 	root.dispatchEvent(new PointerEvent('pointerleave'));
-	expect(api.autoplay.isPausedUntilResume).toBe(true);
-	expect(api.autoplay.state).toBe('paused');
+	expect(playback.isPausedUntilResume).toBe(true);
+	expect(playback.state).toBe('paused');
 	flushSync(() => fixture.hide());
-	expect(api.autoplay.isEnabled).toBe(false);
-	expect(api.autoplay.isPausedUntilResume).toBe(false);
+	expect(playback.isEnabled).toBe(false);
+	expect(playback.isPausedUntilResume).toBe(false);
 });
 
 it('preserves pointer, keyboard and programmatic sources for playback actions', async () => {
 	const sources: string[] = [];
-	const { api, ready, target } = render({
-		autoplay: { delay: 60000, pauseOnHover: false },
-		onautoplaypause: ({ deviceType }) => sources.push(deviceType),
-		onautoplayresume: ({ deviceType }) => sources.push(deviceType),
+	const playback = autoplay({
+		delay: 60000,
+		pauseOnHover: false,
+		onpause: ({ deviceType }) => sources.push(deviceType),
+		onresume: ({ deviceType }) => sources.push(deviceType),
 	});
+	const { ready, target } = render({ modules: [playback] });
 	await ready();
 	const button = document.createElement('button');
 	button.textContent = 'Playback';
 	target.append(button);
-	button.onclick = api.autoplay.pause;
+	button.onclick = playback.pause;
 	await userEvent.click(button);
-	button.onclick = api.autoplay.resume;
+	button.onclick = playback.resume;
 	await userEvent.keyboard('{Enter}');
-	flushSync(api.autoplay.pause);
-	flushSync(api.autoplay.resume);
+	flushSync(playback.pause);
+	flushSync(playback.resume);
 	expect(sources).toEqual(['pointer', 'keyboard', 'programmatic', 'programmatic']);
 });
 
 it('scrolls backward from the last finite page and resumes after a manual snap', async () => {
 	const changes: string[] = [];
+	const playback = autoScroll({ direction: 'backward', speed: 2400, pauseOnHover: false });
 	const { api, ready, fixture } = render({
 		dir: 'rtl',
-		autoplay: { mode: 'continuous', direction: 'backward', speed: 2400, pauseOnHover: false },
+		modules: [playback],
 		onchange: ({ deviceType, currentSlideIndex }) => changes.push(deviceType + currentSlideIndex),
 	});
 	await ready();
-	await expect.poll(() => api.autoplay.state).toBe('stopped');
+	await expect.poll(() => playback.state).toBe('stopped');
 	expect(api.slides.current.index).toBe(0);
-	expect(api.autoplay.delayProgress).toBe(0);
+	expect(playback).not.toHaveProperty('delayProgress');
 	expect(changes).toEqual(['autoplay4', 'autoplay3', 'autoplay2', 'autoplay1', 'autoplay0']);
-	api.autoplay.resume();
+	playback.resume();
 	expect(api.slides.current.index).toBe(4);
 	await expect.poll(() => api.motion.state).toBe('scrolling');
 	expect(api.motion.isScrolling).toBe(true);
-	expect(api.autoplay.mode).toBe('continuous');
-	expect(api.autoplay.delay).toBeNull();
+	expect(playback.mode).toBe('continuous');
+	expect(playback.speed).toBe(2400);
+	expect(playback.direction).toBe('backward');
 	expect(api.navigation.goToPrev()).toBe(true);
 	expect(api.motion.state).toBe('snapping');
 	await expect.poll(() => api.motion.state).toBe('scrolling');
 	flushSync(() => fixture.hide());
-	expect(api.autoplay.state).toBe('stopped');
+	expect(playback.state).toBe('stopped');
 });
 
 it.each(['fade', 'cards'] as const)(
@@ -604,22 +614,23 @@ it('exposes aligned bounds and rendered motion on the logical axis', async () =>
 });
 
 it('resumes playback without discarding actual hover, focus or viewport state', async () => {
-	const { api, ready } = render({ autoplay: true });
+	const playback = autoplay();
+	const { api, ready } = render({ modules: [playback] });
 	await ready();
-	const { root, autoplay } = api;
-	expect(autoplay.mode).toBe('interval');
-	expect(autoplay.delay).toBe(4000);
+	const { root } = api;
+	expect(playback.mode).toBe('interval');
+	expect(playback.delay).toBe(4000);
 	expect(root.isDocumentInView).toBe(document.visibilityState === 'visible');
 	root.element!.scrollIntoView();
 	await expect.poll(() => root.isInView).toBe(true);
 	const button = document.createElement('button');
 	root.element!.append(button);
 	root.element!.dispatchEvent(new PointerEvent('pointerenter'));
-	autoplay.toggle();
-	expect(autoplay.isPausedUntilResume).toBe(true);
+	playback.toggle();
+	expect(playback.isPausedUntilResume).toBe(true);
 	button.focus();
-	autoplay.toggle();
-	expect(autoplay.state).toBe('playing');
+	playback.toggle();
+	expect(playback.state).toBe('playing');
 	expect(root.isHovered).toBe(true);
 	expect(root.isFocused).toBe(true);
 	button.blur();
@@ -627,7 +638,7 @@ it('resumes playback without discarding actual hover, focus or viewport state', 
 	root.element!.dispatchEvent(new PointerEvent('pointerleave'));
 	expect(root.isHovered).toBe(false);
 	root.element!.dispatchEvent(new PointerEvent('pointerenter'));
-	expect(autoplay.state).toBe('paused');
+	expect(playback.state).toBe('paused');
 	root.element!.style.display = 'none';
 	await expect.poll(() => root.isInView).toBe(false);
 });

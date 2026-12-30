@@ -56,7 +56,7 @@ export function createPointer(carousel: CarouselState, lifecycle: MotionLifecycl
 			return;
 
 		lifecycle.interruptSnap();
-		carousel.autoplay.deviceType = 'pointer';
+		carousel.motion.deviceType = 'pointer';
 		target.setPointerCapture(pointerId);
 		const trackOffset = carousel.track.cycleOffset;
 		const pageOffsets = carousel.pages.offsets;
@@ -65,7 +65,7 @@ export function createPointer(carousel: CarouselState, lifecycle: MotionLifecycl
 		const directionStep = carousel.track.directionStep;
 		const isVertical = carousel.root.isVertical;
 		const options = resolveDragOptions(carousel.root.props.draggable);
-		const pressedDuringScroll = carousel.autoplay.usesScrollPosition;
+		const pressedDuringScroll = carousel.motion.usesScrollPosition;
 		const position = readPosition(trackInner, carousel.track.positionOptions);
 		const min = pageOffsets[0];
 		const max = pageOffsets.at(-1)!;
@@ -157,7 +157,7 @@ export function createPointer(carousel: CarouselState, lifecycle: MotionLifecycl
 				if (wasDragging && !isCanceled) {
 					carousel.motion.pointerId = pointerId;
 					carousel.navigation.goTo(dragIndex(origin + getDistance(e), velocity(e) * directionStep));
-				} else if (!wasDragging && pressedDuringScroll && carousel.autoplay.continuous) {
+				} else if (!wasDragging && pressedDuringScroll && carousel.motion.scroll) {
 					carousel.motion.state = 'idle';
 				} else {
 					carousel.navigation.goTo(carousel.slides.committedIndex);

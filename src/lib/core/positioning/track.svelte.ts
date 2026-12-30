@@ -108,7 +108,7 @@ export function setupTrack(carousel: CarouselState) {
 	});
 
 	$effect(() => {
-		if (carousel.motion.isDragging || carousel.autoplay.usesScrollPosition) return;
+		if (carousel.motion.isDragging || carousel.motion.usesScrollPosition) return;
 
 		const target = carousel.track.targetOffset;
 		// During a CSS transition the rendered transform can be between page offsets.

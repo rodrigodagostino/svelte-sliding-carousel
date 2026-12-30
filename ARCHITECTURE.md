@@ -8,11 +8,13 @@
 2. Buttons and pagination navigate and dispatch a bubbling `snapstart` event. Each root handles only its own controls. [Wheel input](src/lib/modules/wheel.svelte.ts), [focus changes](src/lib/core/interactions/focus.ts) and API commands call the same [motion lifecycle](src/lib/core/motion/lifecycle.svelte.ts) directly.
 3. [Pointer input](src/lib/core/interactions/pointer.svelte.ts) interrupts a pending snap at the rendered position. A drag can preview a new slide while retaining the committed target. Release flushes any pending frame before choosing a destination. Cancellation restores the committed selection.
 4. [Slide events](src/lib/core/motion/events.ts) record the previous element and index before invoking the latest callback. A preview can emit `onchange` more than once. The lifecycle announces eligible changes only after settling and ignores stale transition ends. A timer covers missing transition events, including zero-duration moves.
-5. [Autoplay](src/lib/core/motion/autoplay.svelte.ts) schedules interval moves through the same lifecycle. Continuous playback advances a fraction between pages each frame and reports slide changes silently.
+5. [Autoplay](src/lib/modules/autoplay.svelte.ts) schedules interval moves through the same lifecycle. [Continuous playback](src/lib/modules/auto-scroll.svelte.ts) advances a fraction between pages each frame and reports slide changes silently.
 
 ## Optional modules
 
 The [module host](src/lib/core/modules.svelte.ts) keeps one effect root per installed instance. It removes old instances before setting up replacements and preserves instances across array changes. Custom modules receive only the public API. A private weak map lets built-in modules access motion state and event dispatch without importing the factories into core.
+
+Both playback modes use [shared playback controls](src/lib/modules/playback.svelte.ts). Each installation owns its pause conditions, effects and callbacks. Interval timing and progress live in autoplay. Auto scroll supplies a fractional offset to motion state so dragging and navigation can take over at the displayed position. Hover, focus and document visibility remain available without playback.
 
 ## Position and cleanup
 

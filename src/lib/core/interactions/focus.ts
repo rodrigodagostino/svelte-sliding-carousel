@@ -7,14 +7,8 @@ export function createFocusHandlers(carousel: CarouselState, lifecycle: MotionLi
 		if (!(target instanceof Element)) return;
 
 		const isKeyboardFocus = target.matches(':focus-visible');
-		carousel.autoplay.deviceType = isKeyboardFocus ? 'keyboard' : 'pointer';
-		carousel.autoplay.ignoreFocus = false;
+		carousel.motion.deviceType = isKeyboardFocus ? 'keyboard' : 'pointer';
 		carousel.root.isFocused = true;
-
-		// Pointer focus precedes a click and must not reverse the control's action.
-		const { autoplay } = carousel.root.props;
-		if (isKeyboardFocus && typeof autoplay === 'object' && autoplay.pauseOnFocus)
-			carousel.autoplay.isPausedUntilResume = true;
 
 		// A partially visible slide can still have a control entirely outside the track.
 		const track = carousel.track.element;
@@ -46,7 +40,7 @@ export function createFocusHandlers(carousel: CarouselState, lifecycle: MotionLi
 	function handleFocusOut(e: FocusEvent) {
 		if (carousel.root.element?.contains(e.relatedTarget as Node | null)) return;
 
-		carousel.autoplay.deviceType = 'keyboard';
+		carousel.motion.deviceType = 'keyboard';
 		carousel.root.isFocused = false;
 	}
 

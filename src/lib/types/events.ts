@@ -35,10 +35,7 @@ export type DragEvent = Event & PointerFields;
 export type ReleaseEvent = Event & PointerFields & CancelFields;
 export type ChangeEvent = Event;
 export type SnapEvent = Event;
-export type AutoplayStartEvent = Event;
-export type AutoplayPauseEvent = Event;
-export type AutoplayResumeEvent = Event;
-export type AutoplayStopEvent = Event;
+export type PlaybackEvent = Event;
 export type DestroyedEvent = null;
 
 export interface CarouselRootEvents {
@@ -54,14 +51,6 @@ export interface CarouselRootEvents {
 	onchange: ChangeEvent;
 	/** Fired when the track settles, including a snap back to the same slide. */
 	onsnap: SnapEvent;
-	/** Fired when autoplay starts advancing slides. */
-	onautoplaystart: AutoplayStartEvent;
-	/** Fired when autoplay pauses. */
-	onautoplaypause: AutoplayPauseEvent;
-	/** Fired when autoplay resumes after a pause. */
-	onautoplayresume: AutoplayResumeEvent;
-	/** Fired when autoplay is disabled or can no longer advance. */
-	onautoplaystop: AutoplayStopEvent;
 	/** Fired when the component is destroyed. */
 	ondestroyed: DestroyedEvent;
 }

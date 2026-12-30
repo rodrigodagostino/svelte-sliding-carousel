@@ -1,6 +1,5 @@
 import { SvelteMap } from 'svelte/reactivity';
 import { getContext, setContext } from 'svelte';
-import { getScrollOffset, getScrollPosition } from '../utils/scroll.js';
 import type { ChangeEvent, CarouselAPI, CarouselRootProps as RootProps } from '#lib/types/index.js';
 
 class CarouselRootState {
@@ -73,7 +72,7 @@ class CarouselTrackState {
 	displayPosition = $derived.by(() =>
 		this.carousel.motion.isDragging
 			? this.measuredPosition
-			: this.targetOffset + this.carousel.autoplay.scrollOffset
+			: this.targetOffset + (this.carousel.motion.scroll?.scrollOffset ?? 0)
 	);
 	renderedPosition = $derived.by(() =>
 		this.carousel.motion.isTransitioning ? this.measuredPosition : this.displayPosition
@@ -85,7 +84,7 @@ class CarouselTrackState {
 		if (!count || !trackSize || !offsets.length) return 0;
 		const base = offsets[0];
 		if (!this.carousel.navigation.isLoopEnabled) return this.cycleOffset + base;
-		const scrolling = this.carousel.autoplay.usesScrollPosition;
+		const scrolling = this.carousel.motion.usesScrollPosition;
 		const position = scrolling ? this.displayPosition : this.measuredPosition;
 		if (!scrolling && this.targetOffset < position) return position + this.sizeInView - trackSize;
 		const windowOffset = Math.floor((position - base) / trackSize) * trackSize;
@@ -204,6 +203,10 @@ class CarouselMotionState {
 	isDragging: boolean = $derived(this.state === 'drag-starting' || this.state === 'dragging');
 	pointerId: number | undefined;
 	isTransitioning = $derived(this.state === 'snapping');
+	deviceType: ChangeEvent['deviceType'] = 'programmatic';
+	// A paused scroll still owns the fractional position until navigation takes over.
+	scroll = $state.raw<{ readonly scrollOffset: number; scrollFraction: number } | null>(null);
+	usesScrollPosition = $derived(!!this.scroll && !this.isDragging && !this.isTransitioning);
 	isScrolling = $derived(this.state === 'scrolling');
 }
 
@@ -266,8 +269,8 @@ class CarouselNavigationState {
 	goTo(index: number) {
 		this.updateDirection(index);
 		const from = this.carousel.track.displayPosition;
-		if (this.carousel.autoplay.usesScrollPosition) this.carousel.track.measuredPosition = from;
-		this.carousel.autoplay.scrollFraction = 0;
+		if (this.carousel.motion.usesScrollPosition) this.carousel.track.measuredPosition = from;
+		if (this.carousel.motion.scroll) this.carousel.motion.scroll.scrollFraction = 0;
 		this.carousel.slides.dragIndex = null;
 		this.carousel.slides.currentAbsoluteIndex += index - this.carousel.slides.committedIndex;
 		if (Math.abs(this.carousel.track.targetOffset - from) >= 0.5)
@@ -314,84 +317,6 @@ class CarouselNavigationState {
 	}
 }
 
-class CarouselAutoplayState {
-	private readonly carousel: CarouselState;
-	constructor(carousel: CarouselState) {
-		this.carousel = carousel;
-	}
-
-	deviceType: ChangeEvent['deviceType'] = 'programmatic';
-	isEnabled = $derived.by(() => !!this.carousel.root.props.autoplay);
-	continuous = $derived.by(() => {
-		const { autoplay } = this.carousel.root.props;
-		return typeof autoplay === 'object' && autoplay.mode === 'continuous' ? autoplay : null;
-	});
-	canPlay = $derived.by(() => {
-		if (!this.continuous) return this.carousel.navigation.canGoToNext;
-		if (this.carousel.navigation.isLoopEnabled) return true;
-		const position =
-			this.carousel.pages.offsets[this.carousel.slides.committedIndex] + this.scrollOffset;
-		return this.continuous.direction === 'backward'
-			? position > this.carousel.track.minScroll
-			: position < this.carousel.track.maxScroll;
-	});
-	timer = $state.raw<{ position: number; start: number; delay: number } | null>(null);
-	isStopped: boolean = $state(false);
-	ignoreHover = $state(false);
-	ignoreFocus = $state(false);
-	mode = $derived.by(() =>
-		this.isEnabled ? (this.continuous ? ('continuous' as const) : ('interval' as const)) : null
-	);
-	delay = $derived.by(() => {
-		const { autoplay } = this.carousel.root.props;
-		if (!autoplay || (typeof autoplay === 'object' && autoplay.mode === 'continuous')) return null;
-		return autoplay === true ? 4000 : (autoplay.delay ?? 4000);
-	});
-	isPausedUntilResume: boolean = $state(false);
-	isPaused: boolean = $derived.by(() => {
-		if (this.carousel.motion.isDragging || this.isPausedUntilResume) return true;
-		const { autoplay } = this.carousel.root.props;
-		if (typeof autoplay !== 'object') return false;
-		return !!(
-			(autoplay.pauseOnHover && this.carousel.root.isHovered && !this.ignoreHover) ||
-			(autoplay.pauseOnFocus && this.carousel.root.isFocused && !this.ignoreFocus) ||
-			(autoplay.pauseOnVisibilityChange && !this.carousel.root.isDocumentInView)
-		);
-	});
-	state: CarouselAPI['autoplay']['state'] = $derived.by(() => {
-		if (!this.isEnabled || this.isStopped || this.carousel.pages.offsets.length < 2)
-			return 'stopped';
-		// Previewing the last slide during a drag only pauses autoplay.
-		if (!this.carousel.motion.isDragging && !this.canPlay) return 'stopped';
-		return this.isPaused ? 'paused' : 'playing';
-	});
-	isPlaying: boolean = $derived(this.state === 'playing');
-	usesScrollPosition = $derived.by(
-		() =>
-			!!this.continuous && !this.carousel.motion.isDragging && !this.carousel.motion.isTransitioning
-	);
-	private scrollTrack = $derived.by(() => ({
-		committedIndex: this.carousel.slides.committedIndex,
-		pageOffsets: this.carousel.pages.offsets,
-		isLoopEnabled: this.carousel.navigation.isLoopEnabled,
-		trackSize: this.carousel.track.size,
-	}));
-	// Keep the signed fraction between pages so a resize preserves the paused position.
-	scrollFraction = $state(0);
-	scrollOffset = $derived(
-		this.continuous && this.scrollFraction
-			? getScrollOffset(this.scrollTrack, this.scrollFraction)
-			: 0
-	);
-	advanceScroll(delta: number) {
-		const { index, fraction } = getScrollPosition(this.scrollTrack, this.scrollOffset + delta);
-		if (index !== this.carousel.slides.committedIndex)
-			this.carousel.motion.direction = delta > 0 ? 'forward' : 'backward';
-		this.carousel.slides.currentAbsoluteIndex = index;
-		this.scrollFraction = fraction;
-	}
-}
-
 class CarouselSlideState<T extends number | null> {
 	private readonly slides: CarouselSlidesState;
 	private readonly getIndex: () => T;
@@ -427,7 +352,6 @@ export class CarouselState {
 	readonly pages = new CarouselPagesState(this);
 	readonly motion = new CarouselMotionState(this);
 	readonly navigation = new CarouselNavigationState(this);
-	readonly autoplay = new CarouselAutoplayState(this);
 }
 
 const KEY = Symbol('Carousel.State');

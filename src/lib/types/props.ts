@@ -9,10 +9,6 @@ import type {
 	ReleaseEvent,
 	ChangeEvent,
 	SnapEvent,
-	AutoplayStartEvent,
-	AutoplayPauseEvent,
-	AutoplayResumeEvent,
-	AutoplayStopEvent,
 	CarouselModule,
 	DestroyedEvent,
 } from './index.js';
@@ -40,30 +36,6 @@ export interface AccessibleTextProps {
 	/** Space-separated IDs of elements that describe the component. Takes precedence over `aria-description`. */
 	'aria-describedby'?: string;
 }
-
-export type AutoplayOptions = {
-	/** Pauses while the pointer is over the carousel. Default: `true`. */
-	pauseOnHover?: boolean;
-	/** Pauses on keyboard focus until autoplay is explicitly resumed. Default: `true`. */
-	pauseOnFocus?: boolean;
-	/** Pauses while the page is hidden. Default: `true`. */
-	pauseOnVisibilityChange?: boolean;
-} & (
-	| {
-			mode?: 'interval';
-			/** Time between slides (in milliseconds). Default: `4000`. */
-			delay?: number;
-			/** Stops autoplay when it reaches the last slide. Default: `false`. */
-			stopOnLastSlide?: boolean;
-	  }
-	| {
-			mode: 'continuous';
-			/** Positive speed in pixels per second. Default: `40`. */
-			speed?: number;
-			/** Direction along the carousel axis. Default: `'forward'`. */
-			direction?: 'forward' | 'backward';
-	  }
-);
 
 export interface CarouselRootProps extends AccessibleTextProps {
 	/** Reference to the carousel element. `[$bindable]` */
@@ -101,8 +73,6 @@ export interface CarouselRootProps extends AccessibleTextProps {
 	};
 	/** Enables dragging with a mouse, touch or pen. Omitted options fall back to their defaults. Default: `true`. */
 	draggable?: boolean | DragOptions;
-	/** Advances slides automatically. Omitted options fall back to their defaults. Starts paused when the user prefers reduced motion. Default: `false`. */
-	autoplay?: boolean | AutoplayOptions;
 	/** Optional features installed for this root. Keep instances stable when editing options. */
 	modules?: readonly CarouselModule[];
 	/** Screen reader announcements for manual and explicit API navigation. Default: built-in slide announcement. */
@@ -127,14 +97,6 @@ export interface CarouselRootProps extends AccessibleTextProps {
 	onchange?: (event: ChangeEvent) => void;
 	/** Callback fired when the track settles, including a snap back to the same slide. Default: `undefined`. */
 	onsnap?: (event: SnapEvent) => void;
-	/** Callback fired when autoplay starts advancing slides. Default: `undefined`. */
-	onautoplaystart?: (event: AutoplayStartEvent) => void;
-	/** Callback fired when autoplay pauses. Default: `undefined`. */
-	onautoplaypause?: (event: AutoplayPauseEvent) => void;
-	/** Callback fired when autoplay resumes after a pause. Default: `undefined`. */
-	onautoplayresume?: (event: AutoplayResumeEvent) => void;
-	/** Callback fired when autoplay is disabled or can no longer advance. Default: `undefined`. */
-	onautoplaystop?: (event: AutoplayStopEvent) => void;
 	/** Callback fired when the carousel is destroyed. Default: `undefined`. */
 	ondestroyed?: (event: DestroyedEvent) => void;
 }
