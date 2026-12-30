@@ -13,6 +13,7 @@ import type {
 	AutoplayPauseEvent,
 	AutoplayResumeEvent,
 	AutoplayStopEvent,
+	CarouselModule,
 	DestroyedEvent,
 } from './index.js';
 
@@ -115,6 +116,8 @@ export interface CarouselRootProps extends AccessibleTextProps {
 	autoplay?: boolean | AutoplayOptions;
 	/** Enables wheel and trackpad navigation. Omitted options fall back to their defaults. Default: `false`. */
 	wheel?: boolean | WheelOptions;
+	/** Optional features installed for this root. Keep instances stable when editing options. */
+	modules?: readonly CarouselModule[];
 	/** Screen reader announcements for manual and explicit API navigation. Default: built-in slide announcement. */
 	announcements?: CarouselAnnouncements;
 	/** Use `'region'` to make the carousel a landmark. Default: `'group'`. */

@@ -46,6 +46,8 @@ A comprehensive package for creating accessible, sliding carousels in Svelte app
 - [Vertical carousels](#vertical-carousels)
 - [Transitions](#transitions)
 - [Dragging](#dragging)
+- [Modules](#modules)
+  - [Custom modules](#custom-modules)
 - [Autoplay](#autoplay)
   - [Auto scroll](#auto-scroll)
 - [Wheel gestures](#wheel-gestures)
@@ -70,6 +72,7 @@ A comprehensive package for creating accessible, sliding carousels in Svelte app
 - **[Horizontal and vertical layouts](#vertical-carousels)** with one or more slides per view, variable sizes, adjustable gaps and start, center or end alignment.
 - **Continuous looping** without cloning slides, or rewind between the two ends of the track.
 - **Dragging** with configurable thresholds, edge resistance and velocity-based snapping.
+- **[Optional modules](#modules)** for custom behavior.
 - **Wheel gestures** for trackpads and mouse wheels, with configurable axes and momentum filtering.
 - **Pagination** with keyboard-accessible dots and an optional limit on visible dots.
 - **Autoplay** with timed advances or continuous marquee scrolling and customizable playback controls.
@@ -276,18 +279,18 @@ Use `announcements.changed` to return a custom message. It receives `deviceType`
 
 The package follows the [Compound Component Pattern](https://www.smashingmagazine.com/2021/08/compound-components-react/). Import `Carousel` once and compose the parts you need. Each root manages its own slides and controls.
 
-| Component                  | Description                                                    |
-| -------------------------- | -------------------------------------------------------------- |
-| `<Carousel.Root>`          | Coordinates layout, navigation, gestures, autoplay and events. |
-| `<Carousel.Track>`         | Provides the viewport and moves the list of slides inside it.  |
-| `<Carousel.Slide>`         | Renders an individual slide as a list item.                    |
-| `<Carousel.ButtonFirst>`   | Moves to the first position.                                   |
-| `<Carousel.ButtonPrev>`    | Moves one position backward.                                   |
-| `<Carousel.ButtonNext>`    | Moves one position forward.                                    |
-| `<Carousel.ButtonLast>`    | Moves to the last navigable position.                          |
-| `<Carousel.Pagination>`    | Displays one dot per navigable page.                           |
-| `<Carousel.PaginationDot>` | Renders a page button inside the `dot` snippet.                |
-| `<Carousel.Icon>`          | Renders one of the decorative SVG icons used by the buttons.   |
+| Component                  | Description                                                   |
+| -------------------------- | ------------------------------------------------------------- |
+| `<Carousel.Root>`          | Coordinates layout, navigation, gestures, modules and events. |
+| `<Carousel.Track>`         | Provides the viewport and moves the list of slides inside it. |
+| `<Carousel.Slide>`         | Renders an individual slide as a list item.                   |
+| `<Carousel.ButtonFirst>`   | Moves to the first position.                                  |
+| `<Carousel.ButtonPrev>`    | Moves one position backward.                                  |
+| `<Carousel.ButtonNext>`    | Moves one position forward.                                   |
+| `<Carousel.ButtonLast>`    | Moves to the last navigable position.                         |
+| `<Carousel.Pagination>`    | Displays one dot per navigable page.                          |
+| `<Carousel.PaginationDot>` | Renders a page button inside the `dot` snippet.               |
+| `<Carousel.Icon>`          | Renders one of the decorative SVG icons used by the buttons.  |
 
 ### `<Carousel.Root>` props
 
@@ -312,6 +315,7 @@ The package follows the [Compound Component Pattern](https://www.smashingmagazin
 | `aria-describedby`     | `string \| undefined`                              | `undefined`                                                   | Element IDs                              | References descriptive text. Takes precedence over `aria-description`.                |
 | `aria-details`         | `string \| undefined`                              | `undefined`                                                   | Element IDs                              | References extended or structured information.                                        |
 | `aria-roledescription` | `string \| undefined`                              | `'carousel'`                                                  | Text                                     | Localized role description.                                                           |
+| `modules`              | `readonly Carousel.Module[] \| undefined`          | `[]`                                                          | Array of [modules](#modules)             | Installs optional features on this root.                                              |
 | `announcements`        | `object \| undefined`                              | Built-in message                                              | Object with a `changed` function         | [Customizes screen reader announcements](#screen-reader-announcements-customization). |
 | `children`             | `Snippet \| undefined`                             | `undefined`                                                   | Snippet                                  | Track, controls and other carousel content.                                           |
 
@@ -636,6 +640,41 @@ You can put links and buttons inside a slide. A click activates the control, whi
 
 ---
 
+## Modules
+
+Reusing an instance preserves its state across array updates and reordering. Replacing an instance cleans up the old one and starts fresh. If kinds repeat, the first wins. Development builds warn about conflicts.
+
+### Custom modules
+
+Give a module a unique `kind` and a synchronous `setup({ api })` function. It runs in the browser after mounting and receives the same reactive API as `bind:api`. Measurements can arrive later. Use `$effect` to follow changes and check `api.root.isReady` before navigating.
+
+This example keeps a tab title in sync with the current page. Save it as `pageTitle.svelte.ts` and pass `modules={[pageTitle()]}` to the root.
+
+```ts
+import type { Carousel } from '@rodrigodagostino/svelte-sliding-carousel';
+
+export function pageTitle(): Carousel.Module {
+	return {
+		kind: 'pageTitle',
+		setup({ api }) {
+			const original = document.title;
+			$effect(() => {
+				if (api.root.isReady)
+					document.title = `${original} (${api.pages.current}/${api.pages.count})`;
+			});
+
+			return () => {
+				document.title = original;
+			};
+		},
+	};
+}
+```
+
+The root disposes effects created during setup and runs the returned cleanup when the instance leaves the array or the root is destroyed. Return cleanup for resources such as timers and event listeners. You can expose your own methods and reactive getters on the module instance.
+
+---
+
 ## Autoplay
 
 [Live demo](https://svelte-sliding-carousel.netlify.app/autoplay)
@@ -926,6 +965,8 @@ Import `Carousel` to access the components and their TypeScript definitions.
 | ------------------------------- | ------------------------------------------------------------------------------------------------------ |
 | `Carousel.API`                  | [Methods and live data](#programmatic-controls) exposed by `bind:api`.                                 |
 | `Carousel.NavigationOptions`    | [Per-move options](#navigation-options) for navigation methods.                                        |
+| `Carousel.Module`               | [Custom module](#custom-modules) with a kind and setup function.                                       |
+| `Carousel.ModuleContext`        | Public context passed to module setup.                                                                 |
 | `Carousel.RootProps`            | [Root props and callbacks](#carouselroot-props).                                                       |
 | `Carousel.RootEvents`           | [Event payloads](#carouselroot-events) indexed by callback name, e.g. `Carousel.RootEvents['onsnap']`. |
 | `Carousel.TrackProps`           | [Track props](#carouseltrack-props).                                                                   |

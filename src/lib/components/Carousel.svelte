@@ -1,7 +1,7 @@
 <!--
 @component
 ## <Carousel.Root>
-Serves as the primary container. Coordinates the track, slides, navigation buttons and pagination, and handles dragging, wheel gestures and autoplay.
+Serves as the primary container. Coordinates the track, slides, navigation buttons and pagination, and handles dragging, wheel gestures, autoplay and optional modules.
 
 ### Props
 - `ref`: reference to the carousel element (HTMLDivElement). `[$bindable]` Default: `null`.
@@ -36,6 +36,7 @@ Serves as the primary container. Coordinates the track, slides, navigation butto
   - `threshold`: accumulated movement in normalized pixels needed to navigate. Default: `40`.
   - `releaseOnEdges`: allows native scrolling past either end of the track. Default: `true`.
   - `invert`: reverses the navigation direction. Default: `false`.
+- `modules`: custom modules. Default: none.
 - `announcements`: provides a `changed` function that returns the screen reader announcement when manual or explicit API navigation settles on a different slide. Default: the built-in slide announcement.
 - `role`: use `region` to make the carousel a landmark. Default: `group`.
 - `aria-label`: accessible name of the carousel. Default: `Slides`.
@@ -82,6 +83,7 @@ Serves as the primary container. Coordinates the track, slides, navigation butto
 	import { onDestroy, onMount, untrack } from 'svelte';
 	import { createMotionLifecycle } from '#lib/core/motion/lifecycle.svelte.js';
 	import { createAutoplay } from '#lib/core/motion/autoplay.svelte.js';
+	import { setupModules } from '#lib/core/modules.svelte.js';
 	import { createPointer } from '#lib/core/interactions/pointer.svelte.js';
 	import { createFocusHandlers } from '#lib/core/interactions/focus.js';
 	import { setupWheel } from '#lib/core/interactions/wheel.svelte.js';
@@ -103,6 +105,7 @@ Serves as the primary container. Coordinates the track, slides, navigation butto
 		draggable = true,
 		autoplay = false,
 		wheel = false,
+		modules = [],
 		role = 'group',
 		'aria-roledescription': roleDescription,
 		children,
@@ -130,6 +133,7 @@ Serves as the primary container. Coordinates the track, slides, navigation butto
 	});
 
 	onDestroy(() => {
+		destroyModules();
 		pointer.destroy();
 		lifecycle.interruptSnap();
 		carousel.root.element = null;
@@ -186,6 +190,7 @@ Serves as the primary container. Coordinates the track, slides, navigation butto
 		pause: playback.pause,
 		resume: playback.resume,
 	});
+	const destroyModules = setupModules(() => modules, controls.api);
 
 	const classes = $derived(['ssc-root', restProps.class]);
 

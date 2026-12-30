@@ -10,6 +10,10 @@
 4. [Slide events](src/lib/core/motion/events.ts) record the previous element and index before invoking the latest callback. A preview can emit `onchange` more than once. The lifecycle announces eligible changes only after settling and ignores stale transition ends. A timer covers missing transition events, including zero-duration moves.
 5. [Autoplay](src/lib/core/motion/autoplay.svelte.ts) schedules interval moves through the same lifecycle. Continuous playback advances a fraction between pages each frame and reports slide changes silently.
 
+## Optional modules
+
+The [module host](src/lib/core/modules.svelte.ts) keeps one effect root per installed instance. It removes old instances before setting up replacements and preserves instances across array changes. Custom modules receive only the public API.
+
 ## Position and cleanup
 
 The track target describes the committed page. The rendered position follows the measured transform during a snap. [Slide positioning](src/lib/core/positioning/slide.svelte.ts) derives loop shifts, transforms, opacity and stacking order from these values. Keep layout reads in the track observers so individual slides can reuse measurements.

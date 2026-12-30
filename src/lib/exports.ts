@@ -22,6 +22,8 @@ export type {
 	CarouselButtonProps as ButtonProps,
 	CarouselIconProps as IconProps,
 	AutoplayOptions,
+	CarouselModule as Module,
+	CarouselModuleContext as ModuleContext,
 	DragOptions,
 	WheelOptions,
 } from '#lib/types/index.js';
