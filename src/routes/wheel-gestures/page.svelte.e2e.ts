@@ -4,6 +4,15 @@ import { dot, expectAligned, expectSettled, openCarouselPage } from '../test-hel
 test.describe('Carousel - Wheel gestures', () => {
 	test.beforeEach(async ({ page }) => openCarouselPage(page, '/wheel-gestures'));
 
+	test('should accept successive wheel clicks while snapping', async ({ page }) => {
+		await page.getByRole('combobox', { name: 'Axis' }).selectOption('both');
+		await page.locator('.ssc-track').hover();
+		for (let i = 0; i < 3; i++) await page.mouse.wheel(0, 200);
+		await expectSettled(page, 4);
+		await expectAligned(page, 4);
+		await expect(page.getByRole('status')).toHaveText('Slide 4 of 5');
+	});
+
 	test('should snap on a horizontal swipe and announce the settled slide', async ({ page }) => {
 		await page.locator('.ssc-track').hover();
 		await page.mouse.wheel(200, 0);

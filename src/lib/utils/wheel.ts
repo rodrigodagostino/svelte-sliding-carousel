@@ -17,6 +17,8 @@ export function resolveWheelOptions(
 type Axis = 'x' | 'y';
 type Sample = Pick<WheelEvent, 'deltaMode' | 'deltaX' | 'deltaY' | 'shiftKey'>;
 
+const LINE_HEIGHT = 16; // px
+
 export function getWheelDelta(
 	{ deltaMode, deltaX, deltaY, shiftKey }: Sample,
 	axis: WheelOptions['axis'],
@@ -31,7 +33,7 @@ export function getWheelDelta(
 	if (!delta) return;
 	// Approximate a line as 16px and a page as one track viewport.
 	let unit = 1;
-	if (deltaMode === 1) unit = 16;
+	if (deltaMode === 1) unit = LINE_HEIGHT;
 	if (deltaMode === 2) unit = horizontal ? track.clientWidth : track.clientHeight;
 	return { axis: dominant, delta: delta * unit };
 }
@@ -61,6 +63,7 @@ export function createWheelTracker(threshold: number) {
 	let distance = 0;
 	let navigated = false;
 	let slowing = false;
+	let isUniform = true;
 
 	return (delta: number, axis: Axis, time: number) => {
 		const magnitude = Math.abs(delta);
@@ -76,14 +79,20 @@ export function createWheelTracker(threshold: number) {
 			distance = 0;
 			navigated = false;
 			slowing = false;
-		} else if (magnitude < previous) slowing = true;
+			isUniform = true;
+		} else if (magnitude !== previous) {
+			isUniform = false;
+			if (magnitude < previous) slowing = true;
+		}
 
 		lastTime = time;
 		lastAxis = axis;
 		lastDelta = delta;
-		if (navigated) return false;
+		// Wheel clicks repeat a fixed step. A swipe can briefly plateau after varying in speed.
+		if (navigated && (!isUniform || magnitude < LINE_HEIGHT)) return false;
 		distance += magnitude;
 		if (distance < threshold) return false;
+		distance = 0;
 		navigated = true;
 		return true;
 	};

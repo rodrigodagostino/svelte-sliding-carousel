@@ -834,7 +834,7 @@ Pass an object such as `wheel({ axis: 'both', threshold: 60 })` to accept input 
 | `releaseOnEdges` | `boolean` | `true`  | `true` \| `false`          | Allows native scrolling when the carousel cannot move farther in that direction. |
 | `invert`         | `boolean` | `false` | `true` \| `false`          | Reverses navigation on the accepted axes.                                        |
 
-Each gesture moves one snap point. The carousel filters trailing momentum and reports `deviceType: 'wheel'` in `onchange`, `onsnap` and announcements. In RTL, horizontal navigation reverses and scrolling down still advances. Zoom gestures, editable controls and nested scrolling regions keep their native behavior.
+Each swipe moves one snap point. Repeated, equal-sized wheel clicks can advance again as soon as they reach the threshold, even during a snap. The carousel filters trailing momentum and reports `deviceType: 'wheel'` in `onchange`, `onsnap` and announcements. In RTL, horizontal navigation reverses and scrolling down still advances. Zoom gestures, editable controls and nested scrolling regions keep their native behavior.
 
 > [!WARNING]
 > With looping or rewind, the carousel can keep advancing in either direction. Accepting vertical gestures in these modes can prevent visitors from scrolling the page while the pointer is over the track.

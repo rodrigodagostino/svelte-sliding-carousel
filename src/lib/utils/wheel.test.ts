@@ -46,6 +46,33 @@ describe('getWheelDelta', () => {
 });
 
 describe('createWheelTracker', () => {
+	it('counts successive wheel steps without waiting for inactivity', () => {
+		const move = createWheelTracker(40);
+		expect([0, 55, 100, 135].map((time) => move(100, 'y', time))).toEqual([true, true, true, true]);
+	});
+
+	it('accumulates each group of smaller wheel steps up to the configured threshold', () => {
+		const move = createWheelTracker(120);
+		expect([0, 60, 120, 180].map((time) => move(-60, 'x', time))).toEqual([
+			false,
+			true,
+			false,
+			true,
+		]);
+	});
+
+	it('keeps tiny repeated trackpad deltas in one gesture even at zero threshold', () => {
+		const move = createWheelTracker(0);
+		expect(move(2, 'x', 0)).toBe(true);
+		expect(move(2, 'x', 10)).toBe(false);
+	});
+
+	it('filters a plateau and repeated values in the tail of a swipe', () => {
+		const move = createWheelTracker(40);
+		const deltas = [10, 30, 60, 60, 45, 45, 15, 5];
+		expect(deltas.filter((delta, index) => move(delta, 'x', index * 10))).toEqual([30]);
+	});
+
 	it('accumulates a swipe once and filters momentum even across a long tail', () => {
 		const move = createWheelTracker(40);
 		const deltas = [3, 8, 14, 22, 35, 34, 21, 12, 7, 4, 2, 1];
