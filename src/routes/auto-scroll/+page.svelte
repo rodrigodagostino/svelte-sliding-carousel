@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { Carousel } from '#lib/index.js';
+	import { wheel } from '#lib/modules/index.js';
 	import AutoplayButton from '#lib/fixtures/AutoplayButton.svelte';
 	import { defaultSlides } from '../fixtures.js';
 	import { getLayoutState } from '../states.svelte.js';
@@ -7,6 +8,7 @@
 	import '../playground.css';
 
 	const layout = getLayoutState();
+	const modules = [wheel()];
 	let api = $state.raw<Carousel.API | null>(null);
 
 	const autoplay = $derived(layout.props.autoplay);
@@ -22,7 +24,7 @@
 
 <div class="playground">
 	<div class="preview">
-		<Carousel.Root {...layout.props} bind:api>
+		<Carousel.Root {...layout.props} {modules} bind:api>
 			<AutoplayButton {api} />
 			<div class="gallery">
 				<Carousel.Track>

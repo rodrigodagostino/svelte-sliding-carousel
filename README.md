@@ -47,6 +47,7 @@ A comprehensive package for creating accessible, sliding carousels in Svelte app
 - [Transitions](#transitions)
 - [Dragging](#dragging)
 - [Modules](#modules)
+  - [Migrating from v0.15](#migrating-from-v015)
   - [Custom modules](#custom-modules)
 - [Autoplay](#autoplay)
   - [Auto scroll](#auto-scroll)
@@ -72,7 +73,7 @@ A comprehensive package for creating accessible, sliding carousels in Svelte app
 - **[Horizontal and vertical layouts](#vertical-carousels)** with one or more slides per view, variable sizes, adjustable gaps and start, center or end alignment.
 - **Continuous looping** without cloning slides, or rewind between the two ends of the track.
 - **Dragging** with configurable thresholds, edge resistance and velocity-based snapping.
-- **[Optional modules](#modules)** for custom behavior.
+- **[Optional modules](#modules)** for wheel gestures and custom behavior.
 - **Wheel gestures** for trackpads and mouse wheels, with configurable axes and momentum filtering.
 - **Pagination** with keyboard-accessible dots and an optional limit on visible dots.
 - **Autoplay** with timed advances or continuous marquee scrolling and customizable playback controls.
@@ -305,7 +306,6 @@ The package follows the [Compound Component Pattern](https://www.smashingmagazin
 | `gap`                  | `number \| undefined`                              | `undefined`                                                   | Number ≥ `0`                             | Space between slides in pixels. Defaults to no gap.                                   |
 | `loop`                 | `boolean \| 'rewind' \| undefined`                 | `false`                                                       | `true` \| `false` \| `'rewind'`          | Controls [navigation past either end](#loop-and-rewind).                              |
 | `draggable`            | `boolean \| Carousel.DragOptions \| undefined`     | `true`                                                        | Boolean or [options](#dragging)          | Enables or configures pointer dragging.                                               |
-| `wheel`                | `boolean \| Carousel.WheelOptions \| undefined`    | `false`                                                       | Boolean or [options](#wheel-gestures)    | Enables or configures wheel and trackpad navigation.                                  |
 | `autoplay`             | `boolean \| Carousel.AutoplayOptions \| undefined` | `false`                                                       | Boolean or [options](#autoplay)          | Advances the carousel automatically.                                                  |
 | `transition`           | `object \| undefined`                              | `{ duration: 520, easing: 'cubic-bezier(0.32, 0.72, 0, 1)' }` | [Transition options](#transitions)       | Effect, duration in milliseconds and CSS easing. Defaults to sliding.                 |
 | `role`                 | `string \| undefined`                              | `'group'`                                                     | `'group'` \| `'region'`                  | Accessible role of the carousel.                                                      |
@@ -642,7 +642,13 @@ You can put links and buttons inside a slide. A click activates the control, whi
 
 ## Modules
 
-Reusing an instance preserves its state across array updates and reordering. Replacing an instance cleans up the old one and starts fresh. If kinds repeat, the first wins. Development builds warn about conflicts.
+Import only the features you use from `@rodrigodagostino/svelte-sliding-carousel/modules`. Pass their instances to `Carousel.Root`. Dragging, keyboard access and slide transitions work without modules.
+
+Use `wheel(() => ({ threshold }))` to update settings without remounting. Reusing an instance preserves its state across array updates and reordering. Replacing an instance cleans up the old one and starts fresh. If kinds repeat, the first wins. Development builds warn about conflicts.
+
+### Migrating from v0.15
+
+Replace `<Carousel.Root wheel>` with `<Carousel.Root modules={[wheel()]}>`. Import `wheel` and `WheelOptions` from `@rodrigodagostino/svelte-sliding-carousel/modules`.
 
 ### Custom modules
 
@@ -764,10 +770,15 @@ As each page reaches its alignment point, the current slide and pagination updat
 
 [Live demo](https://svelte-sliding-carousel.netlify.app/wheel-gestures)
 
-Set `wheel` on `<Carousel.Root>` to navigate along the carousel axis. Horizontal carousels accept horizontal trackpad swipes or Shift + mouse wheel. Vertical carousels accept vertical swipes or mouse wheel scrolling. Wheel navigation is off by default and works independently of `draggable`.
+Install `wheel()` on `<Carousel.Root>` to navigate along the carousel axis. Horizontal carousels accept horizontal trackpad swipes or Shift + mouse wheel. Vertical carousels accept vertical swipes or mouse wheel scrolling. Wheel navigation is off by default and works independently of `draggable`.
 
 ```svelte
-<Carousel.Root aria-label="Destinations" wheel>
+<script lang="ts">
+	import { Carousel } from '@rodrigodagostino/svelte-sliding-carousel';
+	import { wheel } from '@rodrigodagostino/svelte-sliding-carousel/modules';
+</script>
+
+<Carousel.Root aria-label="Destinations" modules={[wheel()]}>
 	<Carousel.Track>
 		{#each slides as { id, title }, index (id)}
 			<Carousel.Slide {id} {index}>
@@ -780,7 +791,7 @@ Set `wheel` on `<Carousel.Root>` to navigate along the carousel axis. Horizontal
 </Carousel.Root>
 ```
 
-Pass an object such as `wheel={{ axis: 'both', threshold: 60 }}` to accept input on both axes. For diagonal gestures, the larger movement determines the axis.
+Pass an object such as `wheel({ axis: 'both', threshold: 60 })` to accept input on both axes. For diagonal gestures, the larger movement determines the axis.
 
 | Option           | Type      | Default | Possible values            | Description                                                                      |
 | ---------------- | --------- | ------- | -------------------------- | -------------------------------------------------------------------------------- |
@@ -978,7 +989,6 @@ Import `Carousel` to access the components and their TypeScript definitions.
 | `Carousel.IconProps`            | [Icon props](#carouselicon-props).                                                                     |
 | `Carousel.DragOptions`          | [Options](#dragging) accepted by `draggable`.                                                          |
 | `Carousel.AutoplayOptions`      | [Options](#autoplay) accepted by `autoplay`.                                                           |
-| `Carousel.WheelOptions`         | [Options](#wheel-gestures) accepted by `wheel`.                                                        |
 
 **Example**
 

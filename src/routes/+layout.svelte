@@ -56,7 +56,7 @@
 			type:
 				key === 'slidesPerView' || key === 'gap'
 					? 'text'
-					: key === 'draggable' || key === 'wheel' || key === 'autoplay' || key === 'transition'
+					: key === 'draggable' || key === 'autoplay' || key === 'transition'
 						? 'textarea'
 						: key === 'loop' || key === 'align' || key === 'dir' || key === 'orientation'
 							? 'select'

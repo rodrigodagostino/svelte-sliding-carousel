@@ -1,7 +1,7 @@
 <!--
 @component
 ## <Carousel.Root>
-Serves as the primary container. Coordinates the track, slides, navigation buttons and pagination, and handles dragging, wheel gestures, autoplay and optional modules.
+Serves as the primary container. Coordinates the track, slides, navigation buttons and pagination, and handles dragging, autoplay and optional modules.
 
 ### Props
 - `ref`: reference to the carousel element (HTMLDivElement). `[$bindable]` Default: `null`.
@@ -31,12 +31,7 @@ Serves as the primary container. Coordinates the track, slides, navigation butto
   - `pauseOnFocus`: pauses on keyboard focus until the user resumes autoplay. Default: `true`.
   - `pauseOnVisibilityChange`: pauses while the page is hidden. Default: `true`.
   - `stopOnLastSlide`: stops interval autoplay when it reaches the last slide. Default: `false`.
-- `wheel`: enables wheel and trackpad navigation over the track. Pass an object to customize the following options. Default: `false`.
-  - `axis`: dominant axis to accept (`x`, `y` or `both`). Defaults to the carousel axis.
-  - `threshold`: accumulated movement in normalized pixels needed to navigate. Default: `40`.
-  - `releaseOnEdges`: allows native scrolling past either end of the track. Default: `true`.
-  - `invert`: reverses the navigation direction. Default: `false`.
-- `modules`: custom modules. Default: none.
+- `modules`: optional features from `/modules` or custom modules. Default: none.
 - `announcements`: provides a `changed` function that returns the screen reader announcement when manual or explicit API navigation settles on a different slide. Default: the built-in slide announcement.
 - `role`: use `region` to make the carousel a landmark. Default: `group`.
 - `aria-label`: accessible name of the carousel. Default: `Slides`.
@@ -86,7 +81,6 @@ Serves as the primary container. Coordinates the track, slides, navigation butto
 	import { setupModules } from '#lib/core/modules.svelte.js';
 	import { createPointer } from '#lib/core/interactions/pointer.svelte.js';
 	import { createFocusHandlers } from '#lib/core/interactions/focus.js';
-	import { setupWheel } from '#lib/core/interactions/wheel.svelte.js';
 	import { setCarouselState } from '#lib/states/carousel.svelte.js';
 	import { createCarouselAPI } from '#lib/states/api.svelte.js';
 	import type { CarouselRootProps } from '#lib/types/index.js';
@@ -104,7 +98,6 @@ Serves as the primary container. Coordinates the track, slides, navigation butto
 		transition = undefined,
 		draggable = true,
 		autoplay = false,
-		wheel = false,
 		modules = [],
 		role = 'group',
 		'aria-roledescription': roleDescription,
@@ -174,7 +167,6 @@ Serves as the primary container. Coordinates the track, slides, navigation butto
 				pauseOnVisibilityChange: true,
 				...(autoplay === true ? {} : autoplay),
 			},
-			wheel,
 		};
 	});
 
@@ -182,7 +174,6 @@ Serves as the primary container. Coordinates the track, slides, navigation butto
 	const playback = createAutoplay(carousel, lifecycle, () => autoplay);
 	const pointer = createPointer(carousel, lifecycle);
 	const focus = createFocusHandlers(carousel, lifecycle);
-	setupWheel(carousel, lifecycle);
 
 	const controls = createCarouselAPI({
 		state: carousel,
@@ -190,7 +181,7 @@ Serves as the primary container. Coordinates the track, slides, navigation butto
 		pause: playback.pause,
 		resume: playback.resume,
 	});
-	const destroyModules = setupModules(() => modules, controls.api);
+	const destroyModules = setupModules(() => modules, controls.api, carousel, lifecycle);
 
 	const classes = $derived(['ssc-root', restProps.class]);
 

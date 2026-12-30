@@ -2,6 +2,7 @@ import { flushSync } from 'svelte';
 import { expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import type { Carousel } from '#lib/index.js';
+import { wheel } from '#lib/modules/index.js';
 import Fixture from '#lib/fixtures/Carousel.svelte';
 
 async function setup(...modules: Carousel.Module[]) {
@@ -28,9 +29,9 @@ it('owns custom effects and cleanup for each installation, including same-kind r
 	const { api, install, unmount } = await setup(counter);
 	expect(observe).toHaveBeenCalledExactlyOnceWith({ api });
 	expect(updates).toEqual([0]);
-	const sibling = { kind: 'sibling', setup() {} };
-	await install(sibling, counter);
-	await install(counter, sibling);
+	const gestures = wheel();
+	await install(gestures, counter);
+	await install(counter, gestures);
 	flushSync(() => api.navigation.goToNext({ animate: false }));
 	expect(updates).toEqual([0, 1]);
 	expect(cleanup).not.toHaveBeenCalled();

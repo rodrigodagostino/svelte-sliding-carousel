@@ -25,5 +25,4 @@ export type {
 	CarouselModule as Module,
 	CarouselModuleContext as ModuleContext,
 	DragOptions,
-	WheelOptions,
 } from '#lib/types/index.js';

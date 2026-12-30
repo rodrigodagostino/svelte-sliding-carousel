@@ -1,4 +1,4 @@
-import type { WheelOptions } from '../types/props.js';
+import type { WheelOptions } from '../types/modules.js';
 
 export function resolveWheelOptions(
 	wheel: boolean | WheelOptions = true,

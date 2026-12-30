@@ -30,17 +30,6 @@ export interface DragOptions {
 	velocitySensitivity?: number;
 }
 
-export interface WheelOptions {
-	/** Dominant wheel axis to accept. Defaults to the carousel axis. */
-	axis?: 'x' | 'y' | 'both';
-	/** Accumulated movement in normalized pixels needed to navigate. Default: `40`. */
-	threshold?: number;
-	/** Allows native scrolling past either end of the track. Default: `true`. */
-	releaseOnEdges?: boolean;
-	/** Reverses the navigation direction. Default: `false`. */
-	invert?: boolean;
-}
-
 export interface AccessibleTextProps {
 	/** Accessible name when no label is referenced. */
 	'aria-label'?: string;
@@ -114,8 +103,6 @@ export interface CarouselRootProps extends AccessibleTextProps {
 	draggable?: boolean | DragOptions;
 	/** Advances slides automatically. Omitted options fall back to their defaults. Starts paused when the user prefers reduced motion. Default: `false`. */
 	autoplay?: boolean | AutoplayOptions;
-	/** Enables wheel and trackpad navigation. Omitted options fall back to their defaults. Default: `false`. */
-	wheel?: boolean | WheelOptions;
 	/** Optional features installed for this root. Keep instances stable when editing options. */
 	modules?: readonly CarouselModule[];
 	/** Screen reader announcements for manual and explicit API navigation. Default: built-in slide announcement. */

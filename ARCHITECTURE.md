@@ -1,18 +1,18 @@
 # How the carousel works
 
-[Carousel.Root](src/lib/components/Carousel.svelte) creates one [carousel state](src/lib/states/carousel.svelte.ts) per instance and shares it with descendants through Svelte context. It binds input handlers, exposes the [reactive API](src/lib/states/api.svelte.ts) and renders the live region. The package exports live in [exports.ts](src/lib/exports.ts). Modules under `src/lib/core` are private.
+[Carousel.Root](src/lib/components/Carousel.svelte) creates one [carousel state](src/lib/states/carousel.svelte.ts) per instance and shares it with descendants through Svelte context. It binds input handlers, exposes the [reactive API](src/lib/states/api.svelte.ts) and renders the live region. The component exports live in [exports.ts](src/lib/exports.ts) and optional factories in [modules/index.ts](src/lib/modules/index.ts). Modules under `src/lib/core` are private.
 
 ## Follow a move
 
 1. [Slides](src/lib/components/CarouselSlide.svelte) register their elements and indices. [Track observers](src/lib/core/positioning/track.svelte.ts) measure the ordered slides, detect inherited direction changes and keep offscreen slides inert. The state derives reachable page offsets from those measurements.
-2. Buttons and pagination navigate and dispatch a bubbling `snapstart` event. Each root handles only its own controls. [Wheel input](src/lib/core/interactions/wheel.svelte.ts), [focus changes](src/lib/core/interactions/focus.ts) and API commands call the same [motion lifecycle](src/lib/core/motion/lifecycle.svelte.ts) directly.
+2. Buttons and pagination navigate and dispatch a bubbling `snapstart` event. Each root handles only its own controls. [Wheel input](src/lib/modules/wheel.svelte.ts), [focus changes](src/lib/core/interactions/focus.ts) and API commands call the same [motion lifecycle](src/lib/core/motion/lifecycle.svelte.ts) directly.
 3. [Pointer input](src/lib/core/interactions/pointer.svelte.ts) interrupts a pending snap at the rendered position. A drag can preview a new slide while retaining the committed target. Release flushes any pending frame before choosing a destination. Cancellation restores the committed selection.
 4. [Slide events](src/lib/core/motion/events.ts) record the previous element and index before invoking the latest callback. A preview can emit `onchange` more than once. The lifecycle announces eligible changes only after settling and ignores stale transition ends. A timer covers missing transition events, including zero-duration moves.
 5. [Autoplay](src/lib/core/motion/autoplay.svelte.ts) schedules interval moves through the same lifecycle. Continuous playback advances a fraction between pages each frame and reports slide changes silently.
 
 ## Optional modules
 
-The [module host](src/lib/core/modules.svelte.ts) keeps one effect root per installed instance. It removes old instances before setting up replacements and preserves instances across array changes. Custom modules receive only the public API.
+The [module host](src/lib/core/modules.svelte.ts) keeps one effect root per installed instance. It removes old instances before setting up replacements and preserves instances across array changes. Custom modules receive only the public API. A private weak map lets built-in modules access motion state and event dispatch without importing the factories into core.
 
 ## Position and cleanup
 

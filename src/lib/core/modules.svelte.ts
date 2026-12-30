@@ -1,9 +1,27 @@
 import { untrack } from 'svelte';
 import { SvelteMap } from 'svelte/reactivity';
-import type { CarouselAPI, CarouselModule } from '#lib/types/index.js';
+import type { CarouselAPI, CarouselModule, CarouselModuleContext } from '#lib/types/index.js';
+import type { CarouselState } from '#lib/states/carousel.svelte.js';
+import type { MotionLifecycle } from './motion/lifecycle.svelte.js';
 
-export function setupModules(getModules: () => readonly CarouselModule[], api: CarouselAPI) {
+// Only built-in modules need to coordinate with private motion state.
+const internals = new WeakMap<
+	CarouselModuleContext,
+	{ carousel: CarouselState; lifecycle: MotionLifecycle }
+>();
+
+export function getModuleInternals(context: CarouselModuleContext) {
+	return internals.get(context)!;
+}
+
+export function setupModules(
+	getModules: () => readonly CarouselModule[],
+	api: CarouselAPI,
+	carousel: CarouselState,
+	lifecycle: MotionLifecycle
+) {
 	const context = Object.freeze({ api });
+	internals.set(context, { carousel, lifecycle });
 	const installed = new SvelteMap<string, { module: CarouselModule; dispose: () => void }>();
 
 	$effect(() => {
@@ -37,5 +55,6 @@ export function setupModules(getModules: () => readonly CarouselModule[], api: C
 
 	return () => {
 		for (const { dispose } of installed.values()) dispose();
+		internals.delete(context);
 	};
 }

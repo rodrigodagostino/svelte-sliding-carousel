@@ -22,7 +22,6 @@ export const defaultRootProps: RootProps = {
 	},
 	draggable: resolveDragOptions(),
 	autoplay: false,
-	wheel: false,
 };
 
 export const defaultSlides = [
