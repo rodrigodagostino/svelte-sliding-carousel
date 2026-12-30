@@ -1,20 +1,19 @@
 <script lang="ts">
 	import { Carousel } from '#lib/index.js';
-	import { autoScroll, wheel } from '#lib/modules/index.js';
+	import { autoScroll } from '#lib/modules/index.js';
 	import AutoplayButton from '#lib/fixtures/AutoplayButton.svelte';
 	import { defaultSlides } from '../fixtures.js';
 	import { getLayoutState } from '../states.svelte.js';
 	import '#lib/styles.css';
 	import '../playground.css';
 
-	const layout = getLayoutState();
 	let api = $state.raw<Carousel.API | null>(null);
 
 	let speed = $state(40);
 	let direction = $state<'forward' | 'backward'>('forward');
 	let pauseOnHover = $state(true);
 	const playback = autoScroll(() => ({ speed, direction, pauseOnHover }));
-	const modules = [playback, wheel()];
+	const layout = getLayoutState({ autoScroll: playback });
 	const progress = $derived(api?.track.progress ?? 0);
 </script>
 
@@ -24,8 +23,8 @@
 
 <div class="playground">
 	<div class="preview">
-		<Carousel.Root {...layout.props} {modules} bind:api>
-			<AutoplayButton {api} {playback} />
+		<Carousel.Root {...layout.props} bind:api>
+			<AutoplayButton {api} playback={layout.playback} />
 			<div class="gallery">
 				<Carousel.Track>
 					{#each defaultSlides as { id, imgSrc, alt }, index (id)}
@@ -60,7 +59,7 @@
 	</div>
 	<section>
 		<h1>Auto scroll</h1>
-		<fieldset>
+		<fieldset disabled={!layout.isModuleEnabled('autoScroll')}>
 			<label>
 				Speed <b>{speed} px/s</b>
 				<input type="range" min="10" max="300" step="10" aria-label="Speed" bind:value={speed} />
@@ -76,6 +75,8 @@
 				Pause on hover
 				<input type="checkbox" bind:checked={pauseOnHover} />
 			</label>
+		</fieldset>
+		<fieldset>
 			<label>
 				Loop
 				<input

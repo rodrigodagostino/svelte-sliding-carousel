@@ -1,14 +1,12 @@
 <script lang="ts">
 	import { tick } from 'svelte';
 	import { Carousel } from '#lib/index.js';
-	import { autoplay } from '#lib/modules/index.js';
 	import AutoplayButton from '#lib/fixtures/AutoplayButton.svelte';
 	import { defaultSlides as slides } from '../fixtures.js';
 	import { getLayoutState } from '../states.svelte.js';
 	import '#lib/styles.css';
 
 	const layoutState = getLayoutState();
-	const playback = autoplay();
 	let api = $state.raw<Carousel.API | null>(null);
 	let thumbnails: HTMLUListElement;
 	let focusedIndex = $state<number | null>(null);
@@ -64,8 +62,8 @@
 	<title>With thumbnails — Svelte Sliding Carousel</title>
 </svelte:head>
 
-<Carousel.Root {...layoutState.props} modules={[playback]} bind:api>
-	<AutoplayButton {api} {playback} />
+<Carousel.Root {...layoutState.props} bind:api>
+	<AutoplayButton {api} playback={layoutState.playback} />
 	<Carousel.Track>
 		{#each slides as { id, imgSrc, alt }, index (id)}
 			<Carousel.Slide {id} {index}>

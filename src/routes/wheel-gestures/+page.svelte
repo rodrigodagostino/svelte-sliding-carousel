@@ -7,11 +7,11 @@
 	import '#lib/styles.css';
 	import '../playground.css';
 
-	const layout = getLayoutState();
 	const slides = defaultSlides.slice(0, 5);
-	let enabled = $state(true);
 	const options = $state(resolveWheelOptions());
 	const gestures = wheel(() => options);
+	const layout = getLayoutState({ wheel: gestures });
+	const enabled = $derived(layout.isModuleEnabled('wheel'));
 	const flags = [
 		{ key: 'releaseOnEdges', label: 'Release on edges' },
 		{ key: 'invert', label: 'Invert direction' },
@@ -24,7 +24,7 @@
 
 <div class="playground">
 	<div class="preview">
-		<Carousel.Root {...layout.props} modules={enabled ? [gestures] : []} aria-label="Photo gallery">
+		<Carousel.Root {...layout.props} aria-label="Photo gallery">
 			<Carousel.Track>
 				{#each slides as { id, imgSrc, alt }, index (id)}
 					<Carousel.Slide {id} {index}>
@@ -53,7 +53,12 @@
 	<section>
 		<header>
 			<h1>Wheel gestures</h1>
-			<label><input type="checkbox" bind:checked={enabled} /> Enabled</label>
+			<label>
+				<input
+					type="checkbox"
+					bind:checked={() => enabled, (value) => layout.setModuleEnabled('wheel', value)}
+				/> Enabled
+			</label>
 		</header>
 		<fieldset disabled={!enabled}>
 			<label>

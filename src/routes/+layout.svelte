@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { version } from '$app/env';
 	import { page } from '$app/state';
-	import { setLayoutState } from './states.svelte.js';
+	import { moduleNames, setLayoutState, type ModuleName } from './states.svelte.js';
 	import { defaultRootProps } from './fixtures.js';
 	import { toKebabCase } from './utils.js';
 	import '@fontsource/rubik/400.css';
@@ -18,8 +18,23 @@
 	let isControlsExpanded = $state(false);
 
 	let carouselProps = $derived({ ...defaultRootProps, ...page.data.carouselProps });
+	let enabledModules = $derived(page.data.carouselModules ?? []);
+
+	function setModuleEnabled(name: ModuleName, enabled: boolean) {
+		if (!enabled) {
+			enabledModules = enabledModules.filter((key) => key !== name);
+		} else if (name === 'wheel') {
+			enabledModules = [...enabledModules, name];
+		} else {
+			enabledModules = [name, ...enabledModules.filter((key) => key === 'wheel')];
+		}
+	}
 
 	setLayoutState({
+		get enabledModules() {
+			return enabledModules;
+		},
+		setModuleEnabled,
 		get props() {
 			return carouselProps;
 		},
@@ -287,6 +302,36 @@
 					{/each}
 				</tbody>
 			</table>
+			<table>
+				<thead>
+					<tr>
+						<th></th>
+						<th>Module</th>
+						<th>Enabled</th>
+						<th></th>
+					</tr>
+				</thead>
+				<tbody>
+					{#each moduleNames as name (name)}
+						<tr>
+							<td></td>
+							<td><label for={toKebabCase(name)}>{name}</label></td>
+							<td>
+								<input
+									id={toKebabCase(name)}
+									type="checkbox"
+									{name}
+									bind:checked={
+										() => enabledModules.includes(name),
+										(enabled) => setModuleEnabled(name, enabled)
+									}
+								/>
+							</td>
+							<td></td>
+						</tr>
+					{/each}
+				</tbody>
+			</table>
 		</div>
 	</aside>
 	<main class="app-main">
@@ -430,7 +475,7 @@
 	.app-controls {
 		display: flex;
 		flex-direction: column;
-		max-width: calc(100% - 1.5rem);
+		max-width: calc(100% - 1.25rem);
 		max-height: calc(100% - 1.5rem);
 		background-color: var(--ssc-white);
 		border-radius: 0.25rem;
@@ -441,6 +486,8 @@
 		z-index: 10010;
 
 		@media (min-width: 48em) {
+			max-width: calc(100% - 2.5rem);
+			max-height: calc(100% - 2.5rem);
 			bottom: 1.25rem;
 			right: 1.25rem;
 		}

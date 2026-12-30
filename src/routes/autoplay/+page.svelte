@@ -7,7 +7,6 @@
 	import '#lib/styles.css';
 	import '../playground.css';
 
-	const layout = getLayoutState();
 	let api = $state.raw<Carousel.API | null>(null);
 	const flags = [
 		{ key: 'pauseOnHover', label: 'Pause on hover' },
@@ -16,9 +15,10 @@
 		{ key: 'stopOnLastSlide', label: 'Stop on last slide' },
 	] as const;
 
-	let enabled = $state(true);
 	const options = $state({ ...defaultAutoplay });
 	const playback = autoplay(() => options);
+	const layout = getLayoutState({ autoplay: playback });
+	const enabled = $derived(layout.isModuleEnabled('autoplay'));
 	const progress = $derived(playback.delayProgress);
 </script>
 
@@ -50,8 +50,8 @@
 
 <div class="playground">
 	<div class="preview">
-		<Carousel.Root {...layout.props} modules={enabled ? [playback] : []} bind:api>
-			<AutoplayButton {api} {playback} />
+		<Carousel.Root {...layout.props} bind:api>
+			<AutoplayButton {api} playback={layout.playback} />
 			<div class="gallery">
 				<Carousel.Track>
 					{#each defaultSlides as { id, imgSrc, alt }, index (id)}
@@ -86,7 +86,10 @@
 		<header>
 			<h1>Autoplay</h1>
 			<label>
-				<input type="checkbox" bind:checked={enabled} />
+				<input
+					type="checkbox"
+					bind:checked={() => enabled, (value) => layout.setModuleEnabled('autoplay', value)}
+				/>
 				Enabled
 			</label>
 		</header>
