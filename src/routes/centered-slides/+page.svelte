@@ -145,6 +145,7 @@
 
 		:global(.ssc-pagination) {
 			margin-block-start: 1.25rem;
+			justify-content: center;
 		}
 
 		:global(.ssc-button-prev, .ssc-button-next) {

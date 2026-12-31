@@ -194,7 +194,8 @@
 			{#each links as { text, path } (path)}
 				<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
 				<a class="link" href={path} aria-current={page.url.pathname === path ? 'page' : undefined}>
-					{text}
+					<span>{text}</span>
+					<span class="link__active-placeholder" aria-hidden="true">{text}</span>
 				</a>
 			{/each}
 		</div>
@@ -430,6 +431,7 @@
 	}
 
 	.link {
+		display: grid;
 		color: var(--ssc-gray-100);
 		text-decoration: none;
 
@@ -442,6 +444,16 @@
 			font-weight: 600;
 			color: var(--ssc-white-rich);
 		}
+
+		& > * {
+			grid-column: 1;
+			grid-row: 1;
+		}
+	}
+
+	.link__active-placeholder {
+		font-weight: 600;
+		color: transparent;
 	}
 
 	.link--npm,
@@ -563,11 +575,16 @@
 		grid-template-columns: minmax(0, 1fr);
 		grid-template-rows: 1fr;
 		min-height: 100%;
-		padding: 3rem;
+		padding: 3rem 1rem;
 		scrollbar-gutter: stable;
+		overflow-x: clip;
 
 		& .container {
 			align-items: center;
+		}
+
+		@media (min-width: 48em) {
+			padding: 3rem;
 		}
 	}
 </style>

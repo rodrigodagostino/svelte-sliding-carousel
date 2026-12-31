@@ -23,10 +23,12 @@
 	</Carousel.Track>
 	<div class="ssc-navigation">
 		<Carousel.Pagination />
-		<Carousel.ButtonFirst />
-		<Carousel.ButtonPrev />
-		<Carousel.ButtonNext />
-		<Carousel.ButtonLast />
+		<div class="ssc-navigation__buttons">
+			<Carousel.ButtonFirst />
+			<Carousel.ButtonPrev />
+			<Carousel.ButtonNext />
+			<Carousel.ButtonLast />
+		</div>
 	</div>
 </Carousel.Root>
 
@@ -45,9 +47,19 @@
 
 		.ssc-navigation {
 			display: flex;
-			justify-content: space-between;
+			flex-wrap: wrap;
+			justify-content: center;
 			align-items: center;
 			margin-top: 1rem;
+			gap: 0.5rem;
+
+			@media (min-width: 37.5em) {
+				justify-content: space-between;
+			}
+		}
+
+		.ssc-navigation__buttons {
+			display: flex;
 			gap: 0.5rem;
 		}
 

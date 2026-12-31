@@ -20,10 +20,10 @@ test('external controls follow the current and visible slides', async ({ page })
 	await expectSettled(page, 11);
 	await expectAligned(page, 11);
 	await expect(status).toHaveText('Slide 11 of 12');
-	await expect(page.getByRole('button', { name: 'Next', exact: true })).toBeDisabled();
+	await expect(page.getByRole('button', { name: 'Next slide', exact: true })).toBeDisabled();
 	await expect(page.getByText('Visible slides: 11, 12')).toBeVisible();
 
-	await activate(page.getByRole('button', { name: 'Previous', exact: true }));
+	await activate(page.getByRole('button', { name: 'Previous slide', exact: true }));
 	await expectSettled(page, 10);
 	await expect(position).toHaveValue('9');
 	await expect(status).toHaveText('Slide 10 of 12');
@@ -45,7 +45,7 @@ test('programmatic transitions respect reduced motion', async ({ page }) => {
 	await expectSettled(page, 1);
 	expect(await transitions.jsonValue()).toEqual([]);
 	await expect(page.getByRole('status')).toHaveText('Slide 1 of 12');
-	await expect(page.getByRole('button', { name: 'Previous', exact: true })).toBeDisabled();
+	await expect(page.getByRole('button', { name: 'Previous slide', exact: true })).toBeDisabled();
 });
 
 test('a press and drag suspend the external controls until release', async ({ page }) => {
@@ -53,8 +53,8 @@ test('a press and drag suspend the external controls until release', async ({ pa
 	await expectSettled(page, 2);
 	const track = page.locator('.ssc-track');
 	const position = page.getByRole('combobox', { name: /Position/ });
-	const next = page.getByRole('button', { name: 'Next', exact: true });
-	const previous = page.getByRole('button', { name: 'Previous', exact: true });
+	const next = page.getByRole('button', { name: 'Next slide', exact: true });
+	const previous = page.getByRole('button', { name: 'Previous slide', exact: true });
 	const { x, y, width, height } = await bounds(track);
 	await page.mouse.move(x + width * 0.75, y + height / 2);
 	await page.mouse.down();

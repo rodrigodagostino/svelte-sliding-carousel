@@ -30,14 +30,15 @@
 		</Carousel.Track>
 	</Carousel.Root>
 
-	<div class="controls">
+	<div class="ssc-controls">
 		<button
 			type="button"
 			class="button"
+			aria-label="Previous slide"
 			disabled={!api?.navigation.canGoToPrev}
 			onclick={() => api?.navigation.goToPrev()}
 		>
-			Previous
+			Prev
 		</button>
 		<label>
 			Position
@@ -59,6 +60,7 @@
 		<button
 			type="button"
 			class="button"
+			aria-label="Next slide"
 			disabled={!api?.navigation.canGoToNext}
 			onclick={() => api?.navigation.goToNext()}
 		>
@@ -81,13 +83,16 @@
 		object-fit: cover;
 	}
 
-	.controls {
+	.ssc-controls {
 		display: flex;
-		flex-wrap: wrap;
 		align-items: center;
 		justify-content: center;
 		gap: 0.75rem;
 		margin-block: 1rem;
+
+		label {
+			white-space: nowrap;
+		}
 	}
 
 	select {

@@ -138,6 +138,7 @@
 		}
 
 		:global(.ssc-pagination) {
+			justify-content: center;
 			margin-block-start: 1.25rem;
 		}
 
