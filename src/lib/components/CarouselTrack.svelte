@@ -67,13 +67,19 @@ Serves as the viewport inside `<Carousel.Root>`. Measures the slides and moves t
 		{ 'ssc-track__inner--stacked': carousel.motion.isStacked },
 	]);
 	const stylePerspective = $derived(carousel.motion.definition?.perspective);
-	const styleStackPosition = $derived(
-		carousel.motion.isStacked ? carousel.track.displayPosition : undefined
+	const styleTransitionProperty = $derived(carousel.track.transitionProperty);
+	const styleTrackPosition = $derived(
+		styleTransitionProperty === 'transform' ? undefined : carousel.track.displayPosition
 	);
 	const styleTransform = $derived.by(() => {
 		if (carousel.motion.isStacked) return;
 
-		const offset = -carousel.track.displayPosition * carousel.track.directionStep;
+		// The compositor can otherwise move the track ahead of the slide styles by a frame.
+		const position =
+			styleTransitionProperty === 'transform'
+				? carousel.track.displayPosition
+				: carousel.track.renderedPosition;
+		const offset = -position * carousel.track.directionStep;
 
 		return carousel.root.isVertical
 			? `translate3d(0, ${offset}px, 0)`
@@ -100,13 +106,20 @@ Serves as the viewport inside `<Carousel.Root>`. Measures the slides and moves t
 		class={innerClasses}
 		role="list"
 		style:transform={styleTransform}
-		style:--ssc-stack-position={styleStackPosition}
+		style:transition-property={styleTransitionProperty}
+		style:--ssc-track-position={styleTrackPosition}
 	>
 		{@render children?.()}
 	</ul>
 </div>
 
 <style>
+	@property --ssc-track-position {
+		syntax: '<number>';
+		inherits: false;
+		initial-value: 0;
+	}
+
 	.ssc-track {
 		display: flow-root;
 		overflow: clip;
@@ -157,7 +170,6 @@ Serves as the viewport inside `<Carousel.Root>`. Measures the slides and moves t
 		list-style: none;
 		padding-inline-start: 0;
 		margin-inline-start: 0;
-		transition-property: transform;
 		backface-visibility: hidden;
 		position: relative;
 	}

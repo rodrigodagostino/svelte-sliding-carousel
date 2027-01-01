@@ -112,6 +112,33 @@ test('auto sizes each slide and keeps the selected photo when switching effects 
 	await expectAligned(page, 2, 'center');
 });
 
+test('focus moves the track and scales the slides in the same frame on arrow clicks', async ({
+	page,
+}) => {
+	await page.getByLabel('Transition type').selectOption('focus');
+	await page.getByLabel('Neighbor scale').fill('0.5');
+	for (const direction of ['next', 'prev']) {
+		const errors = await page.locator(`.ssc-button-${direction}`).evaluate(async (button) => {
+			const root = button.closest('.ssc-root')!;
+			const track = root.querySelector('.ssc-track__inner')!;
+			const [first, second] = track.querySelectorAll<HTMLElement>('.ssc-slide');
+			const step = second.offsetLeft - first.offsetLeft;
+			const errors: number[] = [];
+			(button as HTMLButtonElement).click();
+			do {
+				await new Promise(requestAnimationFrame);
+				const offset = -new DOMMatrix(getComputedStyle(track).transform).m41;
+				const scale = new DOMMatrix(getComputedStyle(first).transform).m11;
+				// Half scale on the first slide means the track has moved one full step.
+				errors.push(Math.abs(offset - 2 * (1 - scale) * step));
+			} while (root.getAttribute('data-motion-state') === 'snapping');
+			return errors;
+		});
+		expect(Math.max(...errors)).toBeLessThan(1);
+		await expectSettled(page, direction === 'next' ? 2 : 1);
+	}
+});
+
 test('coverflow mirrors the neighbors of the centered slide', async ({ page }) => {
 	const rotation = (number: number) =>
 		slide(page, number).evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).m13);

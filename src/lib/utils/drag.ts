@@ -4,12 +4,13 @@ export function readPosition(
 	track: HTMLElement,
 	{
 		directionStep,
-		isStacked,
+		transitionProperty,
 		isVertical,
-	}: { directionStep: number; isStacked: boolean; isVertical: boolean }
+	}: { directionStep: number; transitionProperty: string; isVertical: boolean }
 ) {
 	const style = getComputedStyle(track);
-	if (isStacked) return parseFloat(style.getPropertyValue('--ssc-stack-position')) || 0;
+	if (transitionProperty !== 'transform')
+		return parseFloat(style.getPropertyValue(transitionProperty)) || 0;
 	const { transform } = style;
 	if (transform === 'none') return 0;
 	const matrix = new DOMMatrixReadOnly(transform);

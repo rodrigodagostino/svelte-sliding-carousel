@@ -70,11 +70,7 @@ export function createMotionLifecycle(carousel: CarouselState, getProps: () => C
 	function handleTransitionEnd({ target, propertyName }: TransitionEvent) {
 		const trackInner = carousel.track.innerElement;
 		const targetOffset = carousel.track.targetOffset;
-		if (
-			target !== trackInner ||
-			!trackInner ||
-			propertyName !== (carousel.motion.isStacked ? '--ssc-stack-position' : 'transform')
-		)
+		if (target !== trackInner || !trackInner || propertyName !== carousel.track.transitionProperty)
 			return;
 
 		// An interrupted transition may have queued its end event before the new move.

@@ -49,9 +49,15 @@ class CarouselTrackState {
 	align = $derived.by(() => this.carousel.root.props.align ?? 'start');
 	minScroll = $derived.by(() => this.carousel.pages.offsets[0] ?? 0);
 	maxScroll = $derived.by(() => this.carousel.pages.offsets.at(-1) ?? 0);
+	// Sample one CSS animation for both the track and per-slide transforms.
+	transitionProperty = $derived.by(() =>
+		this.carousel.motion.isStacked || this.carousel.motion.definition?.getSlideStyles
+			? '--ssc-track-position'
+			: 'transform'
+	);
 	positionOptions = $derived.by(() => ({
 		directionStep: this.directionStep,
-		isStacked: this.carousel.motion.isStacked,
+		transitionProperty: this.transitionProperty,
 		isVertical: this.carousel.root.isVertical,
 	}));
 	alignmentRatio: number = $derived(this.align === 'center' ? 0.5 : this.align === 'end' ? 1 : 0);
