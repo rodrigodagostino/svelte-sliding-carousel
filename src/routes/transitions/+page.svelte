@@ -1,14 +1,14 @@
 <script lang="ts">
 	import { Carousel } from '#lib/index.js';
 	import { defaultSlides } from '../fixtures.js';
-	import { getLayoutState } from '../states.svelte.js';
+	import { getLayoutState, type DemoTransitionType } from '../states.svelte.js';
 	import '#lib/styles.css';
 	import '../playground.css';
 
 	const layout = getLayoutState();
 	const transition = $derived(layout.transition);
-	const transitionType = $derived(transition?.type ?? 'slide');
-	const previousOptions: Partial<Record<Carousel.Transition['type'], typeof transition>> = {};
+	const transitionType = $derived(layout.builtInTransitionType);
+	const previousOptions: Partial<Record<DemoTransitionType, typeof transition>> = {};
 	const easings = ['linear', 'ease', 'ease-in', 'ease-out', 'ease-in-out'];
 	const sliders = {
 		slide: [],
@@ -60,7 +60,7 @@
 		cards: 'Drag slowly to see how far the cards spread as they trade places.',
 	};
 
-	function setTransitionType(type: Carousel.Transition['type']) {
+	function setTransitionType(type: DemoTransitionType) {
 		previousOptions[transitionType] = transition;
 		const { duration, easing } = transition ?? {};
 		layout.setProp('transition', { ...previousOptions[type], type, duration, easing });

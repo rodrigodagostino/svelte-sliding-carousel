@@ -68,6 +68,27 @@ Serves as an individual slide within `<Carousel.Track>`.
 	);
 
 	const slideStyles = createSlidePosition(carousel, () => index);
+
+	// CSS variable names are dynamic, so update only properties supplied by this effect.
+	$effect(() => {
+		const slide = ref;
+		if (!slide) return;
+
+		let previous: Record<string, string> | undefined;
+		$effect(() => {
+			const properties = slideStyles.customProperties;
+			for (const name in previous) {
+				if (properties?.[name] === undefined) slide.style.removeProperty(name);
+			}
+			for (const name in properties) {
+				if (properties[name] !== previous?.[name]) slide.style.setProperty(name, properties[name]);
+			}
+			previous = properties;
+		});
+		return () => {
+			for (const name in previous) slide.style.removeProperty(name);
+		};
+	});
 </script>
 
 <li
@@ -76,8 +97,14 @@ Serves as an individual slide within `<Carousel.Track>`.
 	class={classes}
 	style:translate={slideStyles.translate}
 	style:transform={slideStyles.transform}
+	style:transform-origin={slideStyles.transformOrigin}
 	style:opacity={slideStyles.opacity}
 	style:z-index={slideStyles.zIndex}
+	style:filter={slideStyles.filter}
+	style:clip-path={slideStyles.clipPath}
+	style:border-radius={slideStyles.borderRadius}
+	style:box-shadow={slideStyles.boxShadow}
+	style:backface-visibility={slideStyles.backfaceVisibility}
 	data-slide-id={id}
 	data-slide-index={index}
 	data-is-current={isCurrent}

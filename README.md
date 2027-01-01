@@ -66,7 +66,7 @@ A comprehensive package for creating accessible, sliding carousels in Svelte app
 
 ## Features
 
-- **[Transitions](#transitions)** with slide, fade, coverflow and cards effects.
+- **[Transitions](#transitions)** with slide, fade, coverflow, cards and [custom effects](#custom-transitions).
 - **Navigation** with a mouse, touch, pen or keyboard.
 - **Programmatic controls** with per-move transitions, reactive slide data and track measurements.
 - **[Horizontal and vertical layouts](#vertical-carousels)** with one or more slides per view, variable sizes, adjustable gaps and start, center or end alignment.
@@ -85,7 +85,6 @@ A comprehensive package for creating accessible, sliding carousels in Svelte app
 
 ## Limitations
 
-- Custom transition functions are unsupported.
 - Slide and coverflow loops need enough extra slides to cover the viewport while slides move from one end to the other. For a short list, use [rewind](#loop-and-rewind).
 
 ---
@@ -619,6 +618,105 @@ Fade and cards share a single grid cell sized to the tallest slide in horizontal
 | `cards`     | `scaleStep`    | `0.055` | Scale reduction per card behind the front card.                           |
 | `cards`     | `limit`        | `3`     | Distance in pages where cards become transparent. Use a positive integer. |
 
+### Custom transitions
+
+Use `createTransition(type, options, definition)` from `/transitions` to build a `Carousel.Transition`. Pass it directly to the root.
+
+```ts
+// zoom.ts
+import {
+	createTransition,
+	type TransitionOptions,
+} from '@rodrigodagostino/svelte-sliding-carousel/transitions';
+
+export function zoom(options: TransitionOptions & { scale?: number } = {}) {
+	const { scale = 0.8 } = options;
+	return createTransition('zoom', options, {
+		isStacked: true,
+		getSlideStyles({ position }) {
+			const distance = Math.min(Math.abs(position), 1);
+			return {
+				transform: `scale(${1 - distance * (1 - scale)})`,
+				opacity: 1 - distance,
+			};
+		},
+	});
+}
+```
+
+```svelte
+<script lang="ts">
+	import { Carousel } from '@rodrigodagostino/svelte-sliding-carousel';
+	import { zoom } from './zoom.js';
+</script>
+
+<Carousel.Root transition={zoom({ scale: 0.6, duration: 600 })}>
+	<Carousel.Track>
+		{#each slides as { id, imgSrc, alt }, index (id)}
+			<Carousel.Slide {id} {index}>
+				<img src={imgSrc} {alt} />
+			</Carousel.Slide>
+		{/each}
+	</Carousel.Track>
+</Carousel.Root>
+```
+
+Choose a unique name. It appears in `api.motion.transition` and on the root and track as `data-transition`. The options supply the same `duration` and `easing` as the built-ins. The carousel handles gestures, interruption, per-move timing and reduced motion.
+
+All fields of `TransitionDefinition` are optional. Use `slidesPerView` and `align` to set defaults for a moving track, or `isStacked: true` to use the single-cell layout of fade and cards. Set `perspective` to a CSS length such as `'1200px'` for 3D effects.
+
+`getSlideStyles(context)` returns a `TransitionSlideStyles` object. Omit a property to clear its previous value, or return `undefined` to clear the entire effect. Keep the callback pure. It can run before measurement and on every frame.
+
+| Properties                                                                        | Values                                 |
+| --------------------------------------------------------------------------------- | -------------------------------------- |
+| `transform`, `transformOrigin`, `filter`, `clipPath`, `borderRadius`, `boxShadow` | CSS strings                            |
+| `opacity`, `zIndex`                                                               | Numbers                                |
+| `backfaceVisibility`                                                              | `'visible'` or `'hidden'`              |
+| CSS custom properties such as `--image-offset`                                    | Strings with units or unitless numbers |
+
+Use a custom property to move an image independently of its slide. The image inherits the value from its slide. The carousel reserves `--ssc-gap` and `--ssc-slides-per-view` for layout.
+
+```ts
+const parallax = createTransition(
+	'parallax',
+	{},
+	{
+		getSlideStyles({ position, directionStep }) {
+			return { '--image-offset': `${position * directionStep * -15}%` };
+		},
+	}
+);
+```
+
+```css
+.ssc-track[data-transition='parallax'] > .ssc-track__inner > .ssc-slide > img {
+	transform: translateX(var(--image-offset, 0%));
+}
+```
+
+The read-only `TransitionContext` provides the following values.
+
+| Property                                | Meaning                                                                                                                                           |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `position`                              | Live signed distance from alignment. Zero is aligned, negative precedes the alignment point and positive follows it.                              |
+| `displayPosition`                       | Uses the destination during a snap and follows the pointer during a drag. Use this for CSS interpolation.                                         |
+| `index`, `slideCount`                   | Zero-based slide index and number of registered slides.                                                                                           |
+| `slideSize`, `slideOffset`              | Size and logical start before loop translation, in pixels. Both are zero before measurement.                                                      |
+| `maxSlideSize`                          | Largest measured slide size in pixels.                                                                                                            |
+| `renderedPage`                          | Fractional zero-based `index` and interpolated slide `offset` and `size` in pixels between snap points. The index and offset include loop cycles. |
+| `trackSize`, `trackSizeInView`          | Full sequence including the trailing gap and visible viewport size, in pixels.                                                                    |
+| `trackGap`, `trackAlign`                | Measured gap in pixels and resolved alignment (`start`, `center` or `end`).                                                                       |
+| `trackPosition`, `trackDisplayPosition` | Live and CSS track offsets in pixels, including complete loop cycles.                                                                             |
+| `loopOffset`                            | Logical translation in pixels applied by the carousel. Zero for stacks.                                                                           |
+| `isLoopEnabled`, `isVertical`, `isRTL`  | Resolved loop, orientation and reading direction flags.                                                                                           |
+| `directionStep`                         | Multiply a logical translation by this value to mirror horizontal RTL movement. It is `-1` for horizontal RTL and `1` otherwise.                  |
+
+For a moving track, both normalized positions measure from the viewport alignment point to the corresponding edge or center of the slide, accounting for loop translation. One unit is that slide's size plus the gap. With unequal sizes, adjacent slides can be more or less than one unit apart. Stacks use one unit per page, wrap to the nearest copy in a loop and clamp at finite ends.
+
+Most effects only need `position`. For a crossfade between distant endpoints, use `displayPosition` and [fade's CSS](src/lib/transitions/fade.css). Scope styles to `.ssc-track[data-transition="your-name"] > .ssc-track__inner > .ssc-slide`. Apply CSS transitions only while the track has `data-motion-state="snapping"` and `prefers-reduced-motion: no-preference`, using `--ssc-transition-duration` and `--ssc-transition-easing`.
+
+For effects that bring distant slides into view, [coverflow](src/lib/transitions/coverflow.ts) shows how to override recycling with `getLoopOffset(context)`. This runs only for a moving track with looping enabled. Return a multiple of `trackSize` in pixels. Its `TransitionLoopContext` excludes `loopOffset`, `position` and `displayPosition`, which depend on the result.
+
 ---
 
 ## Dragging
@@ -966,7 +1064,7 @@ Read these properties in markup or `$derived` expressions to follow changes. Eac
 | `slides.countInView`                                  | Number of slides in view.                                                                                                   |
 | `slides.sizes`                                        | Width or height of each slide in CSS pixels, in slide index order. Empty until ready.                                       |
 | `slides.offsets`                                      | Offset from the top or inline start in CSS pixels, in slide index order. Empty until ready.                                 |
-| `slides.indexesInView`                                | Slides at least 1% visible, or just the current slide for fade and cards. Updates asynchronously.                           |
+| `slides.indexesInView`                                | Slides at least 1% visible, or just the current slide for stacked effects. Updates asynchronously.                          |
 | `slides.current.element`                              | The current slide element, or `null` when there are no slides.                                                              |
 | `slides.current.index`                                | Zero-based index of the current slide, including drag previews when enabled.                                                |
 | `slides.current.id`, `slides.previous.id`             | HTML ID, or `null` when unavailable.                                                                                        |
@@ -1027,7 +1125,7 @@ Import `Carousel` to access the components and their TypeScript definitions.
 | `Carousel.IconProps`            | [Icon props](#carouselicon-props).                                                                     |
 | `Carousel.DragOptions`          | [Options](#dragging) accepted by `draggable`.                                                          |
 
-Import `TransitionOptions`, `CoverflowOptions` and `CardsOptions` from `@rodrigodagostino/svelte-sliding-carousel/transitions`.
+Import `TransitionOptions`, `CoverflowOptions`, `CardsOptions`, `TransitionType`, `TransitionDefinition`, `TransitionContext`, `TransitionLoopContext` and `TransitionSlideStyles` from `@rodrigodagostino/svelte-sliding-carousel/transitions`.
 
 Import `WheelOptions`, `AutoplayOptions`, `AutoScrollOptions`, `PlaybackOptions`, `PlaybackEvent`, `PlaybackModule`, `AutoplayModule` and `AutoScrollModule` from `@rodrigodagostino/svelte-sliding-carousel/modules`.
 
@@ -1080,12 +1178,12 @@ When writing your own theme, give the dots a visible shape and distinguish the c
 ### Selectors
 
 > [!IMPORTANT]
-> The track uses `transform` on `.ssc-track__inner` to move the list and `translate` on `.ssc-slide` to position slides during looping. Effects can also set slide transforms, opacity and stacking order. Put custom transforms and transitions on a child inside the slide to avoid interfering with movement.
+> The track uses `transform` on `.ssc-track__inner` to move the list and `translate` on `.ssc-slide` to position slides during looping. Effects can also set [visual styles and custom properties](#custom-transitions) on each slide. Put custom transforms and transitions on a child inside the slide to avoid interfering with movement.
 
 | Selector                                       | Description                                                                                 |
 | ---------------------------------------------- | ------------------------------------------------------------------------------------------- |
 | `.ssc-root`                                    | Carousel container.                                                                         |
-| `.ssc-root[data-transition="slide"]`           | Active transition type. Other values are `fade`, `coverflow` and `cards`.                   |
+| `.ssc-root[data-transition="slide"]`           | Active transition type. Also accepts custom effect names.                                   |
 | `.ssc-root[data-motion-state="idle"]`          | Track at rest.                                                                              |
 | `.ssc-root[data-motion-state="drag-starting"]` | Pointer down, waiting for the drag threshold.                                               |
 | `.ssc-root[data-motion-state="dragging"]`      | Pointer moving the track.                                                                   |

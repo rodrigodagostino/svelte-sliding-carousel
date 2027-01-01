@@ -1,4 +1,4 @@
-import type { transitionDefinition, TransitionDefinition } from '#lib/core/transitions.js';
+import type { transitionDefinition } from '#lib/core/transitions.js';
 
 export interface TransitionOptions {
 	/** Time in milliseconds. Zero skips animation. Default: 520. */
@@ -35,8 +35,78 @@ export interface CoverflowOptions extends TransitionOptions {
 	perspective?: number;
 }
 
+export type TransitionType =
+	'slide' | 'fade' | 'coverflow' | 'cards' | (string & Record<never, never>);
+
+export interface TransitionLoopContext {
+	readonly index: number;
+	readonly slideCount: number;
+	/** Slide size along the logical axis in CSS pixels. */
+	readonly slideSize: number;
+	/** Largest measured slide along the logical axis, in pixels. */
+	readonly maxSlideSize: number;
+	/** Fractional index and interpolated slide bounds at the live snap position, including loop cycles. */
+	readonly renderedPage: Readonly<{ index: number; offset: number; size: number }>;
+	/** Slide start before loop translation. */
+	readonly slideOffset: number;
+	/** Size of one complete sequence, including the trailing gap. */
+	readonly trackSize: number;
+	readonly trackSizeInView: number;
+	/** Measured gap between slides in CSS pixels. */
+	readonly trackGap: number;
+	/** Resolved alignment within the viewport. */
+	readonly trackAlign: 'start' | 'center' | 'end';
+	/** Live track offset in pixels, including complete loop cycles. */
+	readonly trackPosition: number;
+	/** Track offset sent to CSS. During a snap this is the destination. */
+	readonly trackDisplayPosition: number;
+	readonly isVertical: boolean;
+	readonly isRTL: boolean;
+	/** -1 for horizontal RTL, 1 otherwise. */
+	readonly directionStep: number;
+	readonly isLoopEnabled: boolean;
+}
+
+export interface TransitionContext extends TransitionLoopContext {
+	/** Live distance from alignment in units of this slide's size plus gap. Positive values follow the alignment point. */
+	readonly position: number;
+	/** Like position, using the destination during snaps for CSS interpolation. */
+	readonly displayPosition: number;
+	/** Logical translation applied by the carousel in CSS pixels. Zero for stacks. */
+	readonly loopOffset: number;
+}
+
+export interface TransitionSlideStyles {
+	transform?: string;
+	transformOrigin?: string;
+	opacity?: number;
+	zIndex?: number;
+	filter?: string;
+	clipPath?: string;
+	borderRadius?: string;
+	boxShadow?: string;
+	backfaceVisibility?: 'visible' | 'hidden';
+	/** Slide-scoped CSS custom properties. Include units in string values when needed. */
+	[property: `--${string}`]: string | number | undefined;
+}
+
+export interface TransitionDefinition {
+	/** Overlay slides in one grid cell with one interactive slide at a time. */
+	isStacked?: boolean;
+	/** Default number of slides in view for a moving track. */
+	slidesPerView?: number;
+	/** Default alignment for a moving track. */
+	align?: 'start' | 'center' | 'end';
+	/** CSS perspective on the viewport. */
+	perspective?: string;
+	/** Override slide recycling in a moving loop. Return a multiple of trackSize in pixels. */
+	getLoopOffset?(context: TransitionLoopContext): number;
+	/** Return the slide's visual styles. The carousel owns translation and timing. */
+	getSlideStyles?(context: TransitionContext): TransitionSlideStyles | undefined;
+}
+
 export interface CarouselTransition {
-	readonly type: 'slide' | 'fade' | 'coverflow' | 'cards';
+	readonly type: TransitionType;
 	readonly duration: number;
 	readonly easing: string;
 	readonly [transitionDefinition]: TransitionDefinition;

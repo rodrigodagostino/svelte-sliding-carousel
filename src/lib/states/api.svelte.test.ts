@@ -382,6 +382,104 @@ it('uses the same timing and layout for implicit and explicit sliding', async ()
 	}
 });
 
+it('passes live and CSS endpoint positions to a custom stack across the loop seam', async () => {
+	const transition = transitions.createTransition(
+		'zoom',
+		{ duration: 10000, easing: 'linear' },
+		{
+			isStacked: true,
+			getSlideStyles(context) {
+				const { position, displayPosition } = context;
+				return {
+					transform: `scale(${Math.max(0, 1 - Math.abs(position))})`,
+					zIndex: displayPosition === 0 ? 1 : 0,
+				};
+			},
+		}
+	);
+	const { api, ready, target } = render({ transition, loop: true });
+	await ready();
+	expect(api.motion.transition).toBe('zoom');
+	expect(target.querySelector('.ssc-root')).toHaveAttribute('data-transition', 'zoom');
+	expect(api.track.element).toHaveAttribute('data-transition', 'zoom');
+	const slides = api.slides.elements;
+	flushSync(() => api.navigation.goToPrev());
+	const [animation] = api.track.element!.getAnimations({ subtree: true });
+	animation.pause();
+	animation.currentTime = 2500;
+	const scale = (index: number) => new DOMMatrix(getComputedStyle(slides[index]).transform).m11;
+	await expect.poll(() => scale(0)).toBeCloseTo(0.75);
+	expect(scale(4)).toBeCloseTo(0.25);
+	expect(slides[4].style.zIndex).toBe('1');
+	expect(slides[0].style.zIndex).toBe('0');
+	api.navigation.goTo(2, { animate: false });
+	await expect.poll(() => api.motion.state).toBe('idle');
+	expect(scale(2)).toBe(1);
+	expect(api.slides.indexesInView).toEqual([2]);
+});
+
+it.each(['horizontal', 'vertical'] as const)(
+	'normalizes custom %s slide positions with variable sizes, gaps and RTL',
+	async (orientation) => {
+		const transition = transitions.createTransition(
+			'tilt',
+			{ duration: 0 },
+			{
+				align: 'end',
+				getSlideStyles({ position, directionStep }) {
+					return { transform: `rotate(${position * directionStep * 10}deg)` };
+				},
+			}
+		);
+		const { api, ready, target } = render({
+			transition,
+			orientation,
+			dir: 'rtl',
+			slidesPerView: 'auto',
+			gap: 10,
+		});
+		const isVertical = orientation === 'vertical';
+		if (isVertical) target.querySelector<HTMLElement>('.ssc-track')!.style.height = '300px';
+		const [first, second] = api.slides.elements;
+		const size = isVertical ? 'height' : 'width';
+		first.style[size] = '100px';
+		second.style[size] = '140px';
+		await ready();
+		expect(first.style.transform).toBe('rotate(0deg)');
+		expect(second.style.transform).toBe(isVertical ? 'rotate(10deg)' : 'rotate(-10deg)');
+		api.navigation.goToNext();
+		await expect.poll(() => second.style.transform).toBe('rotate(0deg)');
+		const angle = parseFloat(first.style.transform.slice('rotate('.length));
+		expect(angle).toBeCloseTo(((isVertical ? -10 : 10) * 150) / 110);
+	}
+);
+
+it('resolves custom loop offsets before computing slide styles', async () => {
+	const getLoopOffset = vi.fn((context: transitions.TransitionLoopContext) => {
+		const { index, slideCount, trackSize } = context;
+		return index === slideCount - 1 ? -trackSize : 0;
+	});
+	const transition = transitions.createTransition(
+		'mirror',
+		{},
+		{
+			getLoopOffset,
+			getSlideStyles({ position, loopOffset }) {
+				return { transform: `translateX(${position}px)`, zIndex: loopOffset ? 1 : 0 };
+			},
+		}
+	);
+	const { api, ready } = render({ transition, loop: true });
+	await ready();
+	const context = getLoopOffset.mock.lastCall![0];
+	expect(Object.isFrozen(context)).toBe(true);
+	expect(context).not.toHaveProperty('loopOffset');
+	const last = api.slides.elements[4];
+	expect(last.style.translate).toBe('-1500px');
+	expect(last.style.transform).toBe('translateX(-1px)');
+	expect(last.style.zIndex).toBe('1');
+});
+
 it('applies coverflow defaults and custom geometry to the measured neighbors', async () => {
 	const { api, ready } = render({
 		transition: transitions.coverflow({ rotate: 30, depth: 80, stretch: 10, perspective: 900 }),

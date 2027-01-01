@@ -9,30 +9,36 @@ export function coverflow(options: CoverflowOptions = {}) {
 		slidesPerView: 3,
 		align: 'center',
 		perspective: `${perspective}px`,
-		getLoopOffset({ track, slides }, index) {
+		getLoopOffset({ trackPosition, trackSizeInView, trackSize, slideOffset, slideSize }) {
 			// Perspective can pull an offscreen slide back into view. Recycle the farthest one.
-			const center = track.renderedPosition + track.sizeInView / 2;
-			const offset = slides.offsets[index] ?? 0;
-			return Math.round((center - offset - slides.sizes[index] / 2) / track.size) * track.size;
+			const center = trackPosition + trackSizeInView / 2;
+			return Math.round((center - slideOffset - slideSize / 2) / trackSize) * trackSize;
 		},
-		getSlideStyles({ root, track, slides }, index, loopOffset) {
-			const size = slides.sizes[index];
+		getSlideStyles({
+			slideSize: size,
+			slideOffset,
+			loopOffset,
+			trackPosition,
+			trackSizeInView,
+			directionStep,
+			isVertical,
+		}) {
 			if (!size) return;
-			const center = slides.offsets[index] + loopOffset + size / 2;
-			const distance = center - track.renderedPosition - track.sizeInView / 2;
-			const position = (track.directionStep * distance) / size;
+			const center = slideOffset + loopOffset + size / 2;
+			const distance = center - trackPosition - trackSizeInView / 2;
+			const position = (directionStep * distance) / size;
 			const offset = -position * stretch;
 			const z = -Math.abs(position) * depth;
 			if (perspective > 0 && depth >= 0) {
 				// Project the viewport back to the farthest possible rotated edge.
 				// Allow for rounded measurements and keep one extra slide on either side.
 				const radius = size / 2 + 1;
-				const extent = (track.sizeInView / 2 + 1) * (1 + (radius - z) / perspective);
+				const extent = (trackSizeInView / 2 + 1) * (1 + (radius - z) / perspective);
 				const shift = (Math.abs(offset) / 100) * (size + 1);
 				if (Math.abs(distance) > extent + shift + radius + size) return offscreenSlideStyles;
 			}
 			const angle = Math.max(-1, Math.min(1, position)) * -rotate;
-			const transform = root.isVertical
+			const transform = isVertical
 				? `translate3d(0, ${offset}%, ${z}px) rotateX(${-angle}deg)`
 				: `translate3d(${offset}%, 0, ${z}px) rotateY(${angle}deg)`;
 			return { transform };

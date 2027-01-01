@@ -1,7 +1,5 @@
 import { createTransition } from '#lib/core/transitions.js';
 import type { CardsOptions } from '#lib/types/index.js';
-import { getStackPosition } from '#lib/utils/index.js';
-import './stack.css';
 
 export function cards(options: CardsOptions = {}) {
 	const {
@@ -16,13 +14,11 @@ export function cards(options: CardsOptions = {}) {
 	const hiddenCardStyles = { transform: 'scale(0)', opacity: 0, zIndex: 0 };
 	return createTransition('cards', options, {
 		isStacked: true,
-		getSlideStyles(carousel, index) {
-			const { root, track } = carousel;
+		getSlideStyles({ position, directionStep, isVertical }) {
 			// Follow the live position to swap stacking order halfway through a move.
-			const position = getStackPosition(carousel, index, track.renderedPosition);
 			const depth = Math.abs(position);
 			if (depth >= limit) return hiddenCardStyles;
-			const side = Math.sign(position) * track.directionStep;
+			const side = Math.sign(position) * directionStep;
 			// Only the two front cards reach the spread settings as they trade places.
 			const weight = depth < 1 ? Math.sin(Math.PI * depth) ** 2 : 0;
 			const restOffset = offset * (depth <= 1 ? depth : 1 + ((depth - 1) * 2) / 3);
@@ -30,7 +26,7 @@ export function cards(options: CardsOptions = {}) {
 			const rotation = (rotate * depth + (spreadRotate - rotate / 2) * weight) * side;
 			const size = Math.max(0, scale - depth * scaleStep);
 			return {
-				transform: `translate${root.isVertical ? 'Y' : 'X'}(${shift}%) rotate(${rotation}deg) scale(${size})`,
+				transform: `translate${isVertical ? 'Y' : 'X'}(${shift}%) rotate(${rotation}deg) scale(${size})`,
 				opacity: Math.min(1, limit - depth),
 				zIndex: Math.round((limit - depth) * 100),
 			};

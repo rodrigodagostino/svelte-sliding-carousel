@@ -12,7 +12,7 @@ Serves as the primary container. Coordinates the track, slides, navigation butto
 - `gap`: separation between slides (in pixels). Default: `undefined` (no gap).
 - `orientation`: slide layout and movement axis (`horizontal` or `vertical`). Set a CSS height on vertical tracks. Default: `horizontal`.
 - `dir`: reading direction (`ltr`, `rtl` or `auto`). Default: inherited from the parent element.
-- `transition`: pass `slide()` (default), `fade()`, `coverflow()` or `cards()` from `/transitions`. Each factory accepts the following options.
+- `transition`: pass `slide()` (default), `fade()`, `coverflow()`, `cards()` or a custom effect made with `createTransition()` from `/transitions`. Each factory accepts the following options.
   - `duration`: time the carousel takes to reach its destination (in milliseconds). Set to `0` to disable the animation. Default: `520`.
   - `easing`: rate at which the track moves over the duration. Accepts any CSS `transition-timing-function` value. Default: `cubic-bezier(0.32, 0.72, 0, 1)`.
 - `draggable`: enables dragging with a mouse, touch or pen. Pass an object to customize the following options. Default: `true`.
@@ -172,6 +172,7 @@ Serves as the primary container. Coordinates the track, slides, navigation butto
 		void carousel.root.isRTL;
 		void orientation;
 		void transitionType;
+		void isStacked;
 		untrack(() => {
 			pointer.cancel();
 			lifecycle.finishSnap();

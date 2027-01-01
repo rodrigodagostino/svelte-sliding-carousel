@@ -23,6 +23,7 @@ Serves as the viewport inside `<Carousel.Root>`. Measures the slides and moves t
 	import { setupTrack } from '#lib/core/positioning/track.svelte.js';
 	import { getCarouselState } from '#lib/states/carousel.svelte.js';
 	import type { CarouselTrackProps } from '#lib/types/props.js';
+	import '#lib/transitions/stack.css';
 
 	let {
 		ref = $bindable(null),

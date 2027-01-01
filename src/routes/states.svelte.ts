@@ -1,12 +1,15 @@
 import { createContext } from 'svelte';
 import { autoplay, autoScroll, wheel } from '#lib/modules/index.js';
-import * as transitions from '#lib/transitions/index.js';
+import { slide, fade, coverflow, cards } from '#lib/transitions/index.js';
 import type {
 	CarouselRootProps,
 	CarouselTransition,
 	CardsOptions,
 	CoverflowOptions,
 } from '#lib/types/index.js';
+
+const transitions = { slide, fade, coverflow, cards };
+export type DemoTransitionType = keyof typeof transitions;
 
 // The demo controls edit JSON. Build the instance only when passing props to the root.
 export type DemoProps = Omit<CarouselRootProps, 'transition'> & {
@@ -39,14 +42,17 @@ export function getLayoutState(
 		wheel: overrides.wheel ?? wheel(),
 	};
 	const modules = $derived(layout.enabledModules.map((name) => instances[name]));
-	const transition = $derived.by(() => {
-		const options = layout.props.transition;
-		const factory = transitions[options?.type ?? 'slide'] ?? transitions.slide;
-		return factory(options);
+	const builtInTransitionType = $derived.by(() => {
+		const type = layout.props.transition?.type ?? 'slide';
+		return Object.hasOwn(transitions, type) ? (type as DemoTransitionType) : 'slide';
 	});
+	const transition = $derived(transitions[builtInTransitionType](layout.props.transition));
 	const props = $derived({ ...layout.props, transition, modules });
 
 	return {
+		get builtInTransitionType() {
+			return builtInTransitionType;
+		},
 		get transition() {
 			return layout.props.transition;
 		},

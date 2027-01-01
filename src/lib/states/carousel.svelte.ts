@@ -1,5 +1,6 @@
 import { SvelteMap, SvelteSet } from 'svelte/reactivity';
 import { getContext, setContext } from 'svelte';
+import { getScrollPosition } from '#lib/utils/index.js';
 import { transitionDefinition } from '#lib/core/transitions.js';
 import type {
 	TransitionOptions,
@@ -116,6 +117,7 @@ class CarouselSlidesState {
 	);
 	count = $derived(this.elements.length);
 	sizes: number[] = $state([]);
+	maxSize = $derived(Math.max(0, ...this.sizes));
 	offsets: number[] = $state([]);
 	readonly indexesInView = new SvelteSet<number>();
 	orderedIndexesInView = $derived(Object.freeze([...this.indexesInView].sort((a, b) => a - b)));
@@ -170,6 +172,27 @@ class CarouselPagesState {
 		return slides.offsets.map(
 			(offset, index) => offset - (track.sizeInView - slides.sizes[index]) * track.alignmentRatio
 		);
+	});
+	// Interpolate the actual slide bounds between snap points.
+	rendered = $derived.by(() => {
+		const { track, slides, navigation } = this.carousel;
+		const pageOffsets = this.offsets;
+		if (!pageOffsets.length || !track.size) return Object.freeze({ index: 0, offset: 0, size: 0 });
+		const isLoopEnabled = navigation.isLoopEnabled;
+		const { index, fraction } = getScrollPosition(
+			{ committedIndex: 0, pageOffsets, isLoopEnabled, trackSize: track.size },
+			track.position - pageOffsets[0]
+		);
+		const cycle = Math.round((track.renderedPosition - track.position) / track.size);
+		const next = (index + 1) % pageOffsets.length;
+		const start = slides.offsets[index];
+		const end = slides.offsets[next] + (next === 0 ? track.size : 0);
+		const size = slides.sizes[index];
+		return Object.freeze({
+			index: cycle * slides.count + index + fraction,
+			offset: cycle * track.size + start + (end - start) * fraction,
+			size: size + (slides.sizes[next] - size) * fraction,
+		});
 	});
 	count = $derived.by(() => this.carousel.slides.count);
 	current = $derived.by(() => (this.count ? this.carousel.slides.current.index + 1 : 0));

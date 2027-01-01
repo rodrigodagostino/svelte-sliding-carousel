@@ -65,7 +65,7 @@ interface CarouselSlidesAPI {
 	readonly sizes: readonly number[];
 	/** Offset from the top or inline start in CSS pixels. Stacked slides are spaced one logical viewport apart. */
 	readonly offsets: readonly number[];
-	/** Indices of slides at least 1% visible, or just the current index for fade and cards. Updates asynchronously. */
+	/** Indices of slides at least 1% visible, or just the current index for stacked transitions. Updates asynchronously. */
 	readonly indexesInView: readonly number[];
 	/** The current slide, including drag previews when enabled. */
 	readonly current: CarouselSlideAPI<number>;
