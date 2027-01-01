@@ -31,3 +31,9 @@ Effects clean up the timers, observers and listeners they create. The root also 
 ## Verification
 
 Run `pnpm run check`, `pnpm run lint` and `pnpm run test:unit --run`. The [lifecycle tests](src/lib/core/motion/lifecycle.svelte.test.ts) cover callback order, cancellation and teardown. Run `pnpm exec playwright test` for desktop and mobile Chromium against the production build.
+
+### Motion benchmarks
+
+Run `pnpm run bench` with Playwright Chromium installed. The [runner](benchmarks/run.js) builds the existing text-only carousel fixture in memory and prints CSV for 10, 50, 100 and 500 slides. It measures pointer dragging, a four-page snap and continuous scrolling for each transition, using desktop and Pixel 5 emulation. Both use mouse input for the drag. Pass one slide count, transition or motion to narrow the run, for example `pnpm run bench coverflow` or `pnpm run bench 500`.
+
+Each duration is the average milliseconds per animation frame after warm-up. Chromium's total task time includes scripting, style recalculation and layout. Missed frames are estimates from animation frame intervals assuming 60 Hz. Compare repeated runs on the same idle machine. Device emulation changes the viewport and pixel density without simulating phone hardware.
