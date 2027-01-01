@@ -17,7 +17,13 @@ test('shows the selected effect’s controls and keeps its settings separate', a
 	const slidesPerView = page.getByLabel('Slides per view');
 	const track = page.locator('.ssc-track');
 
-	await expect(select.locator('option')).toHaveText(['Slide', 'Fade', 'Coverflow', 'Cards']);
+	await expect(select.locator('option')).toHaveText([
+		'Slide',
+		'Fade',
+		'Coverflow',
+		'Focus',
+		'Cards',
+	]);
 	await expect(rotation).toHaveValue('45');
 	await expect(page.getByLabel('Depth')).toHaveValue('140');
 	await expect(page.getByLabel('Stretch')).toHaveValue('18');
@@ -27,6 +33,15 @@ test('shows the selected effect’s controls and keeps its settings separate', a
 	await expect(track).toHaveCSS('perspective', '900px');
 	await page.getByLabel('Duration').fill('480');
 	await page.getByLabel('Easing').selectOption('linear');
+
+	await select.selectOption('focus');
+	await expect(slidesPerView).toBeVisible();
+	await expectAligned(page, 1);
+	await expect(page.getByLabel('Neighbor scale')).toHaveValue('0.85');
+	await page.getByLabel('Neighbor scale').fill('0.7');
+	await expect
+		.poll(() => slide(page, 2).evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).m11))
+		.toBeCloseTo(0.7);
 
 	await select.selectOption('cards');
 	await expect(page.getByLabel('Perspective')).toBeHidden();
@@ -141,7 +156,7 @@ test('cards frame a portrait photo with mirrored neighbors', async ({ page }) =>
 		.toBeLessThan(front.x);
 });
 
-for (const type of ['fade', 'cards']) {
+for (const type of ['fade', 'cards', 'focus']) {
 	test(`${type} follows a drag, then snaps to the next page`, async ({ page, isMobile }) => {
 		await page.getByLabel('Transition type').selectOption(type);
 		// A wide resting stack should still spread by only 28% at the midpoint.
@@ -151,10 +166,24 @@ for (const type of ['fade', 'cards']) {
 		const { x, y, width, height } = await bounds(track);
 		const start = x + width * 0.8;
 		// Measure cards just past the midpoint so the swipe also commits on release.
-		const end = x + width * (type === 'cards' ? 0.29 : 0.2);
+		const step = type === 'focus' ? (width + 12) / 3 : width;
+		const end = start - step * (type === 'cards' ? 0.51 : 0.6);
 		const middle = y + height / 2;
 		const release = await startHorizontalDrag(page, isMobile, start, end, middle);
-		if (type === 'fade') {
+		if (type === 'focus') {
+			const first = slide(page, 1);
+			await expect
+				.poll(() => first.evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).m11))
+				.toBeCloseTo(0.91, 1);
+			const boxes = await page
+				.locator('.ssc-slide')
+				.evaluateAll((slides) =>
+					slides.slice(0, 4).map((slide) => slide.getBoundingClientRect().toJSON())
+				);
+			for (let i = 1; i < boxes.length; i++) {
+				expect(boxes[i].left - boxes[i - 1].right).toBeCloseTo(12, 0);
+			}
+		} else if (type === 'fade') {
 			await expect
 				.poll(() => slide(page, 1).evaluate((el) => Number(getComputedStyle(el).opacity)))
 				.toBeCloseTo(0.4, 1);

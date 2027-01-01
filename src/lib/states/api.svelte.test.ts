@@ -480,6 +480,90 @@ it('resolves custom loop offsets before computing slide styles', async () => {
 	expect(last.style.zIndex).toBe('1');
 });
 
+it.each([
+	{ slidesPerView: 3, widths: [90, 90, 90, 90, 90], gap: 15 },
+	{ slidesPerView: 'auto', widths: [100, 160, 80, 120, 150], gap: 10 },
+] as const)(
+	'keeps focus gaps through a snap and aligns the final slide at the start with slidesPerView=$slidesPerView',
+	async ({ slidesPerView, widths, gap }) => {
+		const { api, ready } = render({
+			transition: transitions.focus(),
+			slidesPerView,
+			gap,
+		});
+		if (slidesPerView === 'auto') {
+			api.slides.elements.forEach((slide, index) => (slide.style.width = `${widths[index]}px`));
+		}
+		await ready();
+		expect(api.track.align).toBe('start');
+		const boxes = () => api.slides.elements.map((slide) => slide.getBoundingClientRect());
+		function expectGaps() {
+			const slides = boxes();
+			for (let i = 1; i < slides.length; i++) {
+				expect(slides[i].left - slides[i - 1].right).toBeCloseTo(gap, 1);
+			}
+		}
+		expect(boxes()[0].width).toBeCloseTo(widths[0], 1);
+		expect(boxes()[1].width).toBeCloseTo(widths[1] * 0.85, 1);
+		expectGaps();
+
+		flushSync(() => api.navigation.goToNext({ duration: 10000, easing: 'linear' }));
+		const [animation] = api.track.element!.getAnimations({ subtree: true });
+		animation.pause();
+		animation.currentTime = 5000;
+		await expect.poll(() => boxes()[0].width).toBeCloseTo(widths[0] * 0.925, 1);
+		expect(boxes()[1].width).toBeCloseTo(widths[1] * 0.925, 1);
+		expect(boxes()[2].width).toBeCloseTo(widths[2] * 0.85, 1);
+		expectGaps();
+
+		api.navigation.goToLast({ animate: false });
+		await expect.poll(() => api.motion.state).toBe('idle');
+		expect(boxes()[4].width).toBeCloseTo(widths[4], 1);
+		expect(boxes()[4].left).toBeCloseTo(api.track.element!.getBoundingClientRect().left, 0);
+		expectGaps();
+	}
+);
+
+it.each(['start', 'center', 'end'] as const)(
+	'keeps focus neighbors evenly spaced through an RTL loop with %s alignment',
+	async (align) => {
+		const { api, ready } = render({
+			transition: transitions.focus({ scale: 0.75, duration: 0 }),
+			slidesPerView: 'auto',
+			align,
+			dir: 'rtl',
+			gap: 15,
+			loop: true,
+		});
+		const widths = [100, 160, 80, 120, 150];
+		api.slides.elements.forEach((slide, index) => (slide.style.width = `${widths[index]}px`));
+		await ready();
+		const track = api.track.element!.getBoundingClientRect();
+		for (const index of [0, 4]) {
+			if (index === 4) {
+				api.navigation.goToPrev();
+				await expect.poll(() => api.motion.state).toBe('idle');
+			}
+			const active = api.slides.elements[index].getBoundingClientRect();
+			expect(active.width).toBeCloseTo(widths[index], 1);
+			const space = track.width - widths[index];
+			expect(active.right).toBeCloseTo(
+				track.right - (align === 'start' ? 0 : align === 'center' ? space / 2 : space),
+				0
+			);
+			const visible = api.slides.elements
+				.map((slide) => slide.getBoundingClientRect())
+				.filter((slide) => slide.right > track.left && slide.left < track.right)
+				.sort((a, b) => a.left - b.left);
+			expect(visible[0].left).toBeLessThanOrEqual(track.left + 15);
+			expect(visible.at(-1)!.right).toBeGreaterThanOrEqual(track.right - 15);
+			for (let i = 1; i < visible.length; i++) {
+				expect(visible[i].left - visible[i - 1].right).toBeCloseTo(15, 0);
+			}
+		}
+	}
+);
+
 it('applies coverflow defaults and custom geometry to the measured neighbors', async () => {
 	const { api, ready } = render({
 		transition: transitions.coverflow({ rotate: 30, depth: 80, stretch: 10, perspective: 900 }),
@@ -613,7 +697,7 @@ it.each(['fade', 'cards'] as const)(
 	}
 );
 
-it.each(['slide', 'fade', 'coverflow', 'cards'] as const)(
+it.each(['slide', 'fade', 'coverflow', 'focus', 'cards'] as const)(
 	'keeps %s transition state on the track and slide data specific to each slide',
 	async (type) => {
 		const { api, ready, target } = render({ transition: transitions[type]({ duration: 1000 }) });

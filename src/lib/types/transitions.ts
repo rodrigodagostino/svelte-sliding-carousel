@@ -7,6 +7,11 @@ export interface TransitionOptions {
 	easing?: string;
 }
 
+export interface FocusOptions extends TransitionOptions {
+	/** Scale of the neighboring slides from 0 to 1. Default: 0.85. */
+	scale?: number;
+}
+
 export interface CardsOptions extends TransitionOptions {
 	/** Rotation in degrees per card at rest. Default: 2. */
 	rotate?: number;
@@ -36,7 +41,7 @@ export interface CoverflowOptions extends TransitionOptions {
 }
 
 export type TransitionType =
-	'slide' | 'fade' | 'coverflow' | 'cards' | (string & Record<never, never>);
+	'slide' | 'fade' | 'coverflow' | 'focus' | 'cards' | (string & Record<never, never>);
 
 export interface TransitionLoopContext {
 	readonly index: number;

@@ -54,6 +54,19 @@ test('dragging up advances one slide with mouse or touch', async ({ page, isMobi
 	await expectAligned(page, 2, 'top');
 });
 
+test('keeps the vertical focus gap in RTL', async ({ page }) => {
+	await page.emulateMedia({ reducedMotion: 'reduce' });
+	await page.getByLabel('Direction').selectOption('rtl');
+	await page.getByLabel('Transition type').selectOption('focus');
+	await dot(page, 1).press('ArrowDown');
+	await expectSettled(page, 2);
+	await expectAligned(page, 2, 'top');
+	const active = await bounds(slide(page, 2));
+	const neighbor = await bounds(slide(page, 3));
+	expect(neighbor.height / active.height).toBeCloseTo(0.85, 2);
+	expect(neighbor.y - active.y - active.height).toBeCloseTo(12, 0);
+});
+
 test('orients coverflow and cards vertically and sizes stacked slides to the viewport', async ({
 	page,
 }) => {

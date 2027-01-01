@@ -10,9 +10,21 @@
 	const transition = $derived(layout.transition);
 	const transitionType = $derived(layout.builtInTransitionType);
 	const previousOptions: Partial<Record<DemoTransitionType, typeof transition>> = {};
+	let previousAlign: Carousel.RootProps['align'];
 	const sliders = {
 		slide: [],
 		fade: [],
+		focus: [
+			{
+				key: 'scale',
+				label: 'Neighbor scale',
+				min: 0.5,
+				max: 1,
+				step: 0.01,
+				unit: '×',
+				value: 0.85,
+			},
+		],
 		coverflow: [
 			{ key: 'rotate', label: 'Rotation', min: 0, max: 90, step: 1, unit: '°', value: 45 },
 			{ key: 'depth', label: 'Depth', min: 0, max: 400, step: 10, unit: 'px', value: 140 },
@@ -55,6 +67,7 @@
 	} as const;
 	const descriptions = {
 		slide: 'The whole row moves together. Change the number of slides in view to compare layouts.',
+		focus: 'Drag to move the focus between photos while the gaps stay even.',
 		fade: 'Choose a distant dot to crossfade directly between two photos.',
 		coverflow: 'Drag slowly to see the cards turn toward you as they reach the center.',
 		cards: 'Drag slowly to see how far the cards spread as they trade places.',
@@ -62,6 +75,10 @@
 
 	function setTransitionType(type: DemoTransitionType) {
 		previousOptions[transitionType] = transition;
+		if (type === 'focus') {
+			previousAlign = layout.props.align;
+			layout.setProp('align', 'start');
+		} else if (transitionType === 'focus') layout.setProp('align', previousAlign);
 		const { duration, easing } = transition ?? {};
 		layout.setProp('transition', { ...previousOptions[type], type, duration, easing });
 	}
@@ -98,11 +115,12 @@
 					<option value="slide">Slide</option>
 					<option value="fade">Fade</option>
 					<option value="coverflow">Coverflow</option>
+					<option value="focus">Focus</option>
 					<option value="cards">Cards</option>
 				</select>
 			</label>
 			<TransitionControls {layout} sliders={sliders[transitionType]}>
-				{#if transitionType === 'slide' || transitionType === 'coverflow'}
+				{#if transitionType === 'slide' || transitionType === 'coverflow' || transitionType === 'focus'}
 					<label>
 						Slides per view
 						<select
@@ -134,6 +152,11 @@
 
 		.preview :global(.ssc-track) {
 			container-type: inline-size;
+		}
+
+		:global(.ssc-track[data-transition='focus']) img {
+			height: auto;
+			aspect-ratio: 11 / 12;
 		}
 
 		:global(.ssc-track[data-transition='cards']) {

@@ -66,7 +66,7 @@ A comprehensive package for creating accessible, sliding carousels in Svelte app
 
 ## Features
 
-- **[Transitions](#transitions)** with slide, fade, coverflow, cards and [custom effects](#custom-transitions).
+- **[Transitions](#transitions)** with slide, fade, coverflow, focus, cards and [custom effects](#custom-transitions).
 - **Navigation** with a mouse, touch, pen or keyboard.
 - **Programmatic controls** with per-move transitions, reactive slide data and track measurements.
 - **[Horizontal and vertical layouts](#vertical-carousels)** with one or more slides per view, variable sizes, adjustable gaps and start, center or end alignment.
@@ -85,7 +85,7 @@ A comprehensive package for creating accessible, sliding carousels in Svelte app
 
 ## Limitations
 
-- Slide and coverflow loops need enough extra slides to cover the viewport while slides move from one end to the other. For a short list, use [rewind](#loop-and-rewind).
+- Slide, focus and coverflow loops need enough extra slides to cover the viewport while slides move from one end to the other. For a short list, use [rewind](#loop-and-rewind).
 
 ---
 
@@ -437,7 +437,7 @@ Render one `<Carousel.PaginationDot>` inside the [`dot` snippet](#pagination). I
 | `loop`          | Continues forward to the first slide.           | Continues backward to the last slide.        |
 | `loop="rewind"` | Travels back across the track to the beginning. | Travels forward across the track to the end. |
 
-Continuous looping repositions the existing slides. For slide and coverflow with equally sized slides and no gap, allow at least two more slides than are visible. For example, use at least five slides for `slidesPerView={3}`. With variable sizes, the available space outside the viewport must accommodate two of the largest slide slots, including their gaps.
+Continuous looping repositions the existing slides. For slide, focus and coverflow with equally sized slides and no gap, allow at least two more slides than are visible. For example, use at least five slides for `slidesPerView={3}`. With variable sizes, the available space outside the viewport must accommodate two of the largest slide slots, including their gaps.
 
 If there isn’t enough room, the track stops at its ends. Use `loop="rewind"` for predictable wrapping with as few as two navigable positions.
 
@@ -596,9 +596,26 @@ All factories accept `duration` in milliseconds (default `520`) and a CSS `easin
 | Factory       | Behavior                                                                                                                                                                 |
 | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `slide()`     | Moves slides along the carousel axis. Defaults to one slide aligned at the start.                                                                                        |
+| `focus()`     | Keeps the aligned slide at full size and scales its neighbors down, preserving gaps even with variable widths. Defaults to `slidesPerView={3}` and `align="start"`.      |
 | `coverflow()` | Rotates neighboring slides away from the center and adds depth. Defaults to `slidesPerView={3}` and `align="center"`. You can override both, including with auto sizing. |
 | `fade()`      | Crossfades in place. A direct jump fades between the two selected slides.                                                                                                |
 | `cards()`     | Fans previous and next cards out on either side of the current slide.                                                                                                    |
+
+For a row of cards with a larger first card, import `focus` from `@rodrigodagostino/svelte-sliding-carousel/transitions` and set the spacing with the root's `gap`.
+
+```svelte
+<Carousel.Root transition={focus({ scale: 0.85 })} slidesPerView={4} gap={32}>
+	<Carousel.Track>
+		{#each slides as { id, imgSrc, alt }, index (id)}
+			<Carousel.Slide {id} {index}>
+				<img src={imgSrc} {alt} />
+			</Carousel.Slide>
+		{/each}
+	</Carousel.Track>
+</Carousel.Root>
+```
+
+Focus uses the original slide sizes for navigation. Smaller neighbors can reveal part of another card. Short loops may increase the neighbor scale to keep the viewport filled. For variable widths, set `slidesPerView="auto"` and give each slide or its content a width.
 
 Fade and cards share a single grid cell sized to the tallest slide in horizontal carousels and to the track height in vertical carousels. They ignore `slidesPerView`, `align` and `gap`. Only the current slide is interactive and counts as visible, even when the next card peeks out. Each page spans one logical viewport for dragging, `api.track.progress`, offsets and track measurements. These two effects can loop with as few as two slides.
 
@@ -606,6 +623,7 @@ Fade and cards share a single grid cell sized to the tallest slide in horizontal
 
 | Factory     | Option         | Default | Description                                                               |
 | ----------- | -------------- | ------- | ------------------------------------------------------------------------- |
+| `focus`     | `scale`        | `0.85`  | Neighbor scale from 0 to 1. The aligned slide stays at full size.         |
 | `coverflow` | `rotate`       | `45`    | Maximum rotation in degrees.                                              |
 | `coverflow` | `depth`        | `140`   | Distance in pixels each successive slide recedes.                         |
 | `coverflow` | `stretch`      | `18`    | Inward shift per slide as a percentage of its size.                       |
@@ -1127,7 +1145,7 @@ Import `Carousel` to access the components and their TypeScript definitions.
 | `Carousel.IconProps`            | [Icon props](#carouselicon-props).                                                                     |
 | `Carousel.DragOptions`          | [Options](#dragging) accepted by `draggable`.                                                          |
 
-Import `TransitionOptions`, `CoverflowOptions`, `CardsOptions`, `TransitionType`, `TransitionDefinition`, `TransitionContext`, `TransitionLoopContext` and `TransitionSlideStyles` from `@rodrigodagostino/svelte-sliding-carousel/transitions`.
+Import `TransitionOptions`, `FocusOptions`, `CoverflowOptions`, `CardsOptions`, `TransitionType`, `TransitionDefinition`, `TransitionContext`, `TransitionLoopContext` and `TransitionSlideStyles` from `@rodrigodagostino/svelte-sliding-carousel/transitions`.
 
 Import `WheelOptions`, `AutoplayOptions`, `AutoScrollOptions`, `PlaybackOptions`, `PlaybackEvent`, `PlaybackModule`, `AutoplayModule` and `AutoScrollModule` from `@rodrigodagostino/svelte-sliding-carousel/modules`.
 

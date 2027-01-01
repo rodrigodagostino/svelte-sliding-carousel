@@ -65,6 +65,7 @@
 					<option value="slide">Slide</option>
 					<option value="fade">Fade</option>
 					<option value="coverflow">Coverflow</option>
+					<option value="focus">Focus</option>
 					<option value="cards">Cards</option>
 				</select>
 			</label>
