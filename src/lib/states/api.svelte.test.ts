@@ -38,17 +38,17 @@ it('rejects early calls, validates indices and clamps to reachable positions', a
 	expect(api.navigation.goTo(1)).toBe(false);
 	await ready();
 	expect(api.slides.count).toBe(5);
-	expect(api.pages.count).toBe(3);
+	expect(api.pages.count).toBe(5);
 	expect(api.pages.current).toBe(1);
-	expect(api.pages.progress).toBeCloseTo(1 / 3);
+	expect(api.pages.progress).toBeCloseTo(1 / 5);
 	expect(api.track.progress).toBe(0);
 	expect(api.slides.previous.index).toBeNull();
 	for (const index of [-1, 0, 1.5, NaN, Infinity, 2 ** 53, '1' as unknown as number]) {
 		expect(api.navigation.goTo(index)).toBe(false);
 	}
 	expect(api.navigation.goTo(100)).toBe(true);
-	expect(api.slides.current.index).toBe(2);
-	expect(api.pages.current).toBe(3);
+	expect(api.slides.current.index).toBe(4);
+	expect(api.pages.current).toBe(5);
 	expect(api.slides.previous.index).toBe(0);
 	expect(api.pages.progress).toBe(1);
 	expect(api.navigation.goTo(4)).toBe(false);
@@ -62,7 +62,6 @@ it('rejects early calls, validates indices and clamps to reachable positions', a
 it('follows the rendered position while the page already reports the destination', async () => {
 	const { api, ready, target } = render({ dir: 'rtl', slidesPerView: 'auto' });
 	await ready();
-	// The last page is clamped to 300px, so equal page steps cover different distances.
 	const track = target.querySelector('.ssc-track__inner')!;
 	api.navigation.goToLast({ duration: 10000, easing: 'linear' });
 	flushSync();
@@ -74,8 +73,8 @@ it('follows the rendered position while the page already reports the destination
 	transition.finish();
 	await expect.poll(() => api.track.progress).toBe(1);
 	api.navigation.goTo(2, { animate: false });
-	await expect.poll(() => api.track.progress).toBeCloseTo(240 / 300);
-	expect(api.pages.progress).toBe(3 / 4);
+	await expect.poll(() => api.track.progress).toBeCloseTo(240 / 480);
+	expect(api.pages.progress).toBe(3 / 5);
 });
 
 it('keeps current and previous slides in sync with change events across keyed reorders', async () => {
@@ -139,7 +138,7 @@ it('exposes frozen, ordered measurements and async visibility through replacemen
 	expect(api.track.size).toBe(600);
 	expect(api.slides.sizes).toEqual([120, 120, 120, 120, 120]);
 	expect(api.slides.offsets).toEqual([0, 120, 240, 360, 480]);
-	expect(api.pages.offsets).toEqual([0, 120, 240, 300]);
+	expect(api.pages.offsets).toEqual([0, 120, 240, 360, 480]);
 	await expect.poll(() => api.slides.indexesInView).toEqual([0, 1, 2]);
 	for (const list of [
 		api.slides.elements,
@@ -604,13 +603,13 @@ it('measures variable heights from the top in RTL and updates after resizing', a
 	expect(api.slides.sizes).toEqual(heights);
 	expect(Object.isFrozen(api.slides.sizes)).toBe(true);
 	expect(api.slides.offsets).toEqual([0, 90, 210, 310, 470]);
-	expect(api.pages.offsets).toEqual([0, 90, 210, 300]);
+	expect(api.pages.offsets).toEqual([0, 90, 210, 310, 470]);
 	api.navigation.goToLast();
 	await expect.poll(() => api.track.progress).toBe(1);
 	track.style.height = '330px';
 	await expect.poll(() => api.track.sizeInView).toBe(330);
-	expect(api.pages.offsets).toEqual([0, 90, 210]);
-	expect(api.slides.current.index).toBe(2);
+	expect(api.pages.offsets).toEqual([0, 90, 210, 310, 470]);
+	expect(api.slides.current.index).toBe(4);
 });
 
 it('keeps nested tracks independent across orientations and slide sizing modes', async () => {
@@ -620,9 +619,9 @@ it('keeps nested tracks independent across orientations and slide sizing modes',
 	outer.api.slides.elements[0].append(inner.target);
 	await Promise.all([outer.ready(), inner.ready()]);
 	expect(outer.api.slides.sizes).toEqual([120, 120, 120, 120, 120]);
-	expect(outer.api.pages.offsets).toEqual([0, 130, 260, 390]);
+	expect(outer.api.pages.offsets).toEqual([0, 130, 260, 390, 520]);
 	expect(inner.api.slides.sizes).toEqual([120, 120, 120, 120, 120]);
-	expect(inner.api.pages.offsets).toEqual([0, 120, 240, 300]);
+	expect(inner.api.pages.offsets).toEqual([0, 120, 240, 360, 480]);
 });
 
 it('tracks vertical snap progress and reveals focused controls below the viewport', async () => {
@@ -644,7 +643,7 @@ it('tracks vertical snap progress and reveals focused controls below the viewpor
 	const [transition] = track.querySelector('.ssc-track__inner')!.getAnimations();
 	transition.pause();
 	transition.currentTime = 5000;
-	await expect.poll(() => api.track.progress).toBeCloseTo(225 / 350);
+	await expect.poll(() => api.track.progress).toBeCloseTo(250 / 400);
 	transition.finish();
 	await expect.poll(() => api.track.progress).toBe(1);
 });
@@ -690,6 +689,7 @@ it('keeps live slide details attached to elements through reordering, resizing a
 	expect(previous.isInView).toBe(false);
 	expect(slides.getById('a')).toBeNull();
 	expect(navigation.goToId('e')).toBe(true);
+	expect(current.id).toBe('e');
 	expect(pages.isLast).toBe(true);
 	expect(navigation.canGoToLast).toBe(false);
 	expect(navigation.canGoTo(3)).toBe(false);

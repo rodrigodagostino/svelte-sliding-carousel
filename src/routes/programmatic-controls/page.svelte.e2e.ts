@@ -20,13 +20,21 @@ test('external controls follow the current and visible slides', async ({ page })
 	await expectSettled(page, 11);
 	await expectAligned(page, 11);
 	await expect(status).toHaveText('Slide 11 of 12');
-	await expect(page.getByRole('button', { name: 'Next slide', exact: true })).toBeDisabled();
 	await expect(page.getByText('Visible slides: 11, 12')).toBeVisible();
 
+	const next = page.getByRole('button', { name: 'Next slide', exact: true });
+	await activate(next);
+	await expectSettled(page, 12);
+	await expectAligned(page, 12);
+	await expect(next).toBeDisabled();
+	await expect(position).toHaveValue('11');
+	await expect(status).toHaveText('Slide 12 of 12');
+	await expect(page.getByText('Visible slides: 12')).toBeVisible();
+
 	await activate(page.getByRole('button', { name: 'Previous slide', exact: true }));
-	await expectSettled(page, 10);
-	await expect(position).toHaveValue('9');
-	await expect(status).toHaveText('Slide 10 of 12');
+	await expectSettled(page, 11);
+	await expect(position).toHaveValue('10');
+	await expect(status).toHaveText('Slide 11 of 12');
 });
 
 test('programmatic transitions respect reduced motion', async ({ page }) => {

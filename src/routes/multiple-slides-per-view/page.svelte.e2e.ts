@@ -44,23 +44,28 @@ test.describe('Carousel - Multiple slides per view', () => {
 		await expect(visible).toHaveCount(3);
 	});
 
-	test('should clamp the last page when more slides fit and keep the track aligned on resize', async ({
-		page,
-	}) => {
+	test('reaches the final slide and keeps it aligned when more slides fit', async ({ page }) => {
 		const dots = page.getByRole('toolbar').getByRole('button');
-		await expect(dots).toHaveCount(10);
-		await dot(page, 1).press('End');
+		const next = page.getByRole('button', { name: 'Go to next slide' });
+		await expect(dots).toHaveCount(12);
+		await dot(page, 10).click();
 		await expectSettled(page, 10);
-		await expectAligned(page, 12, 'right');
+		await expect(next).toBeEnabled();
+		await dot(page, 10).press('ArrowRight');
+		await expectSettled(page, 11);
+		await expectAligned(page, 11);
+		await dot(page, 11).press('End');
+		await expectSettled(page, 12);
+		await expectAligned(page, 12);
+		await expect(next).toBeDisabled();
+		await expect(page.locator('.ssc-slide[data-is-in-view="true"]')).toHaveCount(1);
 
 		await page.getByRole('slider', { name: 'Visible slides' }).press('ArrowRight');
-		await expect(dots).toHaveCount(9);
-		await expectSettled(page, 9);
-		await expect(page.getByRole('button', { name: 'Go to next slide' })).toBeDisabled();
-		await expect(page.getByRole('status')).toBeEmpty();
+		await expect(dots).toHaveCount(12);
+		await expectSettled(page, 12);
+		await expectAligned(page, 12);
 
 		await page.setViewportSize({ width: 640, height: 800 });
-		await expectAligned(page, 9);
-		await expectAligned(page, 12, 'right');
+		await expectAligned(page, 12);
 	});
 });

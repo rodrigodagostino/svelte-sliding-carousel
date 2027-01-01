@@ -18,29 +18,25 @@ function createState(props: CarouselRootProps = {}) {
 }
 
 describe('page offsets', () => {
-	it('limits start-aligned navigation to the remaining scroll distance', () => {
+	it('keeps every start-aligned slide reachable even when all slides fit', () => {
 		const state = createState({ draggable: true });
 		state.track.sizeInView = 250;
-		expect(state.pages.offsets).toEqual([0, 100, 150]);
-		expect(state.slides.count).toBe(4);
-		expect(state.pages.count).toBe(3);
-		expect(state.pages.progress).toBeCloseTo(1 / 3);
-		expect(state.navigation.lastNavigableIndex).toBe(2);
-		expect(state.motion.isDraggable).toBe(true);
+		expect(state.pages.offsets).toEqual([0, 100, 200, 300]);
+		expect(state.pages.count).toBe(4);
+		expect(state.pages.progress).toBe(0.25);
+		state.navigation.goToLast();
+		expect(state.slides.current.index).toBe(3);
+		expect(state.track.targetOffset).toBe(300);
+		expect(state.navigation.canGoToNext).toBe(false);
 
 		state.track.sizeInView = 400;
-		expect(state.pages.offsets).toEqual([0]);
-		expect(state.pages.count).toBe(1);
-		expect(state.track.progress).toBe(0);
+		expect(state.pages.offsets).toEqual([0, 100, 200, 300]);
+		expect(state.pages.count).toBe(4);
 		expect(state.pages.progress).toBe(1);
-		expect(state.motion.isDraggable).toBe(false);
-		expect(state.navigation.canGoToNext).toBe(false);
-	});
-
-	it('avoids an extra snap point for a one-pixel rounding difference', () => {
-		const state = createState();
-		state.track.sizeInView = 199;
-		expect(state.pages.offsets).toEqual([0, 100, 200]);
+		expect(state.motion.isDraggable).toBe(true);
+		state.navigation.goToPrev();
+		expect(state.slides.current.index).toBe(2);
+		expect(state.navigation.canGoToNext).toBe(true);
 	});
 
 	it('aligns each slide using its own measured width', () => {
@@ -51,6 +47,8 @@ describe('page offsets', () => {
 		expect(state.pages.offsets).toEqual([-60, 40, 175, 275]);
 		state.root.props.align = 'end';
 		expect(state.pages.offsets).toEqual([-120, 0, 150, 200]);
+		state.root.props.align = 'start';
+		expect(state.pages.offsets).toEqual([0, 80, 200, 350]);
 	});
 });
 
@@ -96,13 +94,13 @@ describe('navigation', () => {
 		expect(state.motion.state).toBe('snapping');
 	});
 
-	it('rewinds between the first and last reachable positions without changing the track offset', () => {
+	it('rewinds between the first and last slides without changing the cycle offset', () => {
 		const state = createState({ loop: 'rewind' });
 		state.track.sizeInView = 200;
 		state.navigation.goToPrev();
-		expect(state.slides.current.index).toBe(2);
+		expect(state.slides.current.index).toBe(3);
 		expect(state.track.cycleOffset).toBe(0);
-		expect(state.track.targetOffset).toBe(200);
+		expect(state.track.targetOffset).toBe(300);
 		state.navigation.goToNext();
 		expect(state.track.cycleOffset).toBe(0);
 		expect(state.track.targetOffset).toBe(0);
@@ -196,12 +194,14 @@ describe('autoplay', () => {
 		expect(playback.state).toBe('playing');
 	});
 
-	it('stops when all slides fit even with rewind enabled', () => {
+	it('keeps rewinding when all slides fit and stops with one slide', () => {
 		const state = createState({ loop: 'rewind' });
 		const playback = new PlaybackState(state, () => ({}));
 		state.navigation.goTo(3);
 		expect(playback.state).toBe('playing');
 		state.track.sizeInView = 400;
+		expect(playback.state).toBe('playing');
+		for (const slide of state.slides.elements.slice(1)) state.slides.indices.delete(slide);
 		expect(playback.state).toBe('stopped');
 	});
 });
@@ -254,14 +254,14 @@ describe('continuous autoplay', () => {
 		const playback = new ScrollState(state, () => ({ direction }));
 		state.motion.scroll = playback;
 		state.track.sizeInView = 250;
-		playback.advanceScroll(149);
+		playback.advanceScroll(299);
 		expect(playback.state).toBe('playing');
 		playback.advanceScroll(5);
-		expect(state.track.displayPosition).toBe(150);
+		expect(state.track.displayPosition).toBe(300);
 		expect(playback.state).toBe('stopped');
 		direction = 'backward';
 		expect(playback.state).toBe('playing');
-		playback.advanceScroll(-151);
+		playback.advanceScroll(-301);
 		expect(state.track.displayPosition).toBe(0);
 		expect(playback.state).toBe('stopped');
 	});

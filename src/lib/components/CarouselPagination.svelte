@@ -84,14 +84,13 @@ Shows a dot for each navigable page within `<Carousel.Root>`. Select a page with
 		if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
 
 		const currentSlideIndex = slides.current.index;
-		const lastNavigableIndex = navigation.lastNavigableIndex;
 		const isRTL = root.isRTL;
 		if (e.key === (isVertical ? 'ArrowUp' : isRTL ? 'ArrowRight' : 'ArrowLeft'))
 			navigation.goToPrev();
 		else if (e.key === (isVertical ? 'ArrowDown' : isRTL ? 'ArrowLeft' : 'ArrowRight'))
 			navigation.goToNext();
-		else if (e.key === 'Home') navigation.goTo(0);
-		else if (e.key === 'End') navigation.goTo(lastNavigableIndex);
+		else if (e.key === 'Home') navigation.goToFirst();
+		else if (e.key === 'End') navigation.goToLast();
 		else return;
 
 		e.preventDefault();
@@ -110,7 +109,7 @@ Shows a dot for each navigable page within `<Carousel.Root>`. Select a page with
 		ref?.querySelector<HTMLButtonElement>('button[aria-current]:not([inert])')?.focus();
 	}
 
-	// Resizing the track or removing slides can also remove the focused button.
+	// Removing slides can also remove the focused button.
 	$effect(() => {
 		if (focusedId === null || items.some(({ id }) => id === focusedId)) return;
 

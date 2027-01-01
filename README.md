@@ -465,15 +465,17 @@ Use `slidesPerView={3}` to divide the available width or height equally among th
 </Carousel.Root>
 ```
 
-A **page** is a position where the track can stop. With five slides, three per view, start alignment and looping off, there are three pages.
+Each slide has its own **page**, the position where that slide snaps to the chosen alignment. This holds even when all slides fit in view. With five slides, three per view, start alignment and looping off, you can reach all five pages.
 
 | Page | Visible slides              | Current slide |
 | ---- | --------------------------- | ------------- |
 | 1    | Salta, Córdoba, Mendoza     | Salta         |
 | 2    | Córdoba, Mendoza, Ushuaia   | Córdoba       |
 | 3    | Mendoza, Ushuaia, Bariloche | Mendoza       |
+| 4    | Ushuaia, Bariloche          | Ushuaia       |
+| 5    | Bariloche                   | Bariloche     |
 
-On the last page, `<Carousel.ButtonLast>` has reached its destination. The API reports `track.progress` of `1` and a `slides.current.index` of `2` (slide 3 of 5). Use `align="center"` or `align="end"` to let every slide reach the chosen alignment, leaving space at the edges when needed.
+With `align="start"`, the last slide snaps to the start of the viewport, leaving empty space after it. At that point, `slides.current.index` is `4` and `track.progress` is `1`.
 
 For variable widths, set `slidesPerView="auto"` and give each slide or its content a width. The track measures the slides again when their sizes change.
 
@@ -514,7 +516,7 @@ Use the `dot` snippet to customize each button while keeping keyboard navigation
 </Carousel.Pagination>
 ```
 
-The snippet also receives `id` (the corresponding slide’s HTML ID), `isCurrent` and `slideCount`. When several slides fit in view, `pageCount` can be smaller than `slideCount`.
+The snippet also receives `id` (the corresponding slide’s HTML ID), `isCurrent` and `slideCount`. `pageCount` equals `slideCount` even when `maxDots` limits the number of visible dots.
 
 To show page numbers, put the number inside `PaginationDot`. Style the current button with `[aria-current]`.
 
@@ -922,7 +924,7 @@ $effect(() => {
 
 Navigation returns `true` immediately when a move is accepted. It returns `false` for an unchanged destination, a blocked direction, an invalid index, a press or drag in progress, or an unready or destroyed carousel. A new move can interrupt a transition. Use `onchange` for the index change and `onsnap` for the final settled destination, including instant moves. Both receive `deviceType: 'programmatic'` for API navigation.
 
-Pass a safe integer to `navigation.goTo`. In continuous loop mode, indices wrap. With five slides, `navigation.goTo(-1)` selects the last slide and `navigation.goTo(5)` selects the first. In all other modes, including rewind and loop fallback, indices clamp to the reachable range. With five start-aligned slides and three visible, `navigation.goTo(4)` shows indices 2–4 and `slides.current.index` becomes 2.
+Pass a safe integer to `navigation.goTo`. In continuous loop mode, indices wrap. With five slides, `navigation.goTo(-1)` selects the last slide and `navigation.goTo(5)` selects the first. In all other modes, including rewind and loop fallback, indices clamp to the first or last slide. With five slides, `navigation.goTo(4)` selects the last slide for every alignment and `slidesPerView` setting.
 
 ### Navigation options
 
@@ -975,7 +977,7 @@ Read these properties in markup or `$derived` expressions to follow changes. Eac
 | `slides.previous.index`                               | Zero-based index of the previous slide, or `null` before the first change.                                                  |
 | `pages.current`                                       | One-based page number, or zero until the carousel is ready.                                                                 |
 | `pages.previous`                                      | Previous one-based page number, or null before the first change.                                                            |
-| `pages.count`                                         | Number of reachable pages. This can be less than `slides.count` when multiple slides fit.                                   |
+| `pages.count`                                         | One page per slide, or zero until the carousel is ready.                                                                    |
 | `pages.offsets`                                       | Track offset of each reachable page in CSS pixels, in page order. Empty until ready.                                        |
 | `pages.progress`                                      | `pages.current` divided by `pages.count`, or zero until ready.                                                              |
 | `pages.isFirst`                                       | Whether the first page is selected.                                                                                         |

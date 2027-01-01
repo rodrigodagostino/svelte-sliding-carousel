@@ -54,12 +54,6 @@ class CarouselTrackState {
 		isVertical: this.carousel.root.isVertical,
 	}));
 	alignmentRatio: number = $derived(this.align === 'center' ? 0.5 : this.align === 'end' ? 1 : 0);
-	contentEnd: number = $derived.by(() => {
-		const last = this.carousel.slides.offsets.length - 1;
-		if (last < 0) return 0;
-		const end = this.carousel.slides.offsets[last] + (this.carousel.slides.sizes[last] ?? 0);
-		return Math.max(end - this.sizeInView, this.carousel.slides.offsets[0]);
-	});
 	measuredPosition: number = $state(0);
 	// Page offsets increase from the top or inline start.
 	directionStep: number = $derived.by(() =>
@@ -171,19 +165,14 @@ class CarouselPagesState {
 	}
 
 	offsets: number[] = $derived.by(() => {
-		const { slides, track, navigation } = this.carousel;
-		return slides.offsets
-			.slice(0, navigation.isLoopEnabled ? undefined : navigation.lastIndex + 1)
-			.map((offset, index) => {
-				if (track.alignmentRatio)
-					return offset - (track.sizeInView - slides.sizes[index]) * track.alignmentRatio;
-				return navigation.isLoopEnabled ? offset : Math.min(offset, track.contentEnd);
-			});
+		const { slides, track } = this.carousel;
+		if (!track.alignmentRatio) return slides.offsets;
+		return slides.offsets.map(
+			(offset, index) => offset - (track.sizeInView - slides.sizes[index]) * track.alignmentRatio
+		);
 	});
-	count = $derived.by(() =>
-		this.carousel.slides.count ? this.carousel.navigation.lastNavigableIndex + 1 : 0
-	);
-	current = $derived.by(() => Math.min(this.carousel.slides.current.index + 1, this.count));
+	count = $derived.by(() => this.carousel.slides.count);
+	current = $derived.by(() => (this.count ? this.carousel.slides.current.index + 1 : 0));
 	progress = $derived(this.count ? this.current / this.count : 0);
 	previous = $derived.by(() => {
 		const index = this.carousel.slides.previous.index;
@@ -230,15 +219,7 @@ class CarouselNavigationState {
 	nextArrow: 'down' | 'left' | 'right' = $derived.by(() =>
 		this.carousel.root.isVertical ? 'down' : this.carousel.root.isRTL ? 'left' : 'right'
 	);
-	lastIndex: number = $derived.by(() => {
-		const finalSlideIndex = Math.max(this.carousel.slides.count - 1, 0);
-		if (this.carousel.track.alignmentRatio) return finalSlideIndex;
-		// Layout offsets and sizes round independently at fractional pixels.
-		const index = this.carousel.slides.offsets.findIndex(
-			(offset) => offset >= this.carousel.track.contentEnd - 1
-		);
-		return index === -1 ? finalSlideIndex : index;
-	});
+	lastIndex = $derived.by(() => Math.max(0, this.carousel.slides.count - 1));
 	isLoopEnabled: boolean = $derived.by(() => {
 		const offsets = this.carousel.slides.offsets;
 		const trackSize = this.carousel.track.size;
@@ -251,9 +232,6 @@ class CarouselNavigationState {
 	});
 	isRewindEnabled: boolean = $derived.by(
 		() => this.carousel.root.props.loop === 'rewind' && this.lastIndex >= 1
-	);
-	lastNavigableIndex = $derived.by(() =>
-		this.isLoopEnabled ? this.carousel.slides.count - 1 : this.lastIndex
 	);
 	canGoToPrev: boolean = $derived.by(
 		() => this.isLoopEnabled || this.isRewindEnabled || this.carousel.slides.current.index > 0
@@ -302,15 +280,13 @@ class CarouselNavigationState {
 	);
 	canGoToFirst = $derived.by(() => this.carousel.slides.current.index !== 0);
 	canGoToLast = $derived.by(
-		() =>
-			this.carousel.slides.count > 0 &&
-			this.carousel.slides.current.index !== this.lastNavigableIndex
+		() => this.carousel.slides.count > 0 && this.carousel.slides.current.index !== this.lastIndex
 	);
 	getTarget(index: number) {
 		const length = this.carousel.slides.count;
 		return this.isLoopEnabled
 			? ((index % length) + length) % length
-			: Math.max(0, Math.min(index, this.lastNavigableIndex));
+			: Math.max(0, Math.min(index, this.lastIndex));
 	}
 	canGoTo(index: number) {
 		return (
@@ -321,7 +297,7 @@ class CarouselNavigationState {
 		if (this.canGoToFirst) this.goTo(0);
 	}
 	goToLast() {
-		if (this.canGoToLast) this.goTo(this.lastNavigableIndex);
+		if (this.canGoToLast) this.goTo(this.lastIndex);
 	}
 }
 

@@ -27,7 +27,7 @@ export function createFocusHandlers(carousel: CarouselState, lifecycle: MotionLi
 		const index = slides.findIndex((slide) => slide.contains(target));
 		if (index < 0 || index === currentSlideIndex) return;
 
-		let destination = Math.min(index, carousel.navigation.lastNavigableIndex);
+		let destination = index;
 		if (carousel.navigation.isLoopEnabled) {
 			const isBefore = carousel.track.directionStep === 1 ? before : after;
 			if (isBefore && index > currentSlideIndex) destination -= slides.length;

@@ -75,12 +75,14 @@ it('respects reachable edges and never captures a single page', async () => {
 	expect(dispatchWheel(track, { deltaX: -80 })).toBe(false);
 	expect(dispatchWheel(track, { deltaX: 80 })).toBe(true);
 	expect(api.pages.current).toBe(2);
+	api.navigation.goToLast({ animate: false });
+	expect(api.pages.current).toBe(5);
 	expect(dispatchWheel(track, { deltaX: 80 })).toBe(false);
 	const options = { modules: [wheel({ releaseOnEdges: false })], slidesPerView: 4 };
 	await screen.rerender({ options });
 	expect(dispatchWheel(track, { deltaX: 80 })).toBe(true);
-	expect(api.pages.current).toBe(2);
-	await screen.rerender({ options: { ...options, slidesPerView: 5 } });
+	expect(api.pages.current).toBe(5);
+	screen.component.replace(['a']);
 	await vi.waitFor(() => expect(api.pages.count).toBe(1));
 	expect(dispatchWheel(track, { deltaX: 80 })).toBe(false);
 });

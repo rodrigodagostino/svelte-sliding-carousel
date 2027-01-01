@@ -27,18 +27,6 @@ export function createMotionLifecycle(carousel: CarouselState, getProps: () => C
 		announcement = '';
 	});
 
-	$effect(() => {
-		if (
-			!carousel.navigation.isLoopEnabled &&
-			carousel.slides.committedIndex > carousel.navigation.lastIndex
-		) {
-			untrack(() => {
-				carousel.navigation.goTo(carousel.navigation.lastIndex);
-				handleSnapStart('programmatic');
-			});
-		}
-	});
-
 	// Restart the fallback when a new destination interrupts a transition.
 	$effect(() => {
 		void carousel.track.targetOffset;

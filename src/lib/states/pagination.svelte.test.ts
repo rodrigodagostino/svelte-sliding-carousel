@@ -81,19 +81,19 @@ it('keeps custom dots aligned with absolute page indices when the visible range 
 	const screen = await render(Pagination);
 	const toolbar = screen.getByRole('toolbar', { name: 'Destinos' });
 	const first = toolbar.getByRole('button', { name: 'Ver Salta' });
-	await expect.element(first).toHaveAttribute('aria-description', 'Página 1 de 5, 6 destinos');
+	await expect.element(first).toHaveAttribute('aria-description', 'Página 1 de 6, 6 destinos');
 	first.element().focus();
 	await userEvent.keyboard('{End}');
 
-	const last = toolbar.getByRole('button', { name: 'Ver Bariloche' });
+	const last = toolbar.getByRole('button', { name: 'Ver Rosario' });
 	await expect.element(last).toHaveFocus();
-	await expect.element(last).toHaveAttribute('aria-description', 'Página 5 de 5, 6 destinos');
-	await expect.element(last).toHaveAttribute('aria-controls', 'slide-Bariloche');
+	await expect.element(last).toHaveAttribute('aria-description', 'Página 6 de 6, 6 destinos');
+	await expect.element(last).toHaveAttribute('aria-controls', 'slide-Rosario');
 	await expect.element(last).toHaveAttribute('aria-current', 'true');
 	await expect.element(last).toHaveAttribute('data-active', 'true');
 	await expect.element(last).toHaveAttribute('aria-disabled', 'true');
 	await expect.element(last).toHaveClass('ssc-pagination-dot', 'destination');
-	await expect.element(last).toHaveTextContent('5');
+	await expect.element(last).toHaveTextContent('6');
 	expect(getComputedStyle(last.element(), '::before').content).toBe('none');
 	expect(toolbar.element().querySelectorAll('button')).toHaveLength(3);
 	expect(toolbar.element().querySelectorAll('button[tabindex="0"]')).toHaveLength(1);

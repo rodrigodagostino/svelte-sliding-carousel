@@ -97,7 +97,7 @@ interface CarouselPagesAPI {
 	readonly current: number;
 	/** Previous one-based page number, or null before the first change. */
 	readonly previous: number | null;
-	/** Number of reachable positions. This can be less than `slides.count` when multiple slides fit. */
+	/** One page per slide, or zero until the carousel is ready. */
 	readonly count: number;
 	/** Track offsets in CSS pixels for each reachable page, in page order. */
 	readonly offsets: readonly number[];
@@ -149,7 +149,7 @@ interface CarouselNavigationAPI {
 	goToPrev(options?: NavigationOptions): boolean;
 	/** Move forward one page, crossing the boundary when looping or rewinding is enabled. */
 	goToNext(options?: NavigationOptions): boolean;
-	/** Move to the last reachable page, which may start before the final slide. */
+	/** Move to the last slide. */
 	goToLast(options?: NavigationOptions): boolean;
 }
 
