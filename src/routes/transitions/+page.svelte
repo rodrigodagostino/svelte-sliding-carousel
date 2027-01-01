@@ -128,6 +128,7 @@
 								() => layout.props.slidesPerView, (value) => layout.setProp('slidesPerView', value)
 							}
 						>
+							<option value="auto">Auto</option>
 							<option value={1}>1</option>
 							<option value={2}>2</option>
 							<option value={3}>3</option>
@@ -157,6 +158,22 @@
 		:global(.ssc-track[data-transition='focus']) img {
 			height: auto;
 			aspect-ratio: 11 / 12;
+		}
+
+		:global(.ssc-root[data-slides-per-view='auto'] > .ssc-track > .ssc-track__inner > .ssc-slide) {
+			width: 48cqw;
+
+			&:nth-child(even) {
+				width: 36cqw;
+			}
+
+			&:nth-child(3n) {
+				width: 56cqw;
+			}
+
+			img {
+				height: 48cqw;
+			}
 		}
 
 		:global(.ssc-track[data-transition='cards']) {

@@ -71,6 +71,47 @@ test('shows the selected effect’s controls and keeps its settings separate', a
 	await expect(track).toHaveCSS('perspective', '900px');
 });
 
+test('auto sizes each slide and keeps the selected photo when switching effects and counts', async ({
+	page,
+}) => {
+	await page.emulateMedia({ reducedMotion: 'reduce' });
+	const select = page.getByLabel('Transition type');
+	const count = page.getByLabel('Slides per view');
+	const widths = () =>
+		page
+			.locator('.ssc-slide')
+			.evaluateAll((slides) => slides.slice(0, 3).map((slide) => slide.clientWidth));
+	await count.selectOption('auto');
+	await expect(page.locator('.ssc-root')).toHaveAttribute('data-slides-per-view', 'auto');
+	await expect.poll(async () => new Set(await widths()).size).toBe(3);
+	await dot(page, 2).click();
+	await expectSettled(page, 2);
+	await expectAligned(page, 2, 'center');
+	await select.selectOption('slide');
+	await expectAligned(page, 2, 'center');
+	await select.selectOption('focus');
+	await expectAligned(page, 2);
+	await expect
+		.poll(() =>
+			page.locator('.ssc-slide').evaluateAll((slides) => {
+				const boxes = slides.slice(0, 5).map((slide) => slide.getBoundingClientRect());
+				return Math.max(
+					...boxes.slice(1).map((box, i) => Math.abs(box.left - boxes[i].right - 12))
+				);
+			})
+		)
+		.toBeLessThan(0.5);
+	await select.selectOption('cards');
+	await expect(count).toBeHidden();
+	await expect.poll(async () => new Set(await widths()).size).toBe(1);
+	await select.selectOption('slide');
+	await expect(count).toHaveValue('auto');
+	await expect.poll(async () => new Set(await widths()).size).toBe(3);
+	await count.selectOption('3');
+	await expect.poll(async () => new Set(await widths()).size).toBe(1);
+	await expectAligned(page, 2, 'center');
+});
+
 test('coverflow mirrors the neighbors of the centered slide', async ({ page }) => {
 	const rotation = (number: number) =>
 		slide(page, number).evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).m13);

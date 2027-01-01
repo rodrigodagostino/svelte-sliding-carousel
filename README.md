@@ -615,7 +615,7 @@ For a row of cards with a larger first card, import `focus` from `@rodrigodagost
 </Carousel.Root>
 ```
 
-Focus uses the original slide sizes for navigation. Smaller neighbors can reveal part of another card. Short loops may increase the neighbor scale to keep the viewport filled. For variable widths, set `slidesPerView="auto"` and give each slide or its content a width.
+Focus uses the original slide sizes for navigation. Smaller neighbors can reveal part of another card. Short loops may increase the neighbor scale to keep the viewport filled. For variable widths, set `slidesPerView="auto"` and give each slide or its content a width. Try **Auto** in the transitions demo.
 
 Fade and cards share a single grid cell sized to the tallest slide in horizontal carousels and to the track height in vertical carousels. They ignore `slidesPerView`, `align` and `gap`. Only the current slide is interactive and counts as visible, even when the next card peeks out. Each page spans one logical viewport for dragging, `api.track.progress`, offsets and track measurements. These two effects can loop with as few as two slides.
 
