@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.17.1] (2027-01-01)
+
+### Performance
+
+- Reduce offscreen slide styling during transitions
+- Track slide visibility incrementally.
+
+### Tests
+
+- Add carousel motion performance benchmarks
+
 ## [0.17.0] (2027-01-01)
 
 ### Features
@@ -343,7 +354,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Add **“Basic”** demo page.
 - Add base project info to README.
 
-[unreleased]: https://github.com/rodrigodagostino/svelte-draggable-drawer/compare/v0.17.0...HEAD
+[unreleased]: https://github.com/rodrigodagostino/svelte-draggable-drawer/compare/v0.17.1...HEAD
+[0.17.1]: https://github.com/rodrigodagostino/svelte-sortable-list/compare/v0.17.0...v0.17.1
 [0.17.0]: https://github.com/rodrigodagostino/svelte-sortable-list/compare/v0.16.0...v0.17.0
 [0.16.0]: https://github.com/rodrigodagostino/svelte-sortable-list/compare/v0.15.1...v0.16.0
 [0.15.1]: https://github.com/rodrigodagostino/svelte-sortable-list/compare/v0.15.0...v0.15.1
