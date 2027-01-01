@@ -59,7 +59,7 @@ Serves as an individual slide within `<Carousel.Track>`.
 		restProps.class,
 	]);
 	const isCurrent = $derived(slides.current.index === index);
-	const isInView = $derived(slides.indexesInView.includes(index));
+	const isInView = $derived(slides.indexesInView.has(index));
 
 	// The total is only known once the slides have mounted.
 	const slideCount = $derived(slides.count);

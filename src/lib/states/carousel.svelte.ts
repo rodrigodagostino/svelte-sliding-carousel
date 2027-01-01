@@ -1,4 +1,4 @@
-import { SvelteMap } from 'svelte/reactivity';
+import { SvelteMap, SvelteSet } from 'svelte/reactivity';
 import { getContext, setContext } from 'svelte';
 import { transitionDefinition } from '#lib/core/transitions.js';
 import type {
@@ -123,9 +123,10 @@ class CarouselSlidesState {
 	count = $derived(this.elements.length);
 	sizes: number[] = $state([]);
 	offsets: number[] = $state([]);
-	indexesInView: readonly number[] = $state.raw(Object.freeze([]));
+	readonly indexesInView = new SvelteSet<number>();
+	orderedIndexesInView = $derived(Object.freeze([...this.indexesInView].sort((a, b) => a - b)));
 	elementsInView = $derived(
-		Object.freeze(this.indexesInView.map((index) => this.elements[index]).filter(Boolean))
+		Object.freeze(this.orderedIndexesInView.map((index) => this.elements[index]).filter(Boolean))
 	);
 	measuredElements: readonly HTMLLIElement[] | null = $state.raw(null);
 	currentAbsoluteIndex: number = $state(0);
@@ -151,7 +152,7 @@ class CarouselSlidesState {
 		const count = this.count;
 		return count ? ((index % count) + count) % count : 0;
 	}
-	countInView = $derived(this.indexesInView.length);
+	countInView = $derived(this.indexesInView.size);
 	get(index: number) {
 		return Number.isSafeInteger(index) && index >= 0 ? (this.elements[index] ?? null) : null;
 	}
@@ -349,7 +350,7 @@ class CarouselSlideState<T extends number | null> {
 	);
 	size = $derived.by(() => this.slides.sizes[this.liveIndex] ?? 0);
 	offset = $derived.by(() => this.slides.offsets[this.liveIndex] ?? 0);
-	isInView = $derived.by(() => this.slides.indexesInView.includes(this.liveIndex));
+	isInView = $derived.by(() => this.slides.indexesInView.has(this.liveIndex));
 }
 
 export class CarouselState {

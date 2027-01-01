@@ -55,6 +55,7 @@ export function setupTrack(carousel: CarouselState) {
 	});
 
 	function setInactive(slide: HTMLLIElement, inactive: boolean) {
+		if (slide.inert === inactive) return;
 		const root = carousel.root.element;
 		if (inactive && root && slide.contains(document.activeElement)) {
 			// Keep focus in the carousel without making the root a permanent click target.
@@ -69,32 +70,43 @@ export function setupTrack(carousel: CarouselState) {
 		const track = carousel.track.element;
 		if (!track) return;
 
-		const slides = carousel.slides.elements;
-		// All stacked items intersect the viewport. Only the current page is interactive.
+		const { elements: slides, indexesInView } = carousel.slides;
+		// Initialize each new stack once, then only toggle the two slides that trade places.
 		if (carousel.motion.isStacked) {
-			const current = carousel.slides.current.index;
-			slides.forEach((slide, index) => setInactive(slide, index !== current));
-			carousel.slides.indexesInView = Object.freeze(slides.length ? [current] : []);
-			return;
+			let activeSlide: HTMLLIElement | undefined;
+			$effect(() => {
+				const current = carousel.slides.current.index;
+				if (activeSlide && activeSlide === slides[current]) return;
+				if (activeSlide) {
+					setInactive(activeSlide, true);
+					setInactive(slides[current], false);
+				} else {
+					slides.forEach((slide, index) => setInactive(slide, index !== current));
+				}
+				activeSlide = slides[current];
+				indexesInView.clear();
+				if (activeSlide) indexesInView.add(current);
+			});
+			return () => {
+				indexesInView.clear();
+			};
 		}
 
 		// A neighboring slide can touch the track edge without being visible.
 		const threshold = 0.01;
-		const elementsInView = new WeakSet<HTMLLIElement>();
 		let observing = true;
 		const observer = new IntersectionObserver(
 			(entries) => {
 				if (!observing) return;
 				for (const entry of entries) {
 					const slide = entry.target as HTMLLIElement;
-					const isOffscreen = entry.intersectionRatio < threshold;
-					setInactive(slide, isOffscreen);
-					if (isOffscreen) elementsInView.delete(slide);
-					else elementsInView.add(slide);
+					const index = carousel.slides.indices.get(slide);
+					if (index === undefined) continue;
+					const isInView = entry.intersectionRatio >= threshold;
+					setInactive(slide, !isInView);
+					if (isInView) indexesInView.add(index);
+					else indexesInView.delete(index);
 				}
-				carousel.slides.indexesInView = Object.freeze(
-					slides.flatMap((slide, index) => (elementsInView.has(slide) ? [index] : []))
-				);
 			},
 			{ root: track, threshold }
 		);
@@ -102,7 +114,7 @@ export function setupTrack(carousel: CarouselState) {
 
 		return () => {
 			observing = false;
-			carousel.slides.indexesInView = Object.freeze([]);
+			indexesInView.clear();
 			observer.disconnect();
 		};
 	});

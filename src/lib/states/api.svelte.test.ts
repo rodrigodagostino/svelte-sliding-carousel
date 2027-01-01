@@ -171,6 +171,18 @@ it('exposes frozen, ordered measurements and async visibility through replacemen
 	expect(api.navigation.goToNext()).toBe(false);
 });
 
+it('keeps visible indexes in slide order when wrapping in either direction', async () => {
+	const { api, ready } = render({ loop: true, slidesPerView: 3 });
+	await ready();
+	await expect.poll(() => api.slides.indexesInView).toEqual([0, 1, 2]);
+	api.navigation.goToPrev();
+	await expect.poll(() => api.slides.indexesInView).toEqual([0, 1, 4]);
+	expect(api.slides.elements[2].inert).toBe(true);
+	expect(api.slides.elements[4].inert).toBe(false);
+	api.navigation.goToNext();
+	await expect.poll(() => api.slides.indexesInView).toEqual([0, 1, 2]);
+});
+
 it('disconnects retained methods and cancels pending snaps on teardown', async () => {
 	const onsnap = vi.fn();
 	const { api, ready, fixture } = render({ onsnap });

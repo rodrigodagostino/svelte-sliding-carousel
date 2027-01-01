@@ -146,7 +146,7 @@ export function createCarouselAPI(controller: Controller) {
 			return measured() ? slideOffsets : empty;
 		},
 		get indexesInView() {
-			return measured()?.slides.indexesInView ?? empty;
+			return measured()?.slides.orderedIndexesInView ?? empty;
 		},
 		current: createSlide('current', 0),
 		previous: createSlide('previous', null),
