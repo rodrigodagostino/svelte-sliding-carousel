@@ -6,7 +6,7 @@
 	import '../playground.css';
 
 	const layout = getLayoutState();
-	const transition = $derived(layout.props.transition);
+	const transition = $derived(layout.transition);
 	const transitionType = $derived(transition?.type ?? 'slide');
 	const descriptions = {
 		slide: 'The whole row moves together. Change the number of slides in view to compare layouts.',

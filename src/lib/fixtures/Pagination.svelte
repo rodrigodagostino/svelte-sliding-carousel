@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { Carousel } from '#lib/index.js';
+	import { slide } from '#lib/transitions/index.js';
 	import '#lib/styles.css';
 
 	let {
@@ -8,7 +9,7 @@
 	}: { onclick?: Carousel.PaginationDotProps['onclick']; slides?: string[] } = $props();
 </script>
 
-<Carousel.Root slidesPerView={2} transition={{ duration: 0 }}>
+<Carousel.Root slidesPerView={2} transition={slide({ duration: 0 })}>
 	<Carousel.Track>
 		{#each slides as title, index (title)}
 			<Carousel.Slide id="slide-{title}" {index}>{title}</Carousel.Slide>

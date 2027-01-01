@@ -1,6 +1,12 @@
 import { SvelteMap } from 'svelte/reactivity';
 import { getContext, setContext } from 'svelte';
-import type { ChangeEvent, CarouselAPI, CarouselRootProps as RootProps } from '#lib/types/index.js';
+import { transitionDefinition } from '#lib/core/transitions.js';
+import type {
+	TransitionOptions,
+	ChangeEvent,
+	CarouselAPI,
+	CarouselRootProps as RootProps,
+} from '#lib/types/index.js';
 
 class CarouselRootState {
 	private readonly carousel: CarouselState;
@@ -195,8 +201,9 @@ class CarouselMotionState {
 	state: CarouselAPI['motion']['state'] = $state('idle');
 	direction: CarouselAPI['motion']['direction'] = $state('forward');
 	transition = $derived.by(() => this.carousel.root.props.transition?.type ?? 'slide');
-	transitionOverride: RootProps['transition'] = $state.raw(undefined);
-	isStacked = $derived(this.transition === 'fade' || this.transition === 'cards');
+	definition = $derived.by(() => this.carousel.root.props.transition?.[transitionDefinition]);
+	transitionOverride: TransitionOptions | undefined = $state.raw(undefined);
+	isStacked = $derived(this.definition?.isStacked ?? false);
 	isDraggable: boolean = $derived.by(
 		() => !!this.carousel.root.props.draggable && this.carousel.pages.offsets.length > 1
 	);

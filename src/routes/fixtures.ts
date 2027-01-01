@@ -1,4 +1,4 @@
-import type { CarouselRootProps as RootProps } from '#lib/types/index.js';
+import type { DemoProps } from './states.svelte.js';
 import { resolveDragOptions } from '#lib/utils/index.ts';
 
 export const defaultAutoplay = {
@@ -9,7 +9,7 @@ export const defaultAutoplay = {
 	stopOnLastSlide: false,
 };
 
-export const defaultRootProps: RootProps = {
+export const defaultRootProps: DemoProps = {
 	loop: false,
 	slidesPerView: 1,
 	gap: 0,

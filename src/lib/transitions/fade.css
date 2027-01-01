@@ -1,0 +1,12 @@
+.ssc-track[data-transition="fade"] {
+	/* Add the two weighted images without dimming the midpoint. */
+	& > .ssc-track__inner > .ssc-slide {
+		mix-blend-mode: plus-lighter;
+	}
+
+	@media (prefers-reduced-motion: no-preference) {
+		&[data-motion-state="snapping"] > .ssc-track__inner > .ssc-slide {
+			transition: opacity var(--ssc-transition-duration) var(--ssc-transition-easing);
+		}
+	}
+}

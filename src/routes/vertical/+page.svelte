@@ -7,7 +7,7 @@
 
 	const layout = getLayoutState();
 	const isVertical = $derived(layout.props.orientation === 'vertical');
-	const transition = $derived(layout.props.transition);
+	const transition = $derived(layout.transition);
 	const transitionType = $derived(transition?.type ?? 'slide');
 </script>
 

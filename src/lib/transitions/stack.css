@@ -1,0 +1,23 @@
+/* Animate a logical offset for stacks so progress, interruption and snap events
+   follow the same CSS timing as the individual slides. */
+@property --ssc-stack-position {
+	syntax: "<number>";
+	inherits: false;
+	initial-value: 0;
+}
+
+.ssc-track > .ssc-track__inner.ssc-track__inner--stacked {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	isolation: isolate;
+	transition-property: --ssc-stack-position;
+
+	& > .ssc-slide {
+		grid-area: 1 / 1;
+		min-width: 0;
+	}
+}
+
+.ssc-track[data-orientation="vertical"] > .ssc-track__inner--stacked {
+	grid-template-rows: minmax(0, 1fr);
+}

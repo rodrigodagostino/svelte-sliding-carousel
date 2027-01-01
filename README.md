@@ -47,7 +47,6 @@ A comprehensive package for creating accessible, sliding carousels in Svelte app
 - [Transitions](#transitions)
 - [Dragging](#dragging)
 - [Modules](#modules)
-  - [Migrating from v0.15](#migrating-from-v015)
   - [Custom modules](#custom-modules)
 - [Autoplay](#autoplay)
   - [Auto scroll](#auto-scroll)
@@ -295,28 +294,28 @@ The package follows the [Compound Component Pattern](https://www.smashingmagazin
 
 ### `<Carousel.Root>` props
 
-| Prop                   | Type                                           | Default                                                       | Possible values                          | Description                                                                           |
-| ---------------------- | ---------------------------------------------- | ------------------------------------------------------------- | ---------------------------------------- | ------------------------------------------------------------------------------------- |
-| `api` `[$bindable]`    | `Carousel.API \| null \| undefined`            | `null`                                                        | Bind to a variable initialized to `null` | [Programmatic controls and live data](#programmatic-controls).                        |
-| `ref` `[$bindable]`    | `HTMLDivElement \| null \| undefined`          | `null`                                                        | Element or `null`                        | Reference to the root element.                                                        |
-| `orientation`          | `string \| undefined`                          | `'horizontal'`                                                | `'horizontal'` \| `'vertical'`           | [Slide layout and movement axis](#vertical-carousels).                                |
-| `dir`                  | `string \| undefined`                          | Inherited                                                     | `'ltr'` \| `'rtl'` \| `'auto'`           | Reading direction. Set it explicitly for RTL during server rendering.                 |
-| `slidesPerView`        | `number \| 'auto' \| undefined`                | `1`                                                           | Positive integer or `'auto'`             | Number of visible slides or [automatic sizing](#multiple-slides-per-view).            |
-| `align`                | `string \| undefined`                          | `'start'`                                                     | `'start'` \| `'center'` \| `'end'`       | Where the current slide snaps within the viewport.                                    |
-| `gap`                  | `number \| undefined`                          | `undefined`                                                   | Number ≥ `0`                             | Space between slides in pixels. Defaults to no gap.                                   |
-| `loop`                 | `boolean \| 'rewind' \| undefined`             | `false`                                                       | `true` \| `false` \| `'rewind'`          | Controls [navigation past either end](#loop-and-rewind).                              |
-| `draggable`            | `boolean \| Carousel.DragOptions \| undefined` | `true`                                                        | Boolean or [options](#dragging)          | Enables or configures pointer dragging.                                               |
-| `modules`              | `readonly Carousel.Module[] \| undefined`      | `[]`                                                          | Array of [modules](#modules)             | Installs optional features on this root.                                              |
-| `transition`           | `object \| undefined`                          | `{ duration: 520, easing: 'cubic-bezier(0.32, 0.72, 0, 1)' }` | [Transition options](#transitions)       | Effect, duration in milliseconds and CSS easing. Defaults to sliding.                 |
-| `role`                 | `string \| undefined`                          | `'group'`                                                     | `'group'` \| `'region'`                  | Accessible role of the carousel.                                                      |
-| `aria-label`           | `string \| undefined`                          | `'Slides'`                                                    | Text                                     | Accessible name of the carousel.                                                      |
-| `aria-labelledby`      | `string \| undefined`                          | `undefined`                                                   | Element IDs                              | References the accessible name. Takes precedence over `aria-label`.                   |
-| `aria-description`     | `string \| undefined`                          | `undefined`                                                   | Text                                     | Supplementary plain-text description.                                                 |
-| `aria-describedby`     | `string \| undefined`                          | `undefined`                                                   | Element IDs                              | References descriptive text. Takes precedence over `aria-description`.                |
-| `aria-details`         | `string \| undefined`                          | `undefined`                                                   | Element IDs                              | References extended or structured information.                                        |
-| `aria-roledescription` | `string \| undefined`                          | `'carousel'`                                                  | Text                                     | Localized role description.                                                           |
-| `announcements`        | `object \| undefined`                          | Built-in message                                              | Object with a `changed` function         | [Customizes screen reader announcements](#screen-reader-announcements-customization). |
-| `children`             | `Snippet \| undefined`                         | `undefined`                                                   | Snippet                                  | Track, controls and other carousel content.                                           |
+| Prop                   | Type                                           | Default          | Possible values                          | Description                                                                           |
+| ---------------------- | ---------------------------------------------- | ---------------- | ---------------------------------------- | ------------------------------------------------------------------------------------- |
+| `api` `[$bindable]`    | `Carousel.API \| null \| undefined`            | `null`           | Bind to a variable initialized to `null` | [Programmatic controls and live data](#programmatic-controls).                        |
+| `ref` `[$bindable]`    | `HTMLDivElement \| null \| undefined`          | `null`           | Element or `null`                        | Reference to the root element.                                                        |
+| `orientation`          | `string \| undefined`                          | `'horizontal'`   | `'horizontal'` \| `'vertical'`           | [Slide layout and movement axis](#vertical-carousels).                                |
+| `dir`                  | `string \| undefined`                          | Inherited        | `'ltr'` \| `'rtl'` \| `'auto'`           | Reading direction. Set it explicitly for RTL during server rendering.                 |
+| `slidesPerView`        | `number \| 'auto' \| undefined`                | `1`              | Positive integer or `'auto'`             | Number of visible slides or [automatic sizing](#multiple-slides-per-view).            |
+| `align`                | `string \| undefined`                          | `'start'`        | `'start'` \| `'center'` \| `'end'`       | Where the current slide snaps within the viewport.                                    |
+| `gap`                  | `number \| undefined`                          | `undefined`      | Number ≥ `0`                             | Space between slides in pixels. Defaults to no gap.                                   |
+| `loop`                 | `boolean \| 'rewind' \| undefined`             | `false`          | `true` \| `false` \| `'rewind'`          | Controls [navigation past either end](#loop-and-rewind).                              |
+| `draggable`            | `boolean \| Carousel.DragOptions \| undefined` | `true`           | Boolean or [options](#dragging)          | Enables or configures pointer dragging.                                               |
+| `modules`              | `readonly Carousel.Module[] \| undefined`      | `[]`             | Array of [modules](#modules)             | Installs optional features on this root.                                              |
+| `transition`           | `Carousel.Transition \| undefined`             | `slide()`        | [Transition factories](#transitions)     | Sets the visual effect, duration and CSS easing.                                      |
+| `role`                 | `string \| undefined`                          | `'group'`        | `'group'` \| `'region'`                  | Accessible role of the carousel.                                                      |
+| `aria-label`           | `string \| undefined`                          | `'Slides'`       | Text                                     | Accessible name of the carousel.                                                      |
+| `aria-labelledby`      | `string \| undefined`                          | `undefined`      | Element IDs                              | References the accessible name. Takes precedence over `aria-label`.                   |
+| `aria-description`     | `string \| undefined`                          | `undefined`      | Text                                     | Supplementary plain-text description.                                                 |
+| `aria-describedby`     | `string \| undefined`                          | `undefined`      | Element IDs                              | References descriptive text. Takes precedence over `aria-description`.                |
+| `aria-details`         | `string \| undefined`                          | `undefined`      | Element IDs                              | References extended or structured information.                                        |
+| `aria-roledescription` | `string \| undefined`                          | `'carousel'`     | Text                                     | Localized role description.                                                           |
+| `announcements`        | `object \| undefined`                          | Built-in message | Object with a `changed` function         | [Customizes screen reader announcements](#screen-reader-announcements-customization). |
+| `children`             | `Snippet \| undefined`                         | `undefined`      | Snippet                                  | Track, controls and other carousel content.                                           |
 
 ### `<Carousel.Root>` events
 
@@ -570,10 +569,15 @@ Slides run from top to bottom even in RTL. Drag up to advance. `align="start"` a
 
 ## Transitions
 
-Set `transition.type` on `<Carousel.Root>`. Omitting it preserves the default slide animation. [Explore the transitions demo](src/routes/transitions/+page.svelte).
+Sliding is built in. To change the timing or choose another effect, import a factory from `/transitions` and pass its result to `<Carousel.Root>`. Each optional effect includes its own styles. [Explore the transitions demo](src/routes/transitions/+page.svelte).
 
 ```svelte
-<Carousel.Root transition={{ type: 'fade', duration: 400, easing: 'ease-in-out' }}>
+<script lang="ts">
+	import { Carousel } from '@rodrigodagostino/svelte-sliding-carousel';
+	import { fade } from '@rodrigodagostino/svelte-sliding-carousel/transitions';
+</script>
+
+<Carousel.Root transition={fade({ duration: 400, easing: 'ease-in-out' })}>
 	<Carousel.Track>
 		{#each slides as { id, imgSrc, alt }, index (id)}
 			<Carousel.Slide {id} {index}>
@@ -586,14 +590,14 @@ Set `transition.type` on `<Carousel.Root>`. Omitting it preserves the default sl
 </Carousel.Root>
 ```
 
-| `type`        | Behavior                                                                                                                                                                 |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `'slide'`     | Moves slides along the carousel axis. Defaults to one slide aligned at the start.                                                                                        |
-| `'coverflow'` | Rotates neighboring slides away from the center and adds depth. Defaults to `slidesPerView={3}` and `align="center"`. You can override both, including with auto sizing. |
-| `'fade'`      | Crossfades in place. A direct jump fades between the two selected slides.                                                                                                |
-| `'cards'`     | Fans previous and next cards out on either side of the current slide.                                                                                                    |
+All factories accept `duration` in milliseconds (default `520`) and a CSS `easing` function (default `cubic-bezier(0.32, 0.72, 0, 1)`). A duration of `0`, reduced motion or `animate: false` on a [programmatic move](#navigation-options) skips the snap animation.
 
-All four use the same `duration` in milliseconds and CSS `easing`. A duration of `0`, reduced motion or `animate: false` on a [programmatic move](#navigation-options) skips the snap animation.
+| Factory       | Behavior                                                                                                                                                                 |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `slide()`     | Moves slides along the carousel axis. Defaults to one slide aligned at the start.                                                                                        |
+| `coverflow()` | Rotates neighboring slides away from the center and adds depth. Defaults to `slidesPerView={3}` and `align="center"`. You can override both, including with auto sizing. |
+| `fade()`      | Crossfades in place. A direct jump fades between the two selected slides.                                                                                                |
+| `cards()`     | Fans previous and next cards out on either side of the current slide.                                                                                                    |
 
 Fade and cards share a single grid cell sized to the tallest slide in horizontal carousels and to the track height in vertical carousels. They ignore `slidesPerView`, `align` and `gap`. Only the current slide is interactive and counts as visible, even when the next card peeks out. Each page spans one logical viewport for dragging, `api.track.progress`, offsets and track measurements. These two effects can loop with as few as two slides.
 
@@ -659,17 +663,6 @@ Import only the features you use from `@rodrigodagostino/svelte-sliding-carousel
 All three factories accept an options object or a function returning one. Use a function for live settings. In this example changing `delay` restarts the interval and leaves wheel gestures alone. Changing `enabled` installs or removes playback without remounting the carousel.
 
 For fixed options you can write `modules={[wheel()]}` inline. Reusing an instance preserves its state across array updates and reordering. Replacing an instance cleans up the old one and starts fresh. Create a separate playback instance per root. If kinds repeat, the first wins. `autoplay()` and `autoScroll()` also compete for one playback slot. Development builds warn about conflicts.
-
-### Migrating from v0.15
-
-| Previous usage                                                                            | Replacement                                                                      |
-| ----------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| `<Carousel.Root wheel>`                                                                   | `<Carousel.Root modules={[wheel()]}>`                                            |
-| `autoplay={{ delay: 5000 }}`                                                              | `modules={[autoplay({ delay: 5000 })]}`                                          |
-| `autoplay={{ mode: 'continuous', speed: 50 }}`                                            | `modules={[autoScroll({ speed: 50 })]}`                                          |
-| `api.autoplay.toggle()`                                                                   | Keep the factory result as `playback`, install it and call `playback.toggle()`.  |
-| Root callbacks `onautoplaystart`, `onautoplaypause`, `onautoplayresume`, `onautoplaystop` | Pass `onstart`, `onpause`, `onresume`, `onstop` to either playback factory.      |
-| `Carousel.AutoplayOptions`, `Carousel.WheelOptions`                                       | Import `AutoplayOptions`, `AutoScrollOptions` or `WheelOptions` from `/modules`. |
 
 ### Custom modules
 
@@ -1002,6 +995,7 @@ Import `Carousel` to access the components and their TypeScript definitions.
 | ------------------------------- | ------------------------------------------------------------------------------------------------------ |
 | `Carousel.API`                  | [Methods and live data](#programmatic-controls) exposed by `bind:api`.                                 |
 | `Carousel.NavigationOptions`    | [Per-move options](#navigation-options) for navigation methods.                                        |
+| `Carousel.Transition`           | Value returned by a [transition factory](#transitions).                                                |
 | `Carousel.Module`               | [Custom module](#custom-modules) with a kind and setup function.                                       |
 | `Carousel.ModuleContext`        | Public context passed to module setup.                                                                 |
 | `Carousel.RootProps`            | [Root props and callbacks](#carouselroot-props).                                                       |
@@ -1014,6 +1008,8 @@ Import `Carousel` to access the components and their TypeScript definitions.
 | `Carousel.PaginationDotContext` | [Values passed to the `dot` snippet](#pagination).                                                     |
 | `Carousel.IconProps`            | [Icon props](#carouselicon-props).                                                                     |
 | `Carousel.DragOptions`          | [Options](#dragging) accepted by `draggable`.                                                          |
+
+Import `TransitionOptions` from `@rodrigodagostino/svelte-sliding-carousel/transitions`.
 
 Import `WheelOptions`, `AutoplayOptions`, `AutoScrollOptions`, `PlaybackOptions`, `PlaybackEvent`, `PlaybackModule`, `AutoplayModule` and `AutoScrollModule` from `@rodrigodagostino/svelte-sliding-carousel/modules`.
 
@@ -1053,7 +1049,7 @@ Use `Carousel.RootEvents['onsnap']` for the callback argument and `Carousel.Root
 
 ### Importing default styles
 
-The components include the layout and motion styles for all four transitions. Import the optional stylesheet once to add the demo theme, including navigation buttons, pagination and focus outlines.
+The components include the sliding layout. The other transition factories import their layout and motion styles automatically. Import the optional stylesheet once to add the demo theme, including navigation buttons, pagination and focus outlines.
 
 ```svelte
 <script>

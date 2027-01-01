@@ -61,6 +61,14 @@ Serves as the viewport inside `<Carousel.Root>`. Measures the slides and moves t
 	}
 
 	const classes = $derived(['ssc-track', restProps.class]);
+	const innerClasses = $derived([
+		'ssc-track__inner',
+		{ 'ssc-track__inner--stacked': carousel.motion.isStacked },
+	]);
+	const stylePerspective = $derived(carousel.motion.definition?.perspective);
+	const styleStackPosition = $derived(
+		carousel.motion.isStacked ? carousel.track.displayPosition : undefined
+	);
 	const styleTransform = $derived.by(() => {
 		if (carousel.motion.isStacked) return;
 
@@ -76,6 +84,7 @@ Serves as the viewport inside `<Carousel.Root>`. Measures the slides and moves t
 	bind:this={ref}
 	class={classes}
 	role="presentation"
+	style:perspective={stylePerspective}
 	data-motion-state={carousel.motion.state}
 	data-orientation={carousel.root.orientation}
 	data-transition={carousel.motion.transition}
@@ -87,26 +96,16 @@ Serves as the viewport inside `<Carousel.Root>`. Measures the slides and moves t
 	<!-- Preserve list semantics in Safari when list-style is none. -->
 	<ul
 		bind:this={innerRef}
-		class="ssc-track__inner"
+		class={innerClasses}
 		role="list"
 		style:transform={styleTransform}
-		style:--ssc-stack-position={carousel.motion.isStacked
-			? carousel.track.displayPosition
-			: undefined}
+		style:--ssc-stack-position={styleStackPosition}
 	>
 		{@render children?.()}
 	</ul>
 </div>
 
 <style>
-	/* Animate a logical offset for stacks so progress, interruption and snap events
-	   follow the same CSS timing as the individual slides. */
-	@property --ssc-stack-position {
-		syntax: '<number>';
-		inherits: false;
-		initial-value: 0;
-	}
-
 	.ssc-track {
 		display: flow-root;
 		overflow: clip;
@@ -125,7 +124,6 @@ Serves as the viewport inside `<Carousel.Root>`. Measures the slides and moves t
 				flex-direction: column;
 				height: 100%;
 				margin-block: 0;
-				grid-template-rows: minmax(0, 1fr);
 
 				& > :global(.ssc-slide) {
 					min-height: 0;
@@ -142,40 +140,11 @@ Serves as the viewport inside `<Carousel.Root>`. Measures the slides and moves t
 			user-select: none;
 		}
 
-		&:is([data-transition='fade'], [data-transition='cards']) > .ssc-track__inner {
-			display: grid;
-			grid-template-columns: minmax(0, 1fr);
-			isolation: isolate;
-			transition-property: --ssc-stack-position;
-
-			& > :global(.ssc-slide) {
-				grid-area: 1 / 1;
-				min-width: 0;
-			}
-		}
-
-		/* Add the two weighted images without dimming the midpoint. */
-		&[data-transition='fade'] > .ssc-track__inner > :global(.ssc-slide) {
-			mix-blend-mode: plus-lighter;
-		}
-
-		&[data-transition='coverflow'] {
-			perspective: 1200px;
-
-			& > .ssc-track__inner {
-				transform-style: preserve-3d;
-			}
-		}
-
 		@media (prefers-reduced-motion: no-preference) {
 			&[data-motion-state='snapping'] {
 				& > .ssc-track__inner {
 					transition-duration: var(--ssc-transition-duration, 520ms);
 					transition-timing-function: var(--ssc-transition-easing, cubic-bezier(0.32, 0.72, 0, 1));
-				}
-
-				&[data-transition='fade'] > .ssc-track__inner > :global(.ssc-slide) {
-					transition: opacity var(--ssc-transition-duration) var(--ssc-transition-easing);
 				}
 			}
 		}

@@ -2,10 +2,13 @@ import { expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import type { Carousel } from '#lib/index.js';
 import { wheel } from '#lib/modules/index.js';
+import { slide } from '#lib/transitions/index.js';
 import Fixture from '#lib/fixtures/Carousel.svelte';
 
 async function setup(options: Carousel.RootProps = {}) {
-	const screen = await render(Fixture, { options: { transition: { duration: 0 }, ...options } });
+	const screen = await render(Fixture, {
+		options: { transition: slide({ duration: 0 }), ...options },
+	});
 	const api = screen.component.getAPI()!;
 	await vi.waitFor(() => expect(api.root.isReady).toBe(true));
 	const track = screen.container.querySelector('.ssc-track')!;

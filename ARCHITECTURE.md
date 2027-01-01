@@ -10,6 +10,12 @@
 4. [Slide events](src/lib/core/motion/events.ts) record the previous element and index before invoking the latest callback. A preview can emit `onchange` more than once. The lifecycle announces eligible changes only after settling and ignores stale transition ends. A timer covers missing transition events, including zero-duration moves.
 5. [Autoplay](src/lib/modules/autoplay.svelte.ts) schedules interval moves through the same lifecycle. [Continuous playback](src/lib/modules/auto-scroll.svelte.ts) advances a fraction between pages each frame and reports slide changes silently.
 
+## Transitions
+
+The root uses [slide](src/lib/transitions/slide.ts) by default. The [transition factories](src/lib/transitions/index.ts) supply timing, layout defaults and a [private definition](src/lib/core/transitions.ts) for positioning. Each optional factory imports its own CSS so bundlers can drop unused effects. Keep those imports out of core.
+
+Fade and cards share [stack layout](src/lib/transitions/stack.css) and animate a logical position on the inner list. Fade uses the destination to animate only the two endpoints in CSS. Cards follow the rendered position to exchange stacking order during a move. Coverflow uses the moving track and recycles the farthest slide in a loop.
+
 ## Optional modules
 
 The [module host](src/lib/core/modules.svelte.ts) keeps one effect root per installed instance. It removes old instances before setting up replacements and preserves instances across array changes. Custom modules receive only the public API. A private weak map lets built-in modules access motion state and event dispatch without importing the factories into core.

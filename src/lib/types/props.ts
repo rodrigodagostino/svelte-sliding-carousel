@@ -10,6 +10,7 @@ import type {
 	ChangeEvent,
 	SnapEvent,
 	CarouselModule,
+	CarouselTransition,
 	DestroyedEvent,
 } from './index.js';
 
@@ -54,23 +55,8 @@ export interface CarouselRootProps extends AccessibleTextProps {
 	orientation?: 'horizontal' | 'vertical';
 	/** Reading direction. Default: inherited from the parent element. */
 	dir?: 'ltr' | 'rtl' | 'auto';
-	/** Controls the slide animation played when the track moves to another slide. Omitted fields fall back to their defaults. */
-	transition?: {
-		/** Visual effect. Fade and cards stack one page at a time. Coverflow centers the slides by default. Default: 'slide'. */
-		type?: 'slide' | 'fade' | 'coverflow' | 'cards';
-		/** Time the carousel takes to move to the target position (in milliseconds). Assign it a value of `0` to disable the animation and jump instantly. Default: `520`. */
-		duration?: number;
-		/** Rate at which the transition progresses over the duration. Accepts any value valid for the CSS `transition-timing-function` property. Default: `cubic-bezier(0.32, 0.72, 0, 1)`. */
-		easing?:
-			| 'ease'
-			| 'ease-in'
-			| 'ease-out'
-			| 'ease-in-out'
-			| 'linear'
-			| 'step-start'
-			| 'step-end'
-			| string;
-	};
+	/** Transition instance from /transitions. Defaults to slide(). */
+	transition?: CarouselTransition;
 	/** Enables dragging with a mouse, touch or pen. Omitted options fall back to their defaults. Default: `true`. */
 	draggable?: boolean | DragOptions;
 	/** Optional features installed for this root. Keep instances stable when editing options. */

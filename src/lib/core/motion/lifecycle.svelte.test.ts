@@ -1,6 +1,7 @@
 import { expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import type { Carousel } from '#lib/index.js';
+import { slide } from '#lib/transitions/index.js';
 import Fixture from '#lib/fixtures/Carousel.svelte';
 
 async function startDrag() {
@@ -11,7 +12,7 @@ async function startDrag() {
 
 	const screen = await render(Fixture, {
 		options: {
-			transition: { duration: 0 },
+			transition: slide({ duration: 0 }),
 			draggable: { updateCurrentSlideIndex: 'drag', velocitySensitivity: 0 },
 			ondragstart: (event) => record('start', event),
 			onchange: (event) => record('change', event),
@@ -95,7 +96,9 @@ it('discards pending drag work when the root is destroyed', async () => {
 it('uses the latest callback when the parent disables dragging during a gesture', async () => {
 	const { events, screen, send } = await startDrag();
 	const onrelease = vi.fn();
-	await screen.rerender({ options: { draggable: false, onrelease, transition: { duration: 0 } } });
+	await screen.rerender({
+		options: { draggable: false, onrelease, transition: slide({ duration: 0 }) },
+	});
 	send('pointerup', 0.2);
 	expect(onrelease).toHaveBeenCalledExactlyOnceWith(
 		expect.objectContaining({ deviceType: 'pointer', currentSlideId: 'a', isCanceled: true })

@@ -21,6 +21,7 @@ export type {
 	CarouselPaginationDotContext as PaginationDotContext,
 	CarouselButtonProps as ButtonProps,
 	CarouselIconProps as IconProps,
+	CarouselTransition as Transition,
 	CarouselModule as Module,
 	CarouselModuleContext as ModuleContext,
 	DragOptions,

@@ -1,5 +1,4 @@
-import type { ModuleName } from './routes/states.svelte.js';
-import type { CarouselRootProps } from '#lib/types/index.js';
+import type { DemoProps, ModuleName } from './routes/states.svelte.js';
 
 // See https://svelte.dev/docs/kit/types#app.d.ts
 // for information about these interfaces
@@ -8,7 +7,7 @@ declare global {
 		// interface Error {}
 		// interface Locals {}
 		interface PageData {
-			carouselProps?: CarouselRootProps;
+			carouselProps?: DemoProps;
 			carouselModules?: ModuleName[];
 		}
 		// interface PageState {}

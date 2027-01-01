@@ -12,8 +12,7 @@ Serves as the primary container. Coordinates the track, slides, navigation butto
 - `gap`: separation between slides (in pixels). Default: `undefined` (no gap).
 - `orientation`: slide layout and movement axis (`horizontal` or `vertical`). Set a CSS height on vertical tracks. Default: `horizontal`.
 - `dir`: reading direction (`ltr`, `rtl` or `auto`). Default: inherited from the parent element.
-- `transition`: controls the animation when the track moves to a new position. Each omitted field uses its own default.
-  - `type`: `slide` (default), `fade`, `coverflow` or `cards`. Fade and cards stack slides. Coverflow defaults to three centered slides.
+- `transition`: pass `slide()` (default), `fade()`, `coverflow()` or `cards()` from `/transitions`. Each factory accepts the following options.
   - `duration`: time the carousel takes to reach its destination (in milliseconds). Set to `0` to disable the animation. Default: `520`.
   - `easing`: rate at which the track moves over the duration. Accepts any CSS `transition-timing-function` value. Default: `cubic-bezier(0.32, 0.72, 0, 1)`.
 - `draggable`: enables dragging with a mouse, touch or pen. Pass an object to customize the following options. Default: `true`.
@@ -64,6 +63,8 @@ Serves as the primary container. Coordinates the track, slides, navigation butto
 <script lang="ts">
 	import { onDestroy, onMount, untrack } from 'svelte';
 	import { createMotionLifecycle } from '#lib/core/motion/lifecycle.svelte.js';
+	import { transitionDefinition } from '#lib/core/transitions.js';
+	import { slide } from '#lib/transitions/slide.js';
 	import { setupModules } from '#lib/core/modules.svelte.js';
 	import { createPointer } from '#lib/core/interactions/pointer.svelte.js';
 	import { createFocusHandlers } from '#lib/core/interactions/focus.js';
@@ -81,7 +82,7 @@ Serves as the primary container. Coordinates the track, slides, navigation butto
 		gap,
 		orientation = 'horizontal',
 		dir,
-		transition = undefined,
+		transition = slide(),
 		draggable = true,
 		modules = [],
 		role = 'group',
@@ -120,31 +121,26 @@ Serves as the primary container. Coordinates the track, slides, navigation butto
 		ondestroyed?.(null);
 	});
 
-	const transitionType = $derived(transition?.type ?? 'slide');
-	const isStacked = $derived(transitionType === 'fade' || transitionType === 'cards');
+	const transitionType = $derived(transition.type);
+	const definition = $derived(transition[transitionDefinition]);
+	const isStacked = $derived(definition.isStacked);
 	const _slidesPerView = $derived.by(() => {
 		if (isStacked) return 1;
 		if (slidesPerView === 'auto') return 'auto';
-		return Math.max(1, Math.floor(slidesPerView ?? (transitionType === 'coverflow' ? 3 : 1)) || 1);
+		return Math.max(1, Math.floor(slidesPerView ?? definition.slidesPerView ?? 1) || 1);
 	});
-	const _transition = $derived({
-		type: transitionType,
-		duration: transition?.duration ?? 520,
-		easing: transition?.easing ?? 'cubic-bezier(0.32, 0.72, 0, 1)',
-	});
-
-	const duration = $derived(carousel.motion.transitionOverride?.duration ?? _transition.duration);
-	const easing = $derived(carousel.motion.transitionOverride?.easing ?? _transition.easing);
+	const duration = $derived(carousel.motion.transitionOverride?.duration ?? transition.duration);
+	const easing = $derived(carousel.motion.transitionOverride?.easing ?? transition.easing);
 
 	$effect(() => {
 		carousel.root.props = {
 			ref,
 			loop,
 			slidesPerView: _slidesPerView,
-			align: align ?? (transitionType === 'coverflow' ? 'center' : 'start'),
+			align: align ?? definition.align ?? 'start',
 			gap: isStacked ? 0 : gap,
 			orientation,
-			transition: _transition,
+			transition,
 			draggable,
 		};
 	});

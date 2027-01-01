@@ -17,14 +17,14 @@
 	] as const;
 
 	const drag = $derived(typeof layout.props.draggable === 'object' ? layout.props.draggable : {});
-	const duration = $derived(layout.props.transition?.duration ?? 520);
+	const duration = $derived(layout.transition?.duration ?? 520);
 
 	function setUpdateMode(updateCurrentSlideIndex: 'drag' | 'release') {
 		layout.setProp('draggable', { ...drag, updateCurrentSlideIndex });
 	}
 
 	function setDuration(duration: number) {
-		layout.setProp('transition', { ...layout.props.transition, duration });
+		layout.setProp('transition', { ...layout.transition, duration });
 	}
 
 	function reset() {

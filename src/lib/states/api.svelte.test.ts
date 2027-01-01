@@ -3,6 +3,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import type { Carousel } from '#lib/index.js';
 import { autoplay, autoScroll } from '#lib/modules/index.js';
+import * as transitions from '#lib/transitions/index.js';
 import Fixture from '#lib/fixtures/Carousel.svelte';
 
 const cleanup: (() => void)[] = [];
@@ -16,7 +17,7 @@ function render(options: Carousel.RootProps = {}) {
 	document.body.append(target);
 	const fixture = mount(Fixture, {
 		target,
-		props: { options: { transition: { duration: 0 }, ...options } },
+		props: { options: { transition: transitions.slide({ duration: 0 }), ...options } },
 	});
 	flushSync();
 	cleanup.push(() => {
@@ -221,7 +222,9 @@ it('settles only the final reentrant move, even with animation disabled', async 
 });
 
 it('uses overrides once and preserves defaults for invalid overrides', async () => {
-	const { api, ready, target } = render({ transition: { duration: 400, easing: 'linear' } });
+	const { api, ready, target } = render({
+		transition: transitions.slide({ duration: 400, easing: 'linear' }),
+	});
 	await ready();
 	const root = target.querySelector<HTMLElement>('.ssc-root')!;
 	const value = (key: string) => root.style.getPropertyValue('--ssc-transition-' + key);
@@ -352,12 +355,28 @@ it('scrolls backward from the last finite page and resumes after a manual snap',
 	expect(playback.state).toBe('stopped');
 });
 
+it('uses the same timing and layout for implicit and explicit sliding', async () => {
+	const implicit = render({ transition: undefined });
+	const explicit = render({ transition: transitions.slide() });
+	await Promise.all([implicit.ready(), explicit.ready()]);
+	for (const { api } of [implicit, explicit]) {
+		expect(api.motion.transition).toBe('slide');
+		expect(api.track.align).toBe('start');
+		expect(api.slides.current.size).toBe(300);
+		const style = api.root.element!.style;
+		expect(style.getPropertyValue('--ssc-transition-duration')).toBe('520ms');
+		expect(style.getPropertyValue('--ssc-transition-easing')).toBe(
+			'cubic-bezier(0.32, 0.72, 0, 1)'
+		);
+	}
+});
+
 it.each(['fade', 'cards'] as const)(
 	'navigates the full %s stack and keeps only the active slide interactive',
 	async (type) => {
 		const onsnap = vi.fn();
 		const { api, ready, target } = render({
-			transition: { type, duration: 0 },
+			transition: transitions[type]({ duration: 0 }),
 			slidesPerView: 3,
 			gap: 20,
 			loop: true,
@@ -391,7 +410,7 @@ it.each(['fade', 'cards'] as const)(
 it.each(['slide', 'fade', 'coverflow', 'cards'] as const)(
 	'keeps %s transition state on the track and slide data specific to each slide',
 	async (type) => {
-		const { api, ready, target } = render({ transition: { type, duration: 1000 } });
+		const { api, ready, target } = render({ transition: transitions[type]({ duration: 1000 }) });
 		await ready();
 		api.navigation.goToNext();
 		flushSync();
@@ -416,7 +435,7 @@ it.each(['slide', 'fade', 'coverflow', 'cards'] as const)(
 );
 
 it('keeps fade styles local to the snapping carousel', async () => {
-	const outer = render({ transition: { type: 'fade' } });
+	const outer = render({ transition: transitions.fade() });
 	const inner = render();
 	await Promise.all([outer.ready(), inner.ready()]);
 	outer.api.slides.elements[0].append(inner.target);
@@ -433,7 +452,7 @@ it('keeps fade styles local to the snapping carousel', async () => {
 
 it('crossfades only the endpoints of a jump and settles the latest request once', async () => {
 	const onsnap = vi.fn();
-	const { api, ready, target } = render({ transition: { type: 'fade' }, onsnap });
+	const { api, ready, target } = render({ transition: transitions.fade(), onsnap });
 	await ready();
 	api.navigation.goToLast({ duration: 10000, easing: 'linear' });
 	flushSync();

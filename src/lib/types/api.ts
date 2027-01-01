@@ -1,3 +1,5 @@
+import type { CarouselTransition } from './index.js';
+
 /** Overrides for a single programmatic move. Omitted values use the carousel defaults. */
 export interface NavigationOptions {
 	/** Set to false to jump immediately, even when a duration is set. */
@@ -113,7 +115,7 @@ interface CarouselMotionAPI {
 	/** Direction of the most recent index change, including drag previews. Initially forward. */
 	readonly direction: 'forward' | 'backward';
 	/** The selected transition type. */
-	readonly transition: 'slide' | 'fade' | 'coverflow' | 'cards';
+	readonly transition: CarouselTransition['type'];
 	/** Whether the measured layout and configuration allow dragging. */
 	readonly isDraggable: boolean;
 	/** Whether a drag gesture is in progress, including the press before the drag threshold. */

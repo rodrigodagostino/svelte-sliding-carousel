@@ -1,0 +1,3 @@
+.ssc-track[data-transition="coverflow"] > .ssc-track__inner {
+	transform-style: preserve-3d;
+}
