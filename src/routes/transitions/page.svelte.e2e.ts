@@ -10,6 +10,50 @@ import {
 
 test.beforeEach(async ({ page }) => openCarouselPage(page, '/transitions'));
 
+test('shows the selected effect’s controls and keeps its settings separate', async ({ page }) => {
+	const select = page.getByLabel('Transition type');
+	const rotation = page.getByLabel('Rotation', { exact: true });
+	const slidesPerView = page.getByLabel('Slides per view');
+	const track = page.locator('.ssc-track');
+
+	await expect(rotation).toHaveValue('45');
+	await expect(page.getByLabel('Depth')).toHaveValue('140');
+	await expect(page.getByLabel('Stretch')).toHaveValue('18');
+	await expect(slidesPerView).toBeVisible();
+	await rotation.fill('30');
+	await page.getByLabel('Perspective').fill('900');
+	await expect(track).toHaveCSS('perspective', '900px');
+	await page.getByLabel('Duration').fill('480');
+	await page.getByLabel('Easing').selectOption('linear');
+
+	await select.selectOption('cards');
+	await expect(page.getByLabel('Perspective')).toBeHidden();
+	await expect(slidesPerView).toBeHidden();
+	await expect(rotation).toHaveValue('2');
+	await expect(page.getByLabel('Offset')).toHaveValue('6');
+	await expect(page.getByLabel('Spread', { exact: true })).toHaveValue('28');
+	await expect(page.getByLabel('Spread rotation')).toHaveValue('6');
+	await expect(page.getByLabel('Scale', { exact: true })).toHaveValue('0.84');
+	await expect(page.getByLabel('Scale step')).toHaveValue('0.055');
+	await page.getByLabel('Stack limit').fill('1');
+	await expect(slide(page, 2)).toHaveCSS('opacity', '0');
+
+	await select.selectOption('fade');
+	await expect(rotation).toBeHidden();
+	await expect(slidesPerView).toBeHidden();
+	await expect(page.getByRole('slider')).toHaveCount(1);
+
+	await select.selectOption('slide');
+	await expect(slidesPerView).toBeVisible();
+	await expect(page.getByRole('slider')).toHaveCount(1);
+	await expect(page.getByLabel('Duration')).toHaveValue('480');
+	await expect(page.getByLabel('Easing')).toHaveValue('linear');
+
+	await select.selectOption('coverflow');
+	await expect(rotation).toHaveValue('30');
+	await expect(track).toHaveCSS('perspective', '900px');
+});
+
 test('coverflow mirrors the neighbors of the centered slide', async ({ page }) => {
 	const rotation = (number: number) =>
 		slide(page, number).evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).m13);
@@ -73,6 +117,7 @@ test('cards frame a portrait photo with mirrored neighbors', async ({ page }) =>
 	await expectSettled(page, 3);
 	const front = await bounds(slide(page, 3).locator('img'));
 	const { width } = await bounds(page.locator('.ssc-track'));
+	expect(front.width / width).toBeCloseTo(0.84, 3);
 	expect(front.width / front.height).toBeCloseTo(5 / 7);
 	const center = front.x + front.width / 2;
 	for (const [before, after, offset] of [
@@ -97,6 +142,8 @@ test('cards frame a portrait photo with mirrored neighbors', async ({ page }) =>
 for (const type of ['fade', 'cards']) {
 	test(`${type} follows a drag, then snaps to the next page`, async ({ page, isMobile }) => {
 		await page.getByLabel('Transition type').selectOption(type);
+		// A wide resting stack should still spread by only 28% at the midpoint.
+		if (type === 'cards') await page.getByLabel('Offset').fill('20');
 		const track = page.locator('.ssc-track');
 		await expect(track).toHaveAttribute('data-transition', type);
 		const { x, y, width, height } = await bounds(track);

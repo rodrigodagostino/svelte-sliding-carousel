@@ -1,11 +1,16 @@
 import { createContext } from 'svelte';
 import { autoplay, autoScroll, wheel } from '#lib/modules/index.js';
 import * as transitions from '#lib/transitions/index.js';
-import type { CarouselRootProps, CarouselTransition, TransitionOptions } from '#lib/types/index.js';
+import type {
+	CarouselRootProps,
+	CarouselTransition,
+	CardsOptions,
+	CoverflowOptions,
+} from '#lib/types/index.js';
 
 // The demo controls edit JSON. Build the instance only when passing props to the root.
 export type DemoProps = Omit<CarouselRootProps, 'transition'> & {
-	transition?: TransitionOptions & { type?: CarouselTransition['type'] };
+	transition?: CardsOptions & CoverflowOptions & { type?: CarouselTransition['type'] };
 };
 
 export const moduleNames = ['autoplay', 'autoScroll', 'wheel'] as const;

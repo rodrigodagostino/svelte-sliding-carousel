@@ -17,7 +17,7 @@ interface CarouselRootAPI {
 	readonly element: HTMLDivElement | null;
 	/** Whether the track has a positive size and measurements for the current slides. */
 	readonly isReady: boolean;
-	/** Whether the track's resolved reading direction is right-to-left. */
+	/** Whether the track’s resolved reading direction is right-to-left. */
 	readonly isRTL: boolean;
 	/** The carousel axis. */
 	readonly orientation: 'horizontal' | 'vertical';

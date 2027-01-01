@@ -8,12 +8,63 @@
 	const layout = getLayoutState();
 	const transition = $derived(layout.transition);
 	const transitionType = $derived(transition?.type ?? 'slide');
+	const previousOptions: Partial<Record<Carousel.Transition['type'], typeof transition>> = {};
+	const easings = ['linear', 'ease', 'ease-in', 'ease-out', 'ease-in-out'];
+	const sliders = {
+		slide: [],
+		fade: [],
+		coverflow: [
+			{ key: 'rotate', label: 'Rotation', min: 0, max: 90, step: 1, unit: '°', value: 45 },
+			{ key: 'depth', label: 'Depth', min: 0, max: 400, step: 10, unit: 'px', value: 140 },
+			{ key: 'stretch', label: 'Stretch', min: 0, max: 50, step: 1, unit: '%', value: 18 },
+			{
+				key: 'perspective',
+				label: 'Perspective',
+				min: 400,
+				max: 2400,
+				step: 50,
+				unit: 'px',
+				value: 1200,
+			},
+		],
+		cards: [
+			{ key: 'rotate', label: 'Rotation', min: 0, max: 15, step: 1, unit: '°', value: 2 },
+			{ key: 'offset', label: 'Offset', min: 0, max: 20, step: 1, unit: '%', value: 6 },
+			{ key: 'spread', label: 'Spread', min: 0, max: 50, step: 1, unit: '%', value: 28 },
+			{
+				key: 'spreadRotate',
+				label: 'Spread rotation',
+				min: 0,
+				max: 30,
+				step: 1,
+				unit: '°',
+				value: 6,
+			},
+			{ key: 'scale', label: 'Scale', min: 0.5, max: 1, step: 0.01, unit: '×', value: 0.84 },
+			{
+				key: 'scaleStep',
+				label: 'Scale step',
+				min: 0,
+				max: 0.15,
+				step: 0.005,
+				unit: '×',
+				value: 0.055,
+			},
+			{ key: 'limit', label: 'Stack limit', min: 1, max: 6, step: 1, unit: '', value: 3 },
+		],
+	} as const;
 	const descriptions = {
 		slide: 'The whole row moves together. Change the number of slides in view to compare layouts.',
 		fade: 'Choose a distant dot to crossfade directly between two photos.',
 		coverflow: 'Drag slowly to see the cards turn toward you as they reach the center.',
-		cards: 'Swipe in either direction to bring a neighboring card to the front.',
+		cards: 'Drag slowly to see how far the cards spread as they trade places.',
 	};
+
+	function setTransitionType(type: Carousel.Transition['type']) {
+		previousOptions[transitionType] = transition;
+		const { duration, easing } = transition ?? {};
+		layout.setProp('transition', { ...previousOptions[type], type, duration, easing });
+	}
 </script>
 
 <svelte:head>
@@ -43,11 +94,7 @@
 		<fieldset>
 			<label>
 				Transition type
-				<select
-					bind:value={
-						() => transitionType, (type) => layout.setProp('transition', { ...transition, type })
-					}
-				>
+				<select bind:value={() => transitionType, setTransitionType}>
 					<option value="slide">Slide</option>
 					<option value="fade">Fade</option>
 					<option value="coverflow">Coverflow</option>
@@ -55,38 +102,72 @@
 				</select>
 			</label>
 			<label>
-				Duration <b>{transition?.duration ?? 520}ms</b>
+				Duration <b>{layout.props.transition.duration}ms</b>
 				<input
 					type="range"
 					min="0"
 					max="2000"
-					step="50"
+					step="10"
 					aria-label="Duration"
+					aria-valuetext={`${layout.props.transition.duration} milliseconds`}
 					bind:value={
-						() => transition?.duration ?? 520,
+						() => layout.props.transition.duration,
 						(duration) => layout.setProp('transition', { ...transition, duration })
 					}
 				/>
 			</label>
 			<label>
-				Slides per view
+				Easing
 				<select
-					disabled={transitionType === 'cards' || transitionType === 'fade'}
 					bind:value={
-						() =>
-							transitionType === 'cards' || transitionType === 'fade'
-								? 1
-								: layout.props.slidesPerView,
-						(value) => layout.setProp('slidesPerView', value)
+						() => transition?.easing ?? '',
+						(easing) => layout.setProp('transition', { ...transition, easing: easing || undefined })
 					}
 				>
-					<option value={1}>1</option>
-					<option value={2}>2</option>
-					<option value={3}>3</option>
-					<option value={4}>4</option>
-					<option value={5}>5</option>
+					<option value="">Default</option>
+					{#each easings as easing (easing)}
+						<option value={easing}>{easing}</option>
+					{/each}
+					{#if transition?.easing && !easings.includes(transition.easing)}
+						<option value={transition.easing}>Custom</option>
+					{/if}
 				</select>
 			</label>
+			{#each sliders[transitionType] as { key, label, min, max, step, unit, value } (key)}
+				{const display = $derived(`${transition?.[key] ?? value}${unit}`)}
+				<label>
+					{label}
+					<b>{display}</b>
+					<input
+						type="range"
+						{min}
+						{max}
+						{step}
+						aria-label={label}
+						aria-valuetext={display}
+						bind:value={
+							() => transition?.[key] ?? value,
+							(next) => layout.setProp('transition', { ...transition, [key]: next })
+						}
+					/>
+				</label>
+			{/each}
+			{#if transitionType === 'slide' || transitionType === 'coverflow'}
+				<label>
+					Slides per view
+					<select
+						bind:value={
+							() => layout.props.slidesPerView, (value) => layout.setProp('slidesPerView', value)
+						}
+					>
+						<option value={1}>1</option>
+						<option value={2}>2</option>
+						<option value={3}>3</option>
+						<option value={4}>4</option>
+						<option value={5}>5</option>
+					</select>
+				</label>
+			{/if}
 			<label>
 				Direction
 				<select bind:value={() => layout.props.dir ?? 'ltr', (dir) => layout.setProp('dir', dir)}>

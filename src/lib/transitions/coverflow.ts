@@ -1,12 +1,13 @@
 import { createTransition } from '#lib/core/transitions.js';
-import type { TransitionOptions } from '#lib/types/index.js';
+import type { CoverflowOptions } from '#lib/types/index.js';
 import './coverflow.css';
 
-export function coverflow(options: TransitionOptions = {}) {
+export function coverflow(options: CoverflowOptions = {}) {
+	const { rotate = 45, depth = 140, stretch = 18, perspective = 1200 } = options;
 	return createTransition('coverflow', options, {
 		slidesPerView: 3,
 		align: 'center',
-		perspective: '1200px',
+		perspective: `${perspective}px`,
 		getLoopOffset({ track, slides }, index) {
 			// Perspective can pull an offscreen slide back into view. Recycle the farthest one.
 			const center = track.renderedPosition + track.sizeInView / 2;
@@ -19,9 +20,9 @@ export function coverflow(options: TransitionOptions = {}) {
 			const center = slides.offsets[index] + loopOffset + size / 2;
 			const distance = center - track.renderedPosition - track.sizeInView / 2;
 			const position = (track.directionStep * distance) / size;
-			const angle = Math.max(-1, Math.min(1, position)) * -45;
-			const offset = -position * 18;
-			const z = -Math.abs(position) * 140;
+			const angle = Math.max(-1, Math.min(1, position)) * -rotate;
+			const offset = -position * stretch;
+			const z = -Math.abs(position) * depth;
 			const transform = root.isVertical
 				? `translate3d(0, ${offset}%, ${z}px) rotateX(${-angle}deg)`
 				: `translate3d(${offset}%, 0, ${z}px) rotateY(${angle}deg)`;

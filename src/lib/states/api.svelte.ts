@@ -18,7 +18,7 @@ export function createCarouselAPI(controller: Controller) {
 	const slideOffsets = $derived(Object.freeze(current?.state.slides.offsets.slice() ?? []));
 	const pageOffsets = $derived(Object.freeze(current?.state.pages.offsets.slice() ?? []));
 
-	// Commands invoked inside a consumer's effect must not subscribe it to every slide change.
+	// Commands invoked inside a consumer’s effect must not subscribe it to every slide change.
 	function navigate(move: (state: CarouselState) => void, options: NavigationOptions = {}) {
 		return untrack(() => {
 			if (!current || !enabled()) return false;

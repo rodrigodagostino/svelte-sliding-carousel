@@ -63,7 +63,7 @@ test.describe('Carousel - Draggable', () => {
 		const end = x + width * 0.15;
 		const middle = y + height / 2;
 		if (isMobile) {
-			// Playwright's touchscreen API only supports taps. Send a native swipe through Chromium.
+			// Playwright’s touchscreen API only supports taps. Send a native swipe through Chromium.
 			const session = await page.context().newCDPSession(page);
 			await session.send('Input.dispatchTouchEvent', {
 				type: 'touchStart',

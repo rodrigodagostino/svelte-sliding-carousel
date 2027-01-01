@@ -601,6 +601,22 @@ All factories accept `duration` in milliseconds (default `520`) and a CSS `easin
 
 Fade and cards share a single grid cell sized to the tallest slide in horizontal carousels and to the track height in vertical carousels. They ignore `slidesPerView`, `align` and `gap`. Only the current slide is interactive and counts as visible, even when the next card peeks out. Each page spans one logical viewport for dragging, `api.track.progress`, offsets and track measurements. These two effects can loop with as few as two slides.
 
+### Effect options
+
+| Factory     | Option         | Default | Description                                                               |
+| ----------- | -------------- | ------- | ------------------------------------------------------------------------- |
+| `coverflow` | `rotate`       | `45`    | Maximum rotation in degrees.                                              |
+| `coverflow` | `depth`        | `140`   | Distance in pixels each successive slide recedes.                         |
+| `coverflow` | `stretch`      | `18`    | Inward shift per slide as a percentage of its size.                       |
+| `coverflow` | `perspective`  | `1200`  | Perspective distance in pixels. Smaller values exaggerate depth.          |
+| `cards`     | `rotate`       | `2`     | Rotation in degrees per card at rest.                                     |
+| `cards`     | `offset`       | `6`     | First neighbor’s resting offset as a percentage of the slide size.        |
+| `cards`     | `spread`       | `28`    | Each front card’s midpoint offset as a percentage of the slide size.      |
+| `cards`     | `spreadRotate` | `6`     | Each front card’s rotation in degrees at the midpoint.                    |
+| `cards`     | `scale`        | `0.84`  | Scale of the front card.                                                  |
+| `cards`     | `scaleStep`    | `0.055` | Scale reduction per card behind the front card.                           |
+| `cards`     | `limit`        | `3`     | Distance in pages where cards become transparent. Use a positive integer. |
+
 ---
 
 ## Dragging
@@ -1009,7 +1025,7 @@ Import `Carousel` to access the components and their TypeScript definitions.
 | `Carousel.IconProps`            | [Icon props](#carouselicon-props).                                                                     |
 | `Carousel.DragOptions`          | [Options](#dragging) accepted by `draggable`.                                                          |
 
-Import `TransitionOptions` from `@rodrigodagostino/svelte-sliding-carousel/transitions`.
+Import `TransitionOptions`, `CoverflowOptions` and `CardsOptions` from `@rodrigodagostino/svelte-sliding-carousel/transitions`.
 
 Import `WheelOptions`, `AutoplayOptions`, `AutoScrollOptions`, `PlaybackOptions`, `PlaybackEvent`, `PlaybackModule`, `AutoplayModule` and `AutoScrollModule` from `@rodrigodagostino/svelte-sliding-carousel/modules`.
 

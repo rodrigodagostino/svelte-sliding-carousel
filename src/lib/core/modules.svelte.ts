@@ -39,7 +39,7 @@ export function setupModules(
 			selected.set(key, module);
 		}
 
-		// Keep each instance's effects alive across unrelated prop and module changes.
+		// Keep each instance’s effects alive across unrelated prop and module changes.
 		untrack(() => {
 			for (const [key, { module, dispose }] of installed) {
 				if (selected.get(key) === module) continue;

@@ -95,7 +95,7 @@ export abstract class Playback<T extends PlaybackOptions> implements PlaybackMod
 
 		function handleFocusIn(event: FocusEvent) {
 			playback.ignoreFocus = false;
-			// Pointer focus precedes a click and must not reverse the control's action.
+			// Pointer focus precedes a click and must not reverse the control’s action.
 			if (
 				event.target instanceof Element &&
 				event.target.matches(':focus-visible') &&

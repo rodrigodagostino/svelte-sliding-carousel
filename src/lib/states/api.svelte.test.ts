@@ -371,6 +371,56 @@ it('uses the same timing and layout for implicit and explicit sliding', async ()
 	}
 });
 
+it('applies coverflow defaults and custom geometry to the measured neighbors', async () => {
+	const { api, ready } = render({
+		transition: transitions.coverflow({ rotate: 30, depth: 80, stretch: 10, perspective: 900 }),
+	});
+	await ready();
+	expect(api.track.align).toBe('center');
+	expect(api.slides.current.size).toBe(100);
+	expect(getComputedStyle(api.track.element!).perspective).toBe('900px');
+	const neighbor = new DOMMatrix(getComputedStyle(api.slides.elements[1]).transform);
+	expect(neighbor.m13).toBeCloseTo(0.5);
+	expect(neighbor.m41).toBeCloseTo(-10);
+	expect(neighbor.m43).toBeCloseTo(-80);
+});
+
+it('sets the scale, rotation, offset and visible depth of the card stack', async () => {
+	const { api, ready } = render({
+		transition: transitions.cards({ scale: 0.95, scaleStep: 0.1, rotate: 0, offset: 12, limit: 2 }),
+	});
+	await ready();
+	const [front, next, hidden] = api.slides.elements;
+	expect(new DOMMatrix(getComputedStyle(front).transform).m11).toBeCloseTo(0.95);
+	const neighbor = new DOMMatrix(getComputedStyle(next).transform);
+	expect(neighbor.m11).toBeCloseTo(0.85);
+	expect(neighbor.m12).toBe(0);
+	expect(neighbor.m41).toBeCloseTo(36);
+	expect(getComputedStyle(hidden).opacity).toBe('0');
+});
+
+it('spreads both front cards independently of their resting offset and rotation', async () => {
+	const { api, ready } = render({
+		transition: transitions.cards({ offset: 20, rotate: 10, spread: 24, spreadRotate: 3 }),
+	});
+	await ready();
+	flushSync(() => api.navigation.goToNext({ duration: 10000, easing: 'linear' }));
+	const [animation] = api.track.element!.getAnimations({ subtree: true });
+	animation.pause();
+	animation.currentTime = 5000;
+	const transform = (index: number) =>
+		new DOMMatrix(getComputedStyle(api.slides.elements[index]).transform);
+	await expect.poll(() => transform(0).m41).toBeCloseTo(-72);
+	expect(transform(1).m41).toBeCloseTo(72);
+	for (const [index, angle] of [
+		[0, -3],
+		[1, 3],
+	]) {
+		const { m11, m12 } = transform(index);
+		expect((Math.atan2(m12, m11) * 180) / Math.PI).toBeCloseTo(angle);
+	}
+});
+
 it.each(['fade', 'cards'] as const)(
 	'navigates the full %s stack and keeps only the active slide interactive',
 	async (type) => {

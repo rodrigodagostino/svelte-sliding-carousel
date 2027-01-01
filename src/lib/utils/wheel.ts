@@ -68,7 +68,7 @@ export function createWheelTracker(threshold: number) {
 	return (delta: number, axis: Axis, time: number) => {
 		const magnitude = Math.abs(delta);
 		const previous = Math.abs(lastDelta);
-		// A fresh push can arrive before the previous swipe's momentum has stopped.
+		// A fresh push can arrive before the previous swipe’s momentum has stopped.
 		const accelerating = navigated && slowing && magnitude >= Math.max(8, previous * 2);
 		if (
 			time - lastTime >= GESTURE_GAP ||
