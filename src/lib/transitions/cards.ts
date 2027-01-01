@@ -13,13 +13,15 @@ export function cards(options: CardsOptions = {}) {
 		scaleStep = 0.055,
 	} = options;
 	const limit = Math.max(1, Math.floor(options.limit ?? 3));
+	const hiddenCardStyles = { transform: 'scale(0)', opacity: 0, zIndex: 0 };
 	return createTransition('cards', options, {
 		isStacked: true,
 		getSlideStyles(carousel, index) {
 			const { root, track } = carousel;
 			// Follow the live position to swap stacking order halfway through a move.
 			const position = getStackPosition(carousel, index, track.renderedPosition);
-			const depth = Math.min(limit, Math.abs(position));
+			const depth = Math.abs(position);
+			if (depth >= limit) return hiddenCardStyles;
 			const side = Math.sign(position) * track.directionStep;
 			// Only the two front cards reach the spread settings as they trade places.
 			const weight = depth < 1 ? Math.sin(Math.PI * depth) ** 2 : 0;

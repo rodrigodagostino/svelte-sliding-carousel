@@ -385,6 +385,48 @@ it('applies coverflow defaults and custom geometry to the measured neighbors', a
 	expect(neighbor.m43).toBeCloseTo(-80);
 });
 
+it('restores distant coverflow slides during a snap and across the RTL loop seam', async () => {
+	const { api, fixture, ready } = render({
+		transition: transitions.coverflow(),
+		slidesPerView: 'auto',
+		dir: 'rtl',
+		loop: true,
+	});
+	flushSync(() => fixture.replace(Array.from({ length: 32 }, (_, index) => `item-${index}`)));
+	const slides = api.slides.elements;
+	slides.forEach((slide, index) => (slide.style.width = index % 2 ? '80px' : '120px'));
+	await ready();
+	expect(slides[8].style.transform).toBe('scale(0)');
+	expect(slides[31].getBoundingClientRect().width).toBeGreaterThan(0);
+
+	flushSync(() => api.navigation.goTo(16, { duration: 10000, easing: 'linear' }));
+	const [animation] = api.track.element!.getAnimations({ subtree: true });
+	animation.pause();
+	animation.currentTime = 5000;
+	await expect.poll(() => slides[8].getBoundingClientRect().width).toBeCloseTo(120);
+	expect(slides[0].style.transform).toBe('scale(0)');
+	animation.finish();
+	await expect.poll(() => slides[16].getBoundingClientRect().width).toBeCloseTo(120);
+	api.navigation.goToFirst({ animate: false });
+	await expect.poll(() => slides[0].getBoundingClientRect().width).toBeCloseTo(120);
+	api.navigation.goToPrev({ animate: false });
+	await expect.poll(() => slides[31].getBoundingClientRect().width).toBeCloseTo(80);
+});
+
+it('keeps distant slides that perspective draws into a vertical viewport', async () => {
+	const { api, fixture, ready, target } = render({
+		transition: transitions.coverflow({ perspective: 200, depth: 200, rotate: 0 }),
+		orientation: 'vertical',
+	});
+	target.querySelector<HTMLElement>('.ssc-track')!.style.height = '300px';
+	flushSync(() => fixture.replace(Array.from({ length: 15 }, (_, index) => `item-${index}`)));
+	await ready();
+	const slide = api.slides.elements[10];
+	await expect.poll(() => api.slides.indexesInView).toContain(10);
+	expect(slide.getBoundingClientRect().height).toBeCloseTo(100 / 11);
+	expect(slide.inert).toBe(false);
+});
+
 it('sets the scale, rotation, offset and visible depth of the card stack', async () => {
 	const { api, ready } = render({
 		transition: transitions.cards({ scale: 0.95, scaleStep: 0.1, rotate: 0, offset: 12, limit: 2 }),
@@ -397,6 +439,11 @@ it('sets the scale, rotation, offset and visible depth of the card stack', async
 	expect(neighbor.m12).toBe(0);
 	expect(neighbor.m41).toBeCloseTo(36);
 	expect(getComputedStyle(hidden).opacity).toBe('0');
+	expect(hidden.style.transform).toBe('scale(0)');
+	flushSync(() => api.navigation.goTo(2, { animate: false }));
+	await expect.poll(() => hidden.getBoundingClientRect().width).toBeCloseTo(285);
+	expect(front.style.transform).toBe('scale(0)');
+	expect(hidden.inert).toBe(false);
 });
 
 it('spreads both front cards independently of their resting offset and rotation', async () => {
