@@ -59,3 +59,33 @@ export async function activate(button: Locator) {
 		await button.tap();
 	} else await button.click();
 }
+
+export async function startHorizontalDrag(
+	page: Page,
+	isMobile: boolean,
+	start: number,
+	end: number,
+	y: number
+) {
+	const session = isMobile ? await page.context().newCDPSession(page) : null;
+	if (session) {
+		await session.send('Input.dispatchTouchEvent', {
+			type: 'touchStart',
+			touchPoints: [{ x: start, y }],
+		});
+		await session.send('Input.dispatchTouchEvent', {
+			type: 'touchMove',
+			touchPoints: [{ x: end, y }],
+		});
+	} else {
+		await page.mouse.move(start, y);
+		await page.mouse.down();
+		await page.mouse.move(end, y, { steps: 5 });
+	}
+	return async () => {
+		if (session) {
+			await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+			await session.detach();
+		} else await page.mouse.up();
+	};
+}

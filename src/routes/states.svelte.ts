@@ -33,6 +33,7 @@ export function getLayoutState(
 		autoplay?: ReturnType<typeof autoplay>;
 		autoScroll?: ReturnType<typeof autoScroll>;
 		wheel?: ReturnType<typeof wheel>;
+		transition?: (options: DemoProps['transition']) => CarouselTransition;
 	} = {}
 ) {
 	const layout = getLayoutContext();
@@ -46,7 +47,9 @@ export function getLayoutState(
 		const type = layout.props.transition?.type ?? 'slide';
 		return Object.hasOwn(transitions, type) ? (type as DemoTransitionType) : 'slide';
 	});
-	const transition = $derived(transitions[builtInTransitionType](layout.props.transition));
+	const transition = $derived(
+		(overrides.transition ?? transitions[builtInTransitionType])(layout.props.transition)
+	);
 	const props = $derived({ ...layout.props, transition, modules });
 
 	return {

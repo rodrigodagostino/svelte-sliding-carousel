@@ -622,6 +622,8 @@ Fade and cards share a single grid cell sized to the tallest slide in horizontal
 
 Use `createTransition(type, options, definition)` from `/transitions` to build a `Carousel.Transition`. Pass it directly to the root.
 
+The [Custom transitions demo](https://svelte-sliding-carousel.netlify.app/custom-transitions) shows the source for three effects built with this API. [Zoom](src/routes/custom-transitions/zoom.ts) scales and fades stacked photos, [Wave](src/routes/custom-transitions/wave.ts) lifts and tilts photos on a moving track, and [Flip](src/routes/custom-transitions/flip.ts) swaps faces halfway through a 3D turn.
+
 ```ts
 // zoom.ts
 import {

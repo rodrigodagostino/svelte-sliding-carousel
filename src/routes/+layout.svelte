@@ -57,6 +57,7 @@
 		{ text: 'With thumbnails', path: '/with-thumbnails' },
 		{ text: 'Vertical', path: '/vertical' },
 		{ text: 'Transitions', path: '/transitions' },
+		{ text: 'Custom transitions', path: '/custom-transitions' },
 		{ text: 'Draggable', path: '/draggable' },
 		{ text: 'Autoplay', path: '/autoplay' },
 		{ text: 'Auto scroll', path: '/auto-scroll' },

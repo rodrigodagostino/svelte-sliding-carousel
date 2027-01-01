@@ -6,6 +6,7 @@ import {
 	expectSettled,
 	openCarouselPage,
 	slide,
+	startHorizontalDrag,
 } from '../test-helpers.js';
 
 test.beforeEach(async ({ page }) => openCarouselPage(page, '/transitions'));
@@ -16,6 +17,7 @@ test('shows the selected effect’s controls and keeps its settings separate', a
 	const slidesPerView = page.getByLabel('Slides per view');
 	const track = page.locator('.ssc-track');
 
+	await expect(select.locator('option')).toHaveText(['Slide', 'Fade', 'Coverflow', 'Cards']);
 	await expect(rotation).toHaveValue('45');
 	await expect(page.getByLabel('Depth')).toHaveValue('140');
 	await expect(page.getByLabel('Stretch')).toHaveValue('18');
@@ -151,21 +153,7 @@ for (const type of ['fade', 'cards']) {
 		// Measure cards just past the midpoint so the swipe also commits on release.
 		const end = x + width * (type === 'cards' ? 0.29 : 0.2);
 		const middle = y + height / 2;
-		const session = isMobile ? await page.context().newCDPSession(page) : null;
-		if (session) {
-			await session.send('Input.dispatchTouchEvent', {
-				type: 'touchStart',
-				touchPoints: [{ x: start, y: middle }],
-			});
-			await session.send('Input.dispatchTouchEvent', {
-				type: 'touchMove',
-				touchPoints: [{ x: end, y: middle }],
-			});
-		} else {
-			await page.mouse.move(start, middle);
-			await page.mouse.down();
-			await page.mouse.move(end, middle, { steps: 5 });
-		}
+		const release = await startHorizontalDrag(page, isMobile, start, end, middle);
 		if (type === 'fade') {
 			await expect
 				.poll(() => slide(page, 1).evaluate((el) => Number(getComputedStyle(el).opacity)))
@@ -176,10 +164,7 @@ for (const type of ['fade', 'cards']) {
 			await expect.poll(async () => (await translation(1)) / width).toBeCloseTo(-0.28);
 			expect((await translation(2)) / width).toBeCloseTo(0.28);
 		}
-		if (session) {
-			await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-			await session.detach();
-		} else await page.mouse.up();
+		await release();
 		await expectSettled(page, 2);
 		await expect(slide(page, 2)).toHaveCSS('opacity', '1');
 		await expect(slide(page, 1)).toHaveCSS('opacity', type === 'fade' ? '0' : '1');
